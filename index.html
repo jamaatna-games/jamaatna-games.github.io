@@ -665,7 +665,7 @@ function wordleKey(k){
   if (k === 'DEL') P.cur = [...(P.cur || '')].slice(0, -1).join('');
   else if (k === 'ENTER') {
     if ([...(P.cur || '')].length !== 5) { P.msg = 'الكلمة لازم ٥ حروف'; }
-    else { const n = wGuesses(r, pid).length; R(P.code).child(`wd/${pid}/${n}`).set(P.cur); P.cur = ''; return; }
+    else { const n = wGuesses(r, pid).length, g = P.cur; P.cur = ''; R(P.code).child(`wd/${pid}/${n}`).set(g); return; }
   } else if ([...(P.cur || '')].length < 5) P.cur = (P.cur || '') + k;
   renderPlayer();
 }
