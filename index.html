@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>جمعتنا | ألعاب جماعية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: سهرة، مرح، حماس — بطاقات ألعاب كبيرة وواضحة من بعيد (شاشة التلفزيون)
+IDEA: لوحة مجلس سهرة: شاشة كبيرة تعرض اللعبة، والجوالات أزرار تحكم
+PICTURE: بطاقات الألعاب الملوّنة + رمز الغرفة ضخم مع QR
+COLOUR: ليلي بنفسجي غامق #1a1033، ذهبي #ffc93c، فيروزي #2ee6c5، مرجاني #ff5d73
+TYPE: Tajawal 900 للعناوين، 500 للنص
+*/
+:root{--bg:#160d2e;--bg2:#221447;--card:#2b1a58;--ink:#fff7ea;--mut:#c9bde8;--gold:#ffc93c;--teal:#2ee6c5;--coral:#ff5d73;--blue:#4da3ff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 80% -10%,#3b2380 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#3a1050 0,transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:17px/1.6 Tajawal,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+a{color:var(--teal)}
+button,input{font:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:clamp(16px,3vw,40px)}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:28px;text-decoration:none;color:var(--ink)}
+.logo svg{width:44px;height:44px}
+.btn{appearance:none;border:0;border-radius:16px;padding:14px 22px;min-height:48px;font-weight:800;font-size:18px;cursor:pointer;background:var(--gold);color:#2a1600;box-shadow:0 5px 0 #b8860b;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8860b}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px #5a46a0}
+.btn.teal{background:var(--teal);color:#062b25;box-shadow:0 5px 0 #18a08a}
+.btn.coral{background:var(--coral);color:#fff;box-shadow:0 5px 0 #b83448}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+h1{font-size:clamp(34px,6vw,64px);line-height:1.08;margin:.3em 0 .2em;font-weight:900;text-wrap:balance}
+h2{font-size:clamp(26px,3.6vw,40px);line-height:1.1;margin:0 0 .5em;font-weight:900}
+h3{margin:0;font-size:22px;font-weight:800}
+.lead{color:var(--mut);font-size:19px;max-width:60ch}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;padding:28px 0 12px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.stage{position:relative;aspect-ratio:4/3;border-radius:28px;background:linear-gradient(160deg,#3a2479,#1c1040);box-shadow:0 30px 60px #0008,inset 0 0 0 2px #ffffff14;overflow:hidden}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.game{position:relative;border-radius:22px;padding:20px;min-height:170px;display:flex;flex-direction:column;gap:8px;color:#1a0f00;cursor:pointer;border:0;text-align:right;box-shadow:0 8px 0 #0004;transition:transform .15s}
+.game:hover{transform:translateY(-4px)}
+.game .ico{font-size:0;width:54px;height:54px;border-radius:16px;background:#ffffff55;display:grid;place-items:center}
+.game .ico svg{width:34px;height:34px}
+.game p{margin:0;font-size:15px;opacity:.85}
+.game .tag{position:absolute;top:16px;left:16px;font-size:13px;font-weight:800;background:#0003;color:#fff;padding:2px 10px;border-radius:99px}
+.g1{background:linear-gradient(150deg,#ffd45c,#ffa63c)}
+.g2{background:linear-gradient(150deg,#2ee6c5,#1fb3d6)}
+.g3{background:linear-gradient(150deg,#ff8a9a,#ff5d73)}
+.g4{background:linear-gradient(150deg,#b69bff,#7d5cff)}
+.g5{background:linear-gradient(150deg,#9be15d,#3fbf6f)}
+.section{padding:36px 0}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.how div{background:var(--card);border-radius:20px;padding:20px}
+.how b{display:block;font-size:40px;color:var(--gold);line-height:1}
+footer{color:var(--mut);font-size:15px;padding:30px 0;border-top:1px solid #ffffff1a;margin-top:30px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.panel{background:var(--card);border-radius:24px;padding:clamp(18px,3vw,32px);box-shadow:inset 0 0 0 1px #ffffff12}
+.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.field input{background:#160d2e;border:2px solid #5a46a0;color:var(--ink);border-radius:14px;padding:12px 14px;font-size:20px;min-height:52px}
+.code-in{letter-spacing:.3em;text-align:center;font-size:32px!important;font-weight:900}
+.narrow{max-width:460px;margin:30px auto}
+.hide{display:none!important}
+.roomcode{font-size:clamp(56px,10vw,120px);font-weight:900;letter-spacing:.12em;color:var(--gold);line-height:1;direction:ltr}
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+#qr{background:#fff;padding:10px;border-radius:16px;width:max-content;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#3a2479;border-radius:99px;padding:8px 16px;font-weight:700;font-size:19px;display:flex;align-items:center;gap:8px}
+.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--teal)}
+.chip.off .dot{background:#777}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.timer{font-size:44px;font-weight:900;color:var(--gold);min-width:2.5ch;text-align:center}
+.q{font-size:clamp(28px,4.5vw,54px);font-weight:900;line-height:1.2;text-align:center;margin:10px 0 24px;text-wrap:balance}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.opt{border:0;border-radius:20px;padding:20px;font-size:clamp(20px,2.6vw,30px);font-weight:800;color:#fff;min-height:84px;cursor:pointer;text-align:center;box-shadow:0 6px 0 #0005}
+.o0{background:#e84a5f}.o1{background:#2f86eb}.o2{background:#e9a800}.o3{background:#1fa86a}
+.opt.dim{opacity:.3}.opt.ok{outline:6px solid #fff}
+.opt:disabled{cursor:default}
+.flag{display:block;margin:0 auto 20px;max-width:min(420px,80%);max-height:260px;border-radius:12px;box-shadow:0 12px 30px #0008}
+.board{display:flex;flex-direction:column;gap:8px;max-width:640px;margin:0 auto}
+.row{display:flex;align-items:center;gap:12px;background:#ffffff10;border-radius:14px;padding:10px 16px;font-size:22px;font-weight:700}
+.row .n{width:2ch;color:var(--gold);font-weight:900}
+.row .nm{flex:1}
+.row .sc{font-weight:900;direction:ltr}
+.row.me{outline:2px solid var(--teal)}
+.big{font-size:clamp(28px,5vw,60px);font-weight:900;text-align:center;line-height:1.2}
+.center{text-align:center}
+.muted{color:var(--mut)}
+.wyr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.wyr .opt{min-height:180px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.pct{font-size:48px;font-weight:900}
+.lane{position:relative;height:54px;background:#ffffff0d;border-radius:14px;margin:8px 0;overflow:hidden}
+.lane .car{position:absolute;top:50%;transform:translate(50%,-50%);right:0;transition:right .15s linear}
+.lane .car svg{width:64px;height:34px;display:block}
+.lane .nm{position:absolute;inset-block:0;left:12px;display:flex;align-items:center;font-weight:800;font-size:18px;opacity:.9}
+.lane::after{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:repeating-linear-gradient(0deg,#fff 0 8px,#000 8px 16px)}
+.tap{width:min(80vw,320px);aspect-ratio:1;border-radius:50%;font-size:48px;margin:20px auto;display:block}
+.card-reveal{background:linear-gradient(150deg,#ffd45c,#ffa63c);color:#2a1600;border-radius:24px;padding:30px;text-align:center;font-size:36px;font-weight:900}
+.card-reveal.spy{background:linear-gradient(150deg,#ff8a9a,#c0304a);color:#fff}
+.vote{display:grid;gap:10px}
+.notice{background:#ff5d7322;border:2px solid var(--coral);border-radius:16px;padding:14px 18px;margin:16px 0}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:24px 0}
+.podium div{background:var(--card);border-radius:16px 16px 0 0;width:min(28vw,170px);text-align:center;padding:12px 6px;font-weight:800}
+.podium .p1{height:200px;background:linear-gradient(#ffc93c,#e09b00);color:#2a1600}
+.podium .p2{height:150px}.podium .p3{height:110px}
+@media(max-width:820px){.hero,.lobby{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.opts,.wyr{grid-template-columns:minmax(0,1fr)}.opt{min-height:70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.bob{animation:bob 3s ease-in-out infinite}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="logo" href="./" aria-label="جمعتنا - الرئيسية">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="14" fill="#ffc93c"/><circle cx="17" cy="20" r="5" fill="#2a1600"/><circle cx="31" cy="20" r="5" fill="#2a1600"/><path d="M13 30c4 6 18 6 22 0" stroke="#2a1600" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+    جمعتنا
+  </a>
+  <nav class="chips" id="topnav">
+    <button class="btn ghost" data-go="join">دخول غرفة</button>
+  </nav>
+</header>
+
+<div id="cfgWarn" class="notice hide">لم يتم ربط قاعدة البيانات بعد. أضف إعدادات Firebase في أعلى الكود.</div>
+
+<!-- الرئيسية -->
+<main id="v-home">
+  <section class="hero">
+    <div>
+      <h1>ألعاب السهرة، كلها في مكان واحد</h1>
+      <p class="lead">افتح غرفة على التلفزيون أو اللابتوب، وكل واحد يدخل من جواله بالرمز. نقاط لحظية، وبطل الليلة يطلع في الآخر.</p>
+      <div class="cta">
+        <button class="btn" data-scroll="games">اختر لعبة</button>
+        <button class="btn ghost" data-go="join">عندي رمز غرفة</button>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <svg viewBox="0 0 400 300">
+        <defs><linearGradient id="tv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2fa0"/><stop offset="1" stop-color="#2a1866"/></linearGradient></defs>
+        <rect x="60" y="40" width="280" height="160" rx="16" fill="#0d0820"/>
+        <rect x="70" y="50" width="260" height="140" rx="10" fill="url(#tv)"/>
+        <text x="200" y="98" text-anchor="middle" font-family="Tajawal" font-weight="900" font-size="22" fill="#fff">رمز الغرفة</text>
+        <text x="200" y="150" text-anchor="middle" font-family="Tajawal" font-weight="900" font-size="48" fill="#ffc93c" letter-spacing="6">4821</text>
+        <rect x="180" y="200" width="40" height="18" fill="#0d0820"/><rect x="140" y="216" width="120" height="8" rx="4" fill="#0d0820"/>
+        <g class="bob"><rect x="30" y="190" width="56" height="96" rx="12" fill="#ff5d73"/><rect x="36" y="200" width="44" height="72" rx="6" fill="#fff7ea"/><rect x="42" y="210" width="32" height="14" rx="4" fill="#2f86eb"/><rect x="42" y="230" width="32" height="14" rx="4" fill="#1fa86a"/><rect x="42" y="250" width="32" height="14" rx="4" fill="#e9a800"/></g>
+        <g class="bob" style="animation-delay:-1s"><rect x="314" y="184" width="56" height="96" rx="12" fill="#2ee6c5"/><rect x="320" y="194" width="44" height="72" rx="6" fill="#fff7ea"/><circle cx="342" cy="230" r="16" fill="#ffc93c"/></g>
+        <g class="bob" style="animation-delay:-2s"><rect x="250" y="236" width="48" height="60" rx="10" fill="#7d5cff"/><rect x="255" y="244" width="38" height="44" rx="5" fill="#fff7ea"/></g>
+        <circle cx="110" cy="30" r="4" fill="#ffc93c"/><circle cx="300" cy="22" r="3" fill="#2ee6c5"/><circle cx="360" cy="80" r="5" fill="#ff5d73"/><circle cx="30" cy="90" r="3" fill="#fff"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="section" id="games">
+    <h2>الألعاب</h2>
+    <div class="grid" id="gameGrid"></div>
+  </section>
+
+  <section class="section">
+    <h2>كيف تلعبون؟</h2>
+    <div class="how">
+      <div><b>١</b><h3>افتح غرفة</h3><p class="muted">اختر اللعبة من الشاشة الكبيرة، ويطلع لك رمز من ٤ أرقام.</p></div>
+      <div><b>٢</b><h3>ادخلوا من الجوال</h3><p class="muted">امسحوا الكود أو اكتبوا الرمز، وكل واحد يكتب اسمه.</p></div>
+      <div><b>٣</b><h3>العبوا ونافسوا</h3><p class="muted">الجوال للإجابة، والشاشة الكبيرة للأسئلة والنتائج.</p></div>
+    </div>
+  </section>
+</main>
+
+<!-- دخول -->
+<main id="v-join" class="hide">
+  <div class="panel narrow">
+    <h2>دخول غرفة</h2>
+    <form id="joinForm">
+      <label class="field">رمز الغرفة<input id="jCode" class="code-in" inputmode="numeric" maxlength="4" autocomplete="off" required></label>
+      <label class="field">اسمك<input id="jName" maxlength="14" autocomplete="nickname" required></label>
+      <button class="btn teal" style="width:100%">ادخل</button>
+      <p id="jErr" class="muted center"></p>
+    </form>
+  </div>
+</main>
+
+<!-- شاشة المضيف -->
+<main id="v-host" class="hide"></main>
+<!-- شاشة اللاعب -->
+<main id="v-play" class="hide"></main>
+
+<footer>
+  <span>جمعتنا — ألعاب جماعية للعائلة والأصدقاء</span>
+  <span id="footGames"></span>
+</footer>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+// ====== إعدادات Firebase (تُعبّأ بعد إنشاء المشروع) ======
+const firebaseConfig = {
+  databaseURL: "https://jamaatna-games-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "jamaatna-games"
+};
+
+// ====== البيانات ======
+const ICON = {
+  quiz:'<svg viewBox="0 0 24 24"><path fill="#2a1600" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16h-2v-2h2v2Zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3a2 2 0 1 0-3.4-1.4H8a4 4 0 1 1 7.1 2.3Z"/></svg>',
+  flags:'<svg viewBox="0 0 24 24"><path fill="#062b25" d="M5 2h2v20H5zM8 3h11l-2.5 4L19 11H8z"/></svg>',
+  spy:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M4 10h16l-2-6H6zM3 12h18v2H3zm4 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm10 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 2h4v2h-4z"/></svg>',
+  wyr:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M7 3 2 8l5 5V9h7V7H7zm10 8v4h-7v2h7v4l5-5z"/></svg>',
+  race:'<svg viewBox="0 0 24 24"><path fill="#062b10" d="M5 11 7 6h10l2 5h1a1 1 0 0 1 1 1v5h-2a2.5 2.5 0 0 1-5 0h-4a2.5 2.5 0 0 1-5 0H3v-5a1 1 0 0 1 1-1zm3-3-1.2 3h10.4L16 8z"/></svg>'
+};
+const GAMES = [
+  {id:'quiz', name:'سؤال سريع', desc:'أسئلة معلومات عامة، الأسرع والأصح ياخذ نقاط أكثر.', cls:'g1', min:1},
+  {id:'flags', name:'خمّن العلم', desc:'يطلع علم دولة وأنت تختار اسمها قبل الوقت.', cls:'g2', min:1},
+  {id:'spy', name:'الجاسوس', desc:'الكل يعرف المكان إلا واحد. اكشفوه قبل ما يكشفكم.', cls:'g3', min:3},
+  {id:'wyr', name:'لو خيّروك', desc:'اختيارين صعبين، وشوف وش اختار الأغلبية.', cls:'g4', min:2},
+  {id:'race', name:'سباق الضغط', desc:'اضغط بأسرع ما تقدر، وأول سيارة توصل تفوز.', cls:'g5', min:1}
+];
+const QUIZ = [
+ ['ما عاصمة اليابان؟','طوكيو','بكين','سيول','بانكوك'],
+ ['كم عدد أيام السنة الكبيسة؟','366','365','364','360'],
+ ['ما أكبر كوكب في المجموعة الشمسية؟','المشتري','زحل','الأرض','المريخ'],
+ ['ما أكبر محيط في العالم؟','الهادئ','الأطلسي','الهندي','المتجمد الشمالي'],
+ ['كم لاعباً لكل فريق كرة قدم داخل الملعب؟','11','10','9','12'],
+ ['ما عاصمة أستراليا؟','كانبرا','سيدني','ملبورن','بيرث'],
+ ['ما الغاز الذي تمتصه النباتات من الهواء؟','ثاني أكسيد الكربون','الأكسجين','النيتروجين','الهيليوم'],
+ ['كم عدد قارات العالم؟','7','5','6','8'],
+ ['ما أسرع حيوان بري؟','الفهد','الأسد','الحصان','الغزال'],
+ ['كم ضلعاً للشكل السداسي؟','6','5','7','8'],
+ ['في أي مدينة يقع برج خليفة؟','دبي','الرياض','الدوحة','الكويت'],
+ ['ما أصغر دولة في العالم مساحة؟','الفاتيكان','موناكو','مالطا','البحرين'],
+ ['أي معدن يكون سائلاً في درجة حرارة الغرفة؟','الزئبق','الحديد','النحاس','الألمنيوم'],
+ ['كم عدد ألوان قوس قزح؟','7','6','5','8'],
+ ['ما عملة اليابان؟','الين','اليوان','الوون','الروبية'],
+ ['ما أكبر صحراء حارة في العالم؟','الصحراء الكبرى','الربع الخالي','صحراء جوبي','كالاهاري'],
+ ['ما عاصمة كندا؟','أوتاوا','تورونتو','مونتريال','فانكوفر'],
+ ['كم عدد أسنان الإنسان البالغ عادةً؟','32','28','30','36'],
+ ['أي كوكب يُلقّب بالكوكب الأحمر؟','المريخ','الزهرة','عطارد','زحل'],
+ ['ما أعلى جبل في العالم فوق سطح البحر؟','إيفرست','كليمنجارو','مون بلان','أكونكاجوا'],
+ ['كم عدد سور القرآن الكريم؟','114','110','120','112'],
+ ['أي حيوان يُلقّب بسفينة الصحراء؟','الجمل','الحصان','الفيل','الحمار'],
+ ['ما العضو الذي يضخ الدم في الجسم؟','القلب','الرئة','الكبد','الكلية'],
+ ['ما عاصمة تركيا؟','أنقرة','إسطنبول','إزمير','بورصة'],
+ ['كم لاعباً لكل فريق كرة سلة داخل الملعب؟','5','6','7','4'],
+ ['ما أكبر دولة في العالم مساحة؟','روسيا','كندا','الصين','الولايات المتحدة'],
+ ['ما اللغة الرسمية في البرازيل؟','البرتغالية','الإسبانية','الإنجليزية','الفرنسية'],
+ ['كم دقيقة في الساعة الواحدة؟','60','100','50','30'],
+ ['ما عاصمة مصر؟','القاهرة','الإسكندرية','الجيزة','أسوان'],
+ ['أي طائر لا يستطيع الطيران؟','النعامة','الصقر','الحمامة','النورس']
+];
+const FLAGS = {sa:'السعودية',ae:'الإمارات',kw:'الكويت',qa:'قطر',bh:'البحرين',om:'عُمان',eg:'مصر',jo:'الأردن',lb:'لبنان',ma:'المغرب',dz:'الجزائر',tn:'تونس',iq:'العراق',sy:'سوريا',ye:'اليمن',sd:'السودان',ly:'ليبيا',ps:'فلسطين',tr:'تركيا',jp:'اليابان',br:'البرازيل',fr:'فرنسا',de:'ألمانيا',it:'إيطاليا',es:'إسبانيا',gb:'بريطانيا',us:'أمريكا',ca:'كندا',kr:'كوريا الجنوبية',in:'الهند',pk:'باكستان',id:'إندونيسيا',my:'ماليزيا',ar:'الأرجنتين',mx:'المكسيك',pt:'البرتغال',nl:'هولندا',se:'السويد',ch:'سويسرا',cn:'الصين'};
+const WYR = [
+ ['تعيش بدون جوال سنة','تعيش بدون سفر سنة'],['تقدر تطير','تقدر تختفي'],['تاكل كبسة كل يوم','ما تاكل كبسة أبد'],
+ ['تصحى ٥ الفجر كل يوم','تنام ٢ الليل كل يوم'],['تعرف المستقبل','تغيّر الماضي'],['صيف طول السنة','شتاء طول السنة'],
+ ['تسكن في البر','تسكن على البحر'],['تتكلم كل اللغات','تعزف كل الآلات'],['ما تشرب قهوة أبد','ما تشرب شاي أبد'],
+ ['تسافر بالطيارة دايم','تسافر بالسيارة دايم'],['تكون مشهور','تكون غني بس محد يعرفك'],['تقرأ أفكار الناس','الناس ما يقدرون يكذبون عليك'],
+ ['تشتغل من البيت','تشتغل في مكتب مع ربعك'],['بيت صغير في مدينة تحبها','قصر في مدينة ما تحبها'],['تفقد حاسة الذوق','تفقد حاسة الشم'],
+ ['رحلة كشتة في البر','رحلة لأوروبا'],['تعيد آخر سنة من حياتك','تقفز ٥ سنين للأمام'],['تاكل حلا بس','تاكل مالح بس'],
+ ['ما تستخدم الانترنت شهر','ما تطلع من البيت شهر'],['صديق واحد وفي','عشرين صديق عادي']
+];
+const PLACES = ['المطار','المستشفى','المدرسة','الشاطئ','المطعم','السينما','الملعب','المسجد','البنك','السوق الشعبي','الكشتة في البر','الجامعة','الفندق','المخبز','محطة البنزين','حديقة الحيوان','المكتبة','محل الحلاق','الطيارة','السفينة','مدينة الملاهي','صالة الأفراح'];
+const RACE_GOAL = 120;
+const ROUNDS = 10;
+
+// ====== أدوات ======
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const gameOf = id => GAMES.find(g => g.id === id) || GAMES[0];
+const carSvg = c => `<svg viewBox="0 0 64 34"><path d="M6 22 12 10h34l10 12h4a2 2 0 0 1 2 2v4H2v-4a2 2 0 0 1 2-2z" fill="${c}"/><path d="M16 12h12v9H12zM31 12h12l7 9H31z" fill="#cfe9ff"/><circle cx="16" cy="28" r="5" fill="#111"/><circle cx="48" cy="28" r="5" fill="#111"/></svg>`;
+const COLORS = ['#ff5d73','#ffc93c','#2ee6c5','#4da3ff','#b69bff','#9be15d','#ff9f43','#f368e0','#fff7ea','#54a0ff'];
+let pid = ls.get('jm_pid'); if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); ls.set('jm_pid', pid); }
+
+const views = ['home','join','host','play'];
+function show(v){ views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
+
+// ====== Firebase ======
+const ready = !!window.firebase;
+let db = null, offset = 0;
+if (ready) {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  db.ref('.info/serverTimeOffset').on('value', s => offset = s.val() || 0);
+} else $('#cfgWarn').classList.remove('hide');
+const now = () => Date.now() + offset;
+const R = code => db.ref('rooms/' + code);
+
+// ====== الرئيسية ======
+$('#gameGrid').innerHTML = GAMES.map(g => `
+  <button class="game ${g.cls}" data-new="${g.id}">
+    <span class="ico">${ICON[g.id]}</span>
+    <span class="tag">${g.min > 1 ? g.min + '+ لاعبين' : 'لاعب أو أكثر'}</span>
+    <h3>${g.name}</h3><p>${g.desc}</p>
+  </button>`).join('');
+$('#footGames').textContent = GAMES.map(g => g.name).join(' · ');
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-new],[data-scroll]');
+  if (!t) return;
+  if (t.dataset.go === 'join') { show('join'); $('#jCode').focus(); }
+  if (t.dataset.scroll) $('#' + t.dataset.scroll).scrollIntoView({behavior:'smooth'});
+  if (t.dataset.new) createRoom(t.dataset.new);
+});
+
+// ====== المضيف ======
+let H = null; // {code, room, timer}
+async function createRoom(gid){
+  if (!ready) { alertBox('لازم تربط Firebase أول.'); return; }
+  let code;
+  for (let i = 0; i < 20; i++) {
+    code = String(1000 + Math.floor(Math.random() * 9000));
+    const s = await R(code).child('host').get();
+    if (!s.exists()) break;
+  }
+  await R(code).set({ host: pid, game: gid, phase: 'lobby', created: firebase.database.ServerValue.TIMESTAMP });
+  history.replaceState(null, '', '?host=' + code);
+  startHost(code);
+}
+function startHost(code){
+  if (H) { R(H.code).off(); clearInterval(H.timer); }
+  H = { code, room: null };
+  show('host');
+  R(code).on('value', s => { H.room = s.val(); if (!H.room) { $('#v-host').innerHTML = '<p class="big">الغرفة انتهت</p>'; return; } renderHost(); });
+  H.timer = setInterval(hostTick, 300);
+}
+const players = r => Object.entries(r.players || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.joined || 0) - (b.joined || 0));
+const ranked = r => players(r).sort((a, b) => (b.score || 0) - (a.score || 0));
+const joinUrl = code => location.origin + location.pathname + '?r=' + code;
+
+function boardHtml(r, me){
+  return `<div class="board">${ranked(r).map((p, i) => `<div class="row ${p.id === me ? 'me' : ''}"><span class="n">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="sc">${p.score || 0}</span></div>`).join('') || '<p class="muted center">ما فيه لاعبين</p>'}</div>`;
+}
+function podiumHtml(r){
+  const t = ranked(r);
+  const cell = (p, c) => p ? `<div class="${c}"><div style="font-size:22px">${esc(p.name)}</div><div>${p.score || 0}</div></div>` : '';
+  return `<p class="big">بطل الليلة: ${esc(t[0]?.name || '-')}</p><div class="podium">${cell(t[1], 'p2')}${cell(t[0], 'p1')}${cell(t[2], 'p3')}</div>`;
+}
+
+function renderHost(){
+  const r = H.room, g = gameOf(r.game), ps = players(r), el = $('#v-host');
+  const left = r.deadline ? Math.max(0, Math.ceil((r.deadline - now()) / 1000)) : '';
+  const top = `<div class="bar"><h2 style="margin:0">${g.name}</h2><div class="chips"><span class="chip">الغرفة <b style="direction:ltr">${H.code}</b></span><span class="chip">${ps.length} لاعب</span>${r.deadline && r.phase !== 'reveal' ? `<span class="timer" id="hTimer">${left}</span>` : ''}</div></div>`;
+  let body = '';
+  if (r.phase === 'lobby') {
+    body = `<div class="lobby"><div class="panel center"><p class="muted" style="margin:0">ادخلوا من الجوال على الموقع واكتبوا الرمز</p><div class="roomcode">${H.code}</div><div id="qr" style="margin-inline:auto"></div><p class="muted" style="direction:ltr;word-break:break-all">${esc(joinUrl(H.code))}</p></div>
+      <div class="panel"><h3 style="margin-bottom:12px">اللاعبين</h3><div class="chips">${ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}</span>`).join('') || '<span class="muted">بانتظار اللاعبين...</span>'}</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button><button class="btn ghost" id="hSwitch">غيّر اللعبة</button></div>
+      ${ps.length < g.min ? `<p class="muted">تحتاج ${g.min} لاعبين على الأقل.</p>` : ''}</div></div>`;
+  } else if (r.phase === 'pick') {
+    body = `<div class="grid">${GAMES.map(x => `<button class="game ${x.cls}" data-pick="${x.id}"><span class="ico">${ICON[x.id]}</span><h3>${x.name}</h3><p>${x.desc}</p></button>`).join('')}</div>`;
+  } else if (r.game === 'quiz' || r.game === 'flags') body = hostMcq(r);
+  else if (r.game === 'wyr') body = hostWyr(r);
+  else if (r.game === 'spy') body = hostSpy(r);
+  else if (r.game === 'race') body = hostRace(r);
+  if (r.phase === 'end') body = `<div class="panel">${podiumHtml(r)}${boardHtml(r)}<div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
+  el.innerHTML = top + body;
+  if (r.phase === 'lobby' && window.QRCode) new QRCode($('#qr'), { text: joinUrl(H.code), width: 180, height: 180 });
+  bindHost();
+}
+function bindHost(){
+  const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
+  on('hStart', () => startGame());
+  on('hAgain', () => startGame());
+  on('hSwitch', () => R(H.code).update({ phase: 'pick', deadline: null }));
+  on('hNext', () => nextRound());
+  on('hVote', () => R(H.code).update({ phase: 'vote', deadline: now() + 60000 }));
+  on('hReveal', () => hostReveal());
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => R(H.code).update({ game: b.dataset.pick, phase: 'lobby' }));
+}
+async function startGame(){
+  const r = H.room, up = { round: 0, answers: null, votes: null, race: null, spy: null, deadline: null };
+  if (r.game === 'quiz') up.items = shuffle(QUIZ).slice(0, ROUNDS).map(q => { const opts = shuffle(q.slice(1)); return { q: q[0], opts, ans: opts.indexOf(q[1]) }; });
+  if (r.game === 'flags') { const codes = Object.keys(FLAGS); up.items = shuffle(codes).slice(0, ROUNDS).map(c => { const opts = shuffle([c, ...shuffle(codes.filter(x => x !== c)).slice(0, 3)]); return { img: c, q: 'هذا علم أي دولة؟', opts: opts.map(o => FLAGS[o]), ans: opts.indexOf(c) }; }); }
+  if (r.game === 'wyr') up.items = shuffle(WYR).slice(0, ROUNDS).map(w => ({ opts: w }));
+  if (r.game === 'spy') { const ps = players(r); up.spy = { place: PLACES[Math.floor(Math.random() * PLACES.length)], who: ps[Math.floor(Math.random() * ps.length)].id }; up.phase = 'talk'; up.deadline = now() + 180000; }
+  if (r.game === 'race') { up.phase = 'countdown'; up.deadline = now() + 4000; const z = {}; players(r).forEach(p => z[p.id] = 0); up.race = z; }
+  if (['quiz','flags','wyr'].includes(r.game)) { up.phase = 'q'; up.deadline = now() + (r.game === 'wyr' ? 15000 : 20000); }
+  await R(H.code).update(up);
+}
+function nextRound(){
+  const r = H.room, n = (r.round || 0) + 1;
+  if (n >= (r.items || []).length) return R(H.code).update({ phase: 'end', deadline: null });
+  R(H.code).update({ round: n, phase: 'q', deadline: now() + (r.game === 'wyr' ? 15000 : 20000) });
+}
+function hostTick(){
+  const r = H && H.room; if (!r) return;
+  const t = $('#hTimer'); if (t && r.deadline) t.textContent = Math.max(0, Math.ceil((r.deadline - now()) / 1000));
+  const ps = players(r), expired = r.deadline && now() >= r.deadline;
+  if (r.phase === 'q') {
+    const a = (r.answers || {})[r.round] || {};
+    if (expired || (ps.length && ps.every(p => a[p.id]))) hostReveal();
+  } else if (r.phase === 'vote') {
+    const v = r.votes || {};
+    if (expired || (ps.length && ps.every(p => v[p.id]))) hostReveal();
+  } else if (r.phase === 'talk' && expired) R(H.code).update({ phase: 'vote', deadline: now() + 60000 });
+  else if (r.phase === 'countdown' && expired) R(H.code).update({ phase: 'go', deadline: null, goAt: now() });
+  else if (r.phase === 'go') {
+    const race = r.race || {};
+    const win = ps.find(p => (race[p.id] || 0) >= RACE_GOAL);
+    if (win) hostReveal();
+  }
+}
+let revealing = false;
+async function hostReveal(){
+  if (revealing) return; revealing = true;
+  try {
+    const r = H.room, ps = players(r), up = { deadline: null };
+    if (r.phase === 'q') {
+      const a = (r.answers || {})[r.round] || {}, it = r.items[r.round];
+      if (r.game === 'wyr') {
+        const c = [0, 0]; Object.values(a).forEach(x => c[x.c]++);
+        const maj = c[0] === c[1] ? -1 : (c[0] > c[1] ? 0 : 1);
+        ps.forEach(p => { if (a[p.id] && a[p.id].c === maj) up['players/' + p.id + '/score'] = (p.score || 0) + 100; });
+      } else {
+        const dur = 20000, start = r.deadline - dur;
+        ps.forEach(p => { const x = a[p.id]; if (x && x.c === it.ans) { const sp = Math.max(0, Math.min(1, 1 - (x.t - start) / dur)); up['players/' + p.id + '/score'] = (p.score || 0) + 500 + Math.round(500 * sp); } });
+      }
+      up.phase = 'reveal';
+    } else if (r.phase === 'vote' || r.phase === 'talk') {
+      const v = r.votes || {}, cnt = {}; Object.values(v).forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+      const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+      const caught = top.length && top[0][0] === r.spy.who && (top.length === 1 || top[0][1] > top[1][1]);
+      ps.forEach(p => { if (caught && p.id !== r.spy.who) up['players/' + p.id + '/score'] = (p.score || 0) + 200; if (!caught && p.id === r.spy.who) up['players/' + p.id + '/score'] = (p.score || 0) + 400; });
+      up.phase = 'reveal'; up.caught = !!caught;
+    } else if (r.phase === 'go') {
+      const race = r.race || {}, order = ps.slice().sort((a, b) => (race[b.id] || 0) - (race[a.id] || 0));
+      [300, 200, 100].forEach((pts, i) => { const p = order[i]; if (p) up['players/' + p.id + '/score'] = (p.score || 0) + pts; });
+      up.phase = 'reveal'; up.order = order.map(p => p.id);
+    }
+    await R(H.code).update(up);
+  } finally { revealing = false; }
+}
+function hostMcq(r){
+  const it = r.items[r.round], a = (r.answers || {})[r.round] || {}, rev = r.phase === 'reveal';
+  const cnt = [0,0,0,0]; Object.values(a).forEach(x => cnt[x.c]++);
+  return `<p class="muted center">سؤال ${r.round + 1} من ${r.items.length} · جاوب ${Object.keys(a).length} من ${players(r).length}</p>
+   ${it.img ? `<img class="flag" src="https://flagcdn.com/w640/${esc(it.img)}.png" alt="علم">` : ''}
+   <div class="q">${esc(it.q)}</div>
+   <div class="opts">${it.opts.map((o, i) => `<div class="opt o${i} ${rev ? (i === it.ans ? 'ok' : 'dim') : ''}">${esc(o)}${rev ? ` <small>(${cnt[i]})</small>` : ''}</div>`).join('')}</div>
+   ${rev ? `<div style="margin-top:28px">${boardHtml(r)}</div><div class="center" style="margin-top:20px"><button class="btn" id="hNext">${r.round + 1 >= r.items.length ? 'النتيجة النهائية' : 'السؤال التالي'}</button></div>` : `<div class="center" style="margin-top:20px"><button class="btn ghost" id="hReveal">اكشف الجواب الحين</button></div>`}`;
+}
+function hostWyr(r){
+  const it = r.items[r.round], a = (r.answers || {})[r.round] || {}, rev = r.phase === 'reveal';
+  const c = [0, 0]; Object.values(a).forEach(x => c[x.c]++); const tot = c[0] + c[1] || 1;
+  return `<p class="muted center">جولة ${r.round + 1} من ${r.items.length} · اختار ${Object.keys(a).length} من ${players(r).length}</p><div class="q">لو خيّروك...</div>
+   <div class="wyr">${it.opts.map((o, i) => `<div class="opt o${i === 0 ? 0 : 1}"><span>${esc(o)}</span>${rev ? `<span class="pct">${Math.round(c[i] / tot * 100)}%</span>` : ''}</div>`).join('')}</div>
+   ${rev ? `<p class="muted center">الأغلبية ياخذون ١٠٠ نقطة</p><div class="center" style="margin-top:12px"><button class="btn" id="hNext">${r.round + 1 >= r.items.length ? 'النتيجة النهائية' : 'التالي'}</button></div>` : `<div class="center" style="margin-top:20px"><button class="btn ghost" id="hReveal">اكشف الحين</button></div>`}`;
+}
+function hostSpy(r){
+  const ps = players(r), v = r.votes || {};
+  if (r.phase === 'talk') return `<div class="panel center"><p class="big">كل واحد يشوف جواله</p><p class="lead" style="margin-inline:auto">اسألوا بعض أسئلة عن المكان بدون ما تفضحونه. الجاسوس ما يعرف المكان ويحاول يتظاهر إنه يعرف.</p><button class="btn coral" id="hVote">ابدأ التصويت</button></div>`;
+  if (r.phase === 'vote') return `<div class="panel center"><p class="big">صوّتوا: مين الجاسوس؟</p><p class="muted">صوّت ${Object.keys(v).length} من ${ps.length}</p><button class="btn ghost" id="hReveal">اكشف الحين</button></div>`;
+  const spy = ps.find(p => p.id === r.spy.who);
+  return `<div class="panel center"><p class="big">${r.caught ? 'انكشف الجاسوس!' : 'الجاسوس فلت!'}</p><div class="card-reveal spy" style="max-width:520px;margin:16px auto">الجاسوس: ${esc(spy?.name || '?')}</div><p class="lead" style="margin-inline:auto">المكان كان: <b>${esc(r.spy.place)}</b></p>${boardHtml(r)}<div style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">جولة جديدة</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
+}
+function hostRace(r){
+  const ps = players(r), race = r.race || {};
+  const lanes = ps.map((p, i) => { const pct = Math.min(100, (race[p.id] || 0) / RACE_GOAL * 100); return `<div class="lane"><span class="nm">${esc(p.name)}</span><span class="car" style="right:calc(${pct}% * 0.9)">${carSvg(COLORS[i % COLORS.length])}</span></div>`; }).join('');
+  let head = '';
+  if (r.phase === 'countdown') head = `<p class="big">استعدوا... <span id="hTimer">${Math.max(0, Math.ceil((r.deadline - now()) / 1000))}</span></p>`;
+  if (r.phase === 'go') head = `<p class="big" style="color:var(--teal)">انطلق! اضغطوا!</p>`;
+  if (r.phase === 'reveal') { const w = ps.find(p => p.id === (r.order || [])[0]); head = `<p class="big">الفايز: ${esc(w?.name || '-')}</p>`; }
+  return `${head}<div class="panel">${lanes}</div>${r.phase === 'reveal' ? `<div style="margin-top:20px">${boardHtml(r)}</div><div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">سباق جديد</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div>` : ''}`;
+}
+
+// ====== اللاعب ======
+let P = null;
+$('#joinForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!ready) { $('#jErr').textContent = 'الموقع لسا ما انربط بقاعدة البيانات.'; return; }
+  const code = $('#jCode').value.trim(), name = $('#jName').value.trim().slice(0, 14);
+  if (!/^\d{4}$/.test(code) || !name) { $('#jErr').textContent = 'اكتب رمز من ٤ أرقام واسمك.'; return; }
+  const s = await R(code).child('host').get();
+  if (!s.exists()) { $('#jErr').textContent = 'ما لقينا غرفة بهذا الرمز.'; return; }
+  ls.set('jm_name', name);
+  const me = R(code).child('players/' + pid);
+  const old = (await me.get()).val();
+  await me.update({ name, on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
+  me.child('on').onDisconnect().set(false);
+  history.replaceState(null, '', '?r=' + code);
+  startPlayer(code);
+};
+function startPlayer(code){
+  if (P) R(P.code).off();
+  P = { code, room: null, taps: 0, sent: 0 };
+  show('play');
+  R(code).on('value', s => { P.room = s.val(); renderPlayer(); });
+}
+function renderPlayer(){
+  const r = P.room, el = $('#v-play');
+  if (!r) { el.innerHTML = '<p class="big">الغرفة انتهت</p>'; return; }
+  const me = (r.players || {})[pid]; const g = gameOf(r.game);
+  const head = `<div class="bar"><h3>${g.name}</h3><span class="chip">${esc(me?.name || '')} · ${me?.score || 0}</span></div>`;
+  let b = '';
+  if (r.phase === 'lobby' || r.phase === 'pick') b = `<div class="panel center"><p class="big">أنت داخل!</p><p class="muted">انتظر المضيف يبدأ اللعبة.</p></div>`;
+  else if (r.phase === 'end') b = `<div class="panel">${podiumHtml(r)}${boardHtml(r, pid)}</div>`;
+  else if (r.game === 'quiz' || r.game === 'flags') b = playMcq(r);
+  else if (r.game === 'wyr') b = playWyr(r);
+  else if (r.game === 'spy') b = playSpy(r);
+  else if (r.game === 'race') b = playRace(r);
+  // لا نعيد رسم زر السباق أثناء الضغط
+  if (r.game === 'race' && r.phase === 'go' && $('#tapBtn')) { $('#tapCount').textContent = P.taps; return; }
+  el.innerHTML = head + b;
+  el.querySelectorAll('[data-ans]').forEach(btn => btn.onclick = () => {
+    R(P.code).child(`answers/${r.round}/${pid}`).set({ c: +btn.dataset.ans, t: now() });
+  });
+  el.querySelectorAll('[data-vote]').forEach(btn => btn.onclick = () => R(P.code).child('votes/' + pid).set(btn.dataset.vote));
+  const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
+}
+function tap(e){
+  e.preventDefault(); P.taps++; $('#tapCount').textContent = P.taps;
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch(x){}
+  if (!P.pending) { P.pending = setTimeout(() => { P.pending = null; if (P.room?.phase === 'go') R(P.code).child('race/' + pid).set(P.taps); }, 150); }
+}
+function playMcq(r){
+  const it = r.items[r.round], mine = ((r.answers || {})[r.round] || {})[pid];
+  if (r.phase === 'reveal') { const ok = mine && mine.c === it.ans; return `<div class="panel center"><p class="big" style="color:${ok ? 'var(--teal)' : 'var(--coral)'}">${ok ? 'صح!' : mine ? 'غلط' : 'ما جاوبت'}</p><p class="lead" style="margin-inline:auto">الجواب: ${esc(it.opts[it.ans])}</p>${boardHtml(r, pid)}</div>`; }
+  if (mine) return `<div class="panel center"><p class="big">تم الإرسال</p><p class="muted">انتظر الباقين...</p></div>`;
+  return `<p class="center muted">شوف السؤال على الشاشة الكبيرة</p><div class="opts">${it.opts.map((o, i) => `<button class="opt o${i}" data-ans="${i}">${esc(o)}</button>`).join('')}</div>`;
+}
+function playWyr(r){
+  const it = r.items[r.round], mine = ((r.answers || {})[r.round] || {})[pid];
+  if (r.phase === 'reveal' || mine) return `<div class="panel center"><p class="big">${mine ? 'اخترت: ' + esc(it.opts[mine.c]) : 'ما اخترت'}</p><p class="muted">${r.phase === 'reveal' ? 'شوف النتيجة على الشاشة' : 'انتظر الباقين...'}</p></div>`;
+  return `<p class="center big" style="font-size:26px">لو خيّروك...</p><div class="wyr">${it.opts.map((o, i) => `<button class="opt o${i}" data-ans="${i}">${esc(o)}</button>`).join('')}</div>`;
+}
+function playSpy(r){
+  const isSpy = r.spy && r.spy.who === pid;
+  if (r.phase === 'talk') return isSpy ? `<div class="card-reveal spy">أنت الجاسوس!<div style="font-size:18px;font-weight:500;margin-top:10px">ما تعرف المكان. اسمع وحاول تخمّن ولا تنكشف.</div></div>` : `<div class="card-reveal">المكان:<div style="font-size:48px">${esc(r.spy.place)}</div><div style="font-size:18px;font-weight:500">لا تقوله بصراحة!</div></div>`;
+  if (r.phase === 'vote') { const mine = (r.votes || {})[pid]; if (mine) return `<div class="panel center"><p class="big">تم التصويت</p></div>`; return `<p class="big" style="font-size:28px">مين الجاسوس؟</p><div class="vote">${players(r).filter(p => p.id !== pid).map((p, i) => `<button class="opt o${i % 4}" data-vote="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>`; }
+  return `<div class="panel center"><p class="big">${r.caught ? 'انكشف الجاسوس' : 'الجاسوس فلت'}</p><p class="lead" style="margin-inline:auto">المكان: ${esc(r.spy.place)}</p>${boardHtml(r, pid)}</div>`;
+}
+function playRace(r){
+  if (r.phase === 'countdown') return `<div class="panel center"><p class="big">استعد!</p><p class="muted">أول ما يطلع الزر اضغط بأسرع ما تقدر</p></div>`;
+  if (r.phase === 'go') return `<p class="center big" style="font-size:30px">اضغط! <span id="tapCount">0</span> / ${RACE_GOAL}</p><button class="btn teal tap" id="tapBtn">اضغط</button>`;
+  const pos = (r.order || []).indexOf(pid) + 1;
+  return `<div class="panel center"><p class="big">${pos === 1 ? 'فزت!' : 'المركز ' + (pos || '-')}</p>${boardHtml(r, pid)}</div>`;
+}
+
+function alertBox(msg){ const w = $('#cfgWarn'); w.textContent = msg; w.classList.remove('hide'); }
+
+// ====== التوجيه ======
+const qs = new URLSearchParams(location.search);
+if (qs.get('host') && ready) startHost(qs.get('host'));
+else if (qs.get('r')) {
+  show('join'); $('#jCode').value = qs.get('r'); $('#jName').value = ls.get('jm_name') || '';
+  if (ready && ls.get('jm_name')) R(qs.get('r')).child('players/' + pid).get().then(s => { if (s.exists()) { R(qs.get('r')).child('players/' + pid + '/on').set(true); R(qs.get('r')).child('players/' + pid + '/on').onDisconnect().set(false); startPlayer(qs.get('r')); } });
+  else $('#jName').focus();
+}
+}
+</script>
+</body>
+</html>
