@@ -135,6 +135,16 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes bob{50%{transform:translateY(-8px)}}
 .bob{animation:bob 3s ease-in-out infinite}
+.quick{display:flex;gap:10px;align-items:stretch;margin-top:20px;background:var(--card);padding:12px;border-radius:20px;max-width:440px;box-shadow:inset 0 0 0 2px #5a46a0}
+.quick input{flex:1;background:transparent;border:0;color:var(--ink);font:inherit;font-size:30px;font-weight:900;letter-spacing:.25em;text-align:center;min-width:0;direction:ltr}
+.quick input::placeholder{letter-spacing:0;font-size:18px;font-weight:500;color:var(--mut)}
+.quick input:focus{outline:none}
+.rolecard{border-radius:24px;padding:22px;text-align:center;font-weight:900;margin-bottom:16px;cursor:pointer;user-select:none}
+.rolecard .rn{font-size:42px;line-height:1.1}.rolecard p{margin:6px 0 0;font-size:16px;font-weight:500}
+.r-mafia{background:linear-gradient(150deg,#ff5d73,#8a1630);color:#fff}.r-doctor{background:linear-gradient(150deg,#2ee6c5,#178a78);color:#062b25}.r-detective{background:linear-gradient(150deg,#4da3ff,#2a55b8);color:#fff}.r-citizen{background:linear-gradient(150deg,#ffd45c,#e09b00);color:#2a1600}.r-hidden{background:#3a2479;color:var(--ink)}
+.chip.dead{opacity:.45;text-decoration:line-through}
+.narr{font-size:clamp(26px,4vw,46px);font-weight:900;text-align:center;line-height:1.25;margin:10px 0 20px;text-wrap:balance}
+.night{background:linear-gradient(180deg,#0b0620,#1b0f3d);border-radius:28px;padding:clamp(20px,4vw,40px)}
 </style>
 </head>
 <body>
@@ -158,9 +168,12 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
     <div>
       <h1>ألعاب السهرة، كلها في مكان واحد</h1>
       <p class="lead">افتح غرفة على التلفزيون أو اللابتوب، وكل واحد يدخل من جواله بالرمز. نقاط لحظية، وبطل الليلة يطلع في الآخر.</p>
+      <form class="quick" id="quickJoin">
+        <input id="qCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="اكتب رمز الغرفة" autocomplete="off" aria-label="رمز الغرفة">
+        <button class="btn teal">ادخل</button>
+      </form>
       <div class="cta">
-        <button class="btn" data-scroll="games">اختر لعبة</button>
-        <button class="btn ghost" data-go="join">عندي رمز غرفة</button>
+        <button class="btn" data-scroll="games">افتح غرفة جديدة</button>
       </div>
     </div>
     <div class="stage" aria-hidden="true">
@@ -209,8 +222,8 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
   <div class="panel narrow">
     <h2>دخول غرفة</h2>
     <form id="joinForm">
-      <label class="field">رمز الغرفة<input id="jCode" class="code-in" inputmode="numeric" maxlength="4" autocomplete="off" required></label>
-      <label class="field">اسمك<input id="jName" maxlength="14" autocomplete="nickname" required></label>
+      <label class="field">رمز الغرفة<input id="jCode" class="code-in" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required></label>
+      <label class="field">اسمك<input id="jName" maxlength="14" autocomplete="nickname" required enterkeyhint="go"></label>
       <button class="btn teal" style="width:100%">ادخل</button>
       <p id="jErr" class="muted center"></p>
     </form>
@@ -288,6 +301,7 @@ const ICON = {
   flags:'<svg viewBox="0 0 24 24"><path fill="#062b25" d="M5 2h2v20H5zM8 3h11l-2.5 4L19 11H8z"/></svg>',
   spy:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M4 10h16l-2-6H6zM3 12h18v2H3zm4 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm10 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 2h4v2h-4z"/></svg>',
   wyr:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M7 3 2 8l5 5V9h7V7H7zm10 8v4h-7v2h7v4l5-5z"/></svg>',
+  mafia:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3c-3 0-5 1.2-6 3l-1 4H3v2h18v-2h-2l-1-4c-1-1.8-3-3-6-3Zm-5 11a3 3 0 0 0 0 6c1.3 0 2.4-.8 2.8-2h4.4c.4 1.2 1.5 2 2.8 2a3 3 0 0 0 0-6c-1.3 0-2.4.8-2.8 2H9.8c-.4-1.2-1.5-2-2.8-2Z"/></svg>',
   wordle:'<svg viewBox="0 0 24 24"><path fill="#2a1600" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z" opacity=".9"/></svg>',
   race:'<svg viewBox="0 0 24 24"><path fill="#062b10" d="M5 11 7 6h10l2 5h1a1 1 0 0 1 1 1v5h-2a2.5 2.5 0 0 1-5 0h-4a2.5 2.5 0 0 1-5 0H3v-5a1 1 0 0 1 1-1zm3-3-1.2 3h10.4L16 8z"/></svg>'
 };
@@ -296,6 +310,7 @@ const GAMES = [
   {id:'flags', name:'خمّن العلم', desc:'يطلع علم دولة وأنت تختار اسمها قبل الوقت.', cls:'g2', min:1},
   {id:'spy', name:'الجاسوس', desc:'الكل يعرف المكان إلا واحد. اكشفوه قبل ما يكشفكم.', cls:'g3', min:3},
   {id:'wyr', name:'لو خيّروك', desc:'اختيارين صعبين، وشوف وش اختار الأغلبية.', cls:'g4', min:2},
+  {id:'mafia', name:'المافيا', desc:'مافيا وطبيب ومحقق ومواطنين. في الليل المافيا تختار ضحية، وفي النهار الكل يصوّت مين يطلع.', cls:'g3', min:4},
   {id:'wordle', name:'وردل', desc:'كلمة من ٥ حروف و٦ محاولات. الكل يحل نفس الكلمة، والأسرع والأقل محاولات يفوز.', cls:'g1', min:1},
   {id:'race', name:'سباق الضغط', desc:'اضغط بأسرع ما تقدر، وأول سيارة توصل تفوز.', cls:'g5', min:1}
 ];
@@ -308,6 +323,10 @@ function wColors(guess, word){
   g.forEach((c, i) => { if (res[i] !== 'g' && left[c]) { res[i] = 'y'; left[c]--; } });
   return res;
 }
+const ROLE = { mafia: ['مافيا', 'اختاروا ضحية كل ليلة بدون ما تنكشفون.'], doctor: ['طبيب', 'كل ليلة تحمي شخص واحد من القتل، وتقدر تحمي نفسك.'], detective: ['محقق', 'كل ليلة تكشف شخص: مافيا ولا لا؟'], citizen: ['مواطن', 'اكتشفوا المافيا في النهار وطلّعوهم بالتصويت.'] };
+const mAlive = r => players(r).filter(p => r.maf && r.maf.alive && r.maf.alive[p.id]);
+const mRole = (r, id) => r.maf && r.maf.roles && r.maf.roles[id];
+function mWinner(roles, alive){ const a = Object.keys(alive).filter(k => alive[k]); const m = a.filter(k => roles[k] === 'mafia').length; if (!m) return 'town'; if (m >= a.length - m) return 'mafia'; return null; }
 const wGuesses = (r, id) => Object.values(((r.wd || {})[id]) || {});
 const wDone = (r, id) => { const gs = wGuesses(r, id); return gs.length >= 6 || gs.includes(r.word); };
 const QUIZ = [
@@ -392,7 +411,7 @@ $('#footGames').textContent = GAMES.map(g => g.name).join(' · ');
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-go],[data-new],[data-scroll]');
   if (!t) return;
-  if (t.dataset.go === 'join') { show('join'); $('#jCode').focus(); }
+  if (t.dataset.go === 'join') goJoin('');
   if (t.dataset.go === 'azan') { history.replaceState(null, '', '?p=azan'); initAzan(); }
   if (t.dataset.scroll) $('#' + t.dataset.scroll).scrollIntoView({behavior:'smooth'});
   if (t.dataset.new) createRoom(t.dataset.new);
@@ -449,6 +468,7 @@ function renderHost(){
   else if (r.game === 'spy') body = hostSpy(r);
   else if (r.game === 'race') body = hostRace(r);
   else if (r.game === 'wordle') body = hostWordle(r);
+  else if (r.game === 'mafia') body = hostMafia(r);
   if (r.phase === 'end') body = `<div class="panel">${podiumHtml(r)}${boardHtml(r)}<div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
   el.innerHTML = top + body;
   if (r.phase === 'lobby' && window.QRCode) new QRCode($('#qr'), { text: joinUrl(H.code), width: 180, height: 180 });
@@ -462,6 +482,10 @@ function bindHost(){
   on('hNext', () => nextRound());
   on('hVote', () => R(H.code).update({ phase: 'vote', deadline: now() + 60000 }));
   on('hReveal', () => hostReveal());
+  on('mNow', () => mafiaResolve(H.room.phase === 'night' ? 'night' : 'dvote'));
+  on('mDay', () => R(H.code).update({ phase: 'day', deadline: now() + 120000 }));
+  on('mVote', () => R(H.code).update({ phase: 'dvote', deadline: now() + 60000, votes: null }));
+  on('mNight', () => R(H.code).update({ phase: 'night', deadline: now() + 60000, 'maf/round': (H.room.maf.round || 1) + 1, 'maf/night': null }));
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => R(H.code).update({ game: b.dataset.pick, phase: 'lobby' }));
 }
 async function startGame(){
@@ -470,6 +494,11 @@ async function startGame(){
   if (r.game === 'flags') { const codes = Object.keys(FLAGS); up.items = shuffle(codes).slice(0, ROUNDS).map(c => { const opts = shuffle([c, ...shuffle(codes.filter(x => x !== c)).slice(0, 3)]); return { img: c, q: 'هذا علم أي دولة؟', opts: opts.map(o => FLAGS[o]), ans: opts.indexOf(c) }; }); }
   if (r.game === 'wyr') up.items = shuffle(WYR).slice(0, ROUNDS).map(w => ({ opts: w }));
   if (r.game === 'spy') { const ps = players(r); up.spy = { place: PLACES[Math.floor(Math.random() * PLACES.length)], who: ps[Math.floor(Math.random() * ps.length)].id }; up.phase = 'talk'; up.deadline = now() + 180000; }
+  if (r.game === 'mafia') {
+    const ps = shuffle(players(r)), n = ps.length, nm = n <= 5 ? 1 : n <= 9 ? 2 : 3, roles = {}, alive = {};
+    ps.forEach((p, i) => { roles[p.id] = i < nm ? 'mafia' : i === nm ? 'doctor' : (i === nm + 1 && n >= 5) ? 'detective' : 'citizen'; alive[p.id] = true; });
+    up.maf = { roles, alive, round: 1 }; up.phase = 'night'; up.deadline = now() + 60000; up.votes = null;
+  }
   if (r.game === 'wordle') { up.word = WORDS[Math.floor(Math.random() * WORDS.length)]; up.wd = null; up.phase = 'play'; up.deadline = now() + 300000; up.started = now(); }
   if (r.game === 'race') { up.phase = 'countdown'; up.deadline = now() + 4000; const z = {}; players(r).forEach(p => z[p.id] = 0); up.race = z; }
   if (['quiz','flags','wyr'].includes(r.game)) { up.phase = 'q'; up.deadline = now() + (r.game === 'wyr' ? 15000 : 20000); }
@@ -490,6 +519,14 @@ function hostTick(){
   } else if (r.phase === 'vote') {
     const v = r.votes || {};
     if (expired || (ps.length && ps.every(p => v[p.id]))) hostReveal();
+  } else if (r.game === 'mafia' && r.maf) {
+    const al = mAlive(r), n = r.maf.night || {};
+    if (r.phase === 'night') {
+      const need = al.filter(p => mRole(r, p.id) !== 'citizen');
+      const did = p => { const ro = mRole(r, p.id); return ro === 'mafia' ? (n.mafia || {})[p.id] : ro === 'doctor' ? n.doc : n.det; };
+      if (expired || need.every(did)) mafiaResolve('night');
+    } else if (r.phase === 'day' && expired) R(H.code).update({ phase: 'dvote', deadline: now() + 60000, votes: null });
+    else if (r.phase === 'dvote') { const v = r.votes || {}; if (expired || (al.length && al.every(p => v[p.id]))) mafiaResolve('dvote'); }
   } else if (r.phase === 'play' && r.game === 'wordle') {
     if (expired || (ps.length && ps.every(p => wDone(r, p.id)))) hostReveal();
   } else if (r.phase === 'talk' && expired) R(H.code).update({ phase: 'vote', deadline: now() + 60000 });
@@ -532,6 +569,43 @@ async function hostReveal(){
     }
     await R(H.code).update(up);
   } finally { revealing = false; }
+}
+async function mafiaResolve(kind){
+  if (revealing) return; revealing = true;
+  try {
+    const r = H.room, m = r.maf, alive = { ...m.alive }, up = { deadline: null };
+    const tally = obj => { const c = {}; Object.values(obj || {}).forEach(x => { if (x && alive[x]) c[x] = (c[x] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1]); return top.length && (top.length === 1 || top[0][1] > top[1][1]) ? top[0][0] : (top.length ? top[Math.floor(Math.random() * top.filter(t => t[1] === top[0][1]).length)][0] : null); };
+    if (kind === 'night') {
+      const n = m.night || {}, target = tally(n.mafia), saved = target && n.doc === target;
+      if (target && !saved) alive[target] = false;
+      up['maf/last'] = { kind: 'night', who: target && !saved ? target : null, saved: !!saved };
+      up.phase = 'morning';
+    } else {
+      const v = {}; Object.entries(r.votes || {}).forEach(([k, x]) => { if (alive[k]) v[k] = x; });
+      const c = {}; Object.values(v).forEach(x => c[x] = (c[x] || 0) + 1); const top = Object.entries(c).sort((a, b) => b[1] - a[1]);
+      const out = top.length && (top.length === 1 || top[0][1] > top[1][1]) ? top[0][0] : null;
+      if (out) alive[out] = false;
+      up['maf/last'] = { kind: 'day', who: out, role: out ? m.roles[out] : null };
+      up.phase = 'dreveal';
+    }
+    up['maf/alive'] = alive; up['maf/night'] = null;
+    const w = mWinner(m.roles, alive);
+    if (w) { up['maf/winner'] = w; up.phase = 'mend'; players(r).forEach(p => { const isM = m.roles[p.id] === 'mafia'; if ((w === 'mafia') === isM) up['players/' + p.id + '/score'] = (p.score || 0) + 300; }); }
+    await R(H.code).update(up);
+  } finally { revealing = false; }
+}
+function hostMafia(r){
+  const m = r.maf, ps = players(r), nm = id => esc((ps.find(p => p.id === id) || {}).name || '?');
+  const chips = `<div class="chips" style="justify-content:center;margin:16px 0">${ps.map(p => `<span class="chip ${m.alive[p.id] ? '' : 'dead'}"><span class="dot"></span>${esc(p.name)}${!m.alive[p.id] || r.phase === 'mend' ? ' · ' + ROLE[m.roles[p.id]][0] : ''}</span>`).join('')}</div>`;
+  const L = m.last || {};
+  let t = '', btn = '';
+  if (r.phase === 'night') { t = `الليلة ${m.round}: الكل يغمض عيونه 🌙<br><span class="muted" style="font-size:.5em">المافيا والطبيب والمحقق يختارون من جوالاتهم</span>`; btn = '<button class="btn ghost" id="mNow">أنهِ الليل الحين</button>'; }
+  if (r.phase === 'morning') { t = L.who ? `صباح الخير... للأسف ${nm(L.who)} انقتل في الليل` : L.saved ? 'المافيا حاولت تقتل، بس الطبيب أنقذه! ما مات أحد' : 'ليلة هادية، ما مات أحد'; btn = '<button class="btn" id="mDay">ابدأ النقاش</button>'; }
+  if (r.phase === 'day') { t = 'ناقشوا: مين تشكّون فيه؟'; btn = '<button class="btn coral" id="mVote">ابدأ التصويت</button>'; }
+  if (r.phase === 'dvote') { t = `صوّتوا من جوالاتكم: مين يطلع؟<br><span class="muted" style="font-size:.5em">صوّت ${Object.keys(r.votes || {}).filter(k => m.alive[k]).length} من ${mAlive(r).length}</span>`; btn = '<button class="btn ghost" id="mNow">أنهِ التصويت الحين</button>'; }
+  if (r.phase === 'dreveal') { t = L.who ? `طلع ${nm(L.who)}... وكان ${ROLE[L.role][0]}` : 'تعادل في التصويت، محد طلع'; btn = '<button class="btn" id="mNight">الليلة الجاية</button>'; }
+  if (r.phase === 'mend') { t = m.winner === 'mafia' ? 'فازت المافيا! 😈' : 'فاز المواطنين! المافيا انكشفت كلها 🎉'; btn = '<button class="btn" id="hAgain">جولة جديدة</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button>'; }
+  return `<div class="${['night'].includes(r.phase) ? 'night' : 'panel'}"><div class="narr">${t}</div>${chips}<div class="center" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">${btn}</div></div>${r.phase === 'mend' ? `<div style="margin-top:20px">${boardHtml(r)}</div>` : ''}`;
 }
 function hostMcq(r){
   const it = r.items[r.round], a = (r.answers || {})[r.round] || {}, rev = r.phase === 'reveal';
@@ -580,10 +654,21 @@ function hostRace(r){
 
 // ====== اللاعب ======
 let P = null;
+const toLatin = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
+function goJoin(code){
+  code = toLatin(code);
+  show('join'); $('#jCode').value = code; $('#jName').value = ls.get('jm_name') || ''; $('#jErr').textContent = '';
+  if (code.length === 4 && $('#jName').value) $('#joinForm').requestSubmit();
+  else if (code.length === 4) $('#jName').focus(); else $('#jCode').focus();
+}
+$('#quickJoin').onsubmit = e => { e.preventDefault(); goJoin($('#qCode').value); };
+$('#qCode').oninput = e => { const v = toLatin(e.target.value); e.target.value = v; if (v.length === 4) goJoin(v); };
+$('#jCode').oninput = e => { e.target.value = toLatin(e.target.value); if (e.target.value.length === 4 && !$('#jName').value) $('#jName').focus(); };
 $('#joinForm').onsubmit = async e => {
   e.preventDefault();
   if (!ready) { $('#jErr').textContent = 'الموقع لسا ما انربط بقاعدة البيانات.'; return; }
-  const code = $('#jCode').value.trim(), name = $('#jName').value.trim().slice(0, 14);
+  const code = toLatin($('#jCode').value), name = $('#jName').value.trim().slice(0, 14);
+  $('#jErr').textContent = 'جاري الدخول...';
   if (!/^\d{4}$/.test(code) || !name) { $('#jErr').textContent = 'اكتب رمز من ٤ أرقام واسمك.'; return; }
   const s = await R(code).child('host').get();
   if (!s.exists()) { $('#jErr').textContent = 'ما لقينا غرفة بهذا الرمز.'; return; }
@@ -614,6 +699,7 @@ function renderPlayer(){
   else if (r.game === 'spy') b = playSpy(r);
   else if (r.game === 'race') b = playRace(r);
   else if (r.game === 'wordle') b = playWordle(r);
+  else if (r.game === 'mafia') b = playMafia(r);
   // لا نعيد رسم زر السباق أثناء الضغط
   if (r.game === 'race' && r.phase === 'go' && $('#tapBtn')) { $('#tapCount').textContent = P.taps; return; }
   el.innerHTML = head + b;
@@ -621,6 +707,12 @@ function renderPlayer(){
     R(P.code).child(`answers/${r.round}/${pid}`).set({ c: +btn.dataset.ans, t: now() });
   });
   el.querySelectorAll('[data-vote]').forEach(btn => btn.onclick = () => R(P.code).child('votes/' + pid).set(btn.dataset.vote));
+  el.querySelectorAll('[data-mact]').forEach(btn => btn.onclick = () => {
+    const ro = mRole(r, pid), t = btn.dataset.mact;
+    if (r.phase === 'night') R(P.code).child(ro === 'mafia' ? 'maf/night/mafia/' + pid : ro === 'doctor' ? 'maf/night/doc' : 'maf/night/det').set(t);
+    else if (r.phase === 'dvote') R(P.code).child('votes/' + pid).set(t);
+  });
+  const rc = el.querySelector('.rolecard'); if (rc) rc.onclick = () => { P.showRole = !P.showRole; renderPlayer(); };
   el.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => wordleKey(btn.dataset.k));
   const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
 }
@@ -645,6 +737,28 @@ function playSpy(r){
   if (r.phase === 'talk') return isSpy ? `<div class="card-reveal spy">أنت الجاسوس!<div style="font-size:18px;font-weight:500;margin-top:10px">ما تعرف المكان. اسمع وحاول تخمّن ولا تنكشف.</div></div>` : `<div class="card-reveal">المكان:<div style="font-size:48px">${esc(r.spy.place)}</div><div style="font-size:18px;font-weight:500">لا تقوله بصراحة!</div></div>`;
   if (r.phase === 'vote') { const mine = (r.votes || {})[pid]; if (mine) return `<div class="panel center"><p class="big">تم التصويت</p></div>`; return `<p class="big" style="font-size:28px">مين الجاسوس؟</p><div class="vote">${players(r).filter(p => p.id !== pid).map((p, i) => `<button class="opt o${i % 4}" data-vote="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>`; }
   return `<div class="panel center"><p class="big">${r.caught ? 'انكشف الجاسوس' : 'الجاسوس فلت'}</p><p class="lead" style="margin-inline:auto">المكان: ${esc(r.spy.place)}</p>${boardHtml(r, pid)}</div>`;
+}
+function playMafia(r){
+  const m = r.maf, ro = mRole(r, pid), ps = players(r), nm = id => esc((ps.find(p => p.id === id) || {}).name || '?');
+  if (!ro) return `<div class="panel center"><p class="big">اللعبة بدأت</p><p class="muted">دخلت متأخر، تقدر تتفرج وتلعب الجولة الجاية.</p></div>`;
+  if (P.showRole === undefined) P.showRole = true;
+  const mates = ro === 'mafia' ? ps.filter(p => p.id !== pid && m.roles[p.id] === 'mafia').map(p => esc(p.name)).join('، ') : '';
+  const card = P.showRole ? `<div class="rolecard r-${ro}"><div class="rn">أنت ${ROLE[ro][0]}</div><p>${ROLE[ro][1]}</p>${mates ? `<p>معك في المافيا: <b>${mates}</b></p>` : ''}<p style="opacity:.7;font-size:13px">اضغط لإخفاء الدور</p></div>` : `<div class="rolecard r-hidden"><div class="rn" style="font-size:24px">اضغط لإظهار دورك</div></div>`;
+  if (r.phase === 'mend') return `<div class="panel center"><p class="big">${m.winner === 'mafia' ? 'فازت المافيا' : 'فاز المواطنين'}</p><p class="lead" style="margin-inline:auto">${(m.winner === 'mafia') === (ro === 'mafia') ? 'فريقك فاز! +300' : 'فريقك خسر'}</p>${boardHtml(r, pid)}</div>`;
+  if (!m.alive[pid]) return card + `<div class="panel center"><p class="big">أنت طلعت من اللعبة 💀</p><p class="muted">تابع بصمت ولا تفضح أحد.</p></div>`;
+  const others = mAlive(r).filter(p => p.id !== pid);
+  const list = (arr, sel) => `<div class="vote">${arr.map((p, i) => `<button class="opt o${i % 4} ${sel && sel !== p.id ? 'dim' : ''}" data-mact="${esc(p.id)}">${esc(p.name)}${sel === p.id ? ' ✓' : ''}</button>`).join('')}</div>`;
+  if (r.phase === 'night') {
+    const n = m.night || {};
+    if (ro === 'mafia') { const mine = (n.mafia || {})[pid]; const picks = Object.entries(n.mafia || {}).filter(([k]) => k !== pid).map(([k, v]) => nm(k) + ' اختار ' + nm(v)).join(' · '); return card + `<p class="big" style="font-size:26px">مين تقتلون الليلة؟</p>${picks ? `<p class="muted center">${picks}</p>` : ''}${list(others.filter(p => m.roles[p.id] !== 'mafia'), mine)}`; }
+    if (ro === 'doctor') return card + `<p class="big" style="font-size:26px">مين تحمي الليلة؟</p>${list(mAlive(r), n.doc)}`;
+    if (ro === 'detective') { if (n.det) return card + `<div class="panel center"><p class="big" style="font-size:30px">${nm(n.det)} ${m.roles[n.det] === 'mafia' ? 'مافيا! 🔴' : 'مو مافيا 🟢'}</p><p class="muted">خلّ المعلومة عندك واستخدمها بذكاء في النهار.</p></div>`; return card + `<p class="big" style="font-size:26px">مين تبي تكشف؟</p>${list(others)}`; }
+    return card + `<div class="panel center"><p class="big">نام... 😴</p><p class="muted">انتظر لين يطلع الصباح.</p></div>`;
+  }
+  if (r.phase === 'dvote') return card + `<p class="big" style="font-size:26px">مين يطلع من اللعبة؟</p>${list(others, (r.votes || {})[pid])}`;
+  const L = m.last || {};
+  const msg = r.phase === 'morning' ? (L.who === pid ? 'انقتلت!' : L.who ? nm(L.who) + ' انقتل في الليل' : 'ما مات أحد الليلة') : r.phase === 'dreveal' ? (L.who ? nm(L.who) + ' طلع وكان ' + ROLE[L.role][0] : 'محد طلع') : 'ناقشوا وشوفوا مين تشكّون فيه';
+  return card + `<div class="panel center"><p class="big" style="font-size:30px">${msg}</p><p class="muted">تابع الشاشة الكبيرة</p></div>`;
 }
 function playWordle(r){
   if (P.wordKey !== r.started) { P.wordKey = r.started; P.cur = ''; P.msg = ''; }
@@ -785,11 +899,7 @@ function alertBox(msg){ const w = $('#cfgWarn'); w.textContent = msg; w.classLis
 const qs = new URLSearchParams(location.search);
 if (qs.get('p') === 'azan') initAzan();
 else if (qs.get('host') && ready) startHost(qs.get('host'));
-else if (qs.get('r')) {
-  show('join'); $('#jCode').value = qs.get('r'); $('#jName').value = ls.get('jm_name') || '';
-  if (ready && ls.get('jm_name')) R(qs.get('r')).child('players/' + pid).get().then(s => { if (s.exists()) { R(qs.get('r')).child('players/' + pid + '/on').set(true); R(qs.get('r')).child('players/' + pid + '/on').onDisconnect().set(false); startPlayer(qs.get('r')); } });
-  else $('#jName').focus();
-}
+else if (qs.get('r')) goJoin(qs.get('r'));
 }
 </script>
 </body>
