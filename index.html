@@ -155,6 +155,7 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
     جمعتنا
   </a>
   <nav class="chips" id="topnav">
+    <button class="btn" data-new="">+ إنشاء غرفة</button>
     <button class="btn ghost" data-go="azan">ساعة الأذان</button>
     <button class="btn ghost" data-go="join">دخول غرفة</button>
   </nav>
@@ -173,7 +174,7 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
         <button class="btn teal">ادخل</button>
       </form>
       <div class="cta">
-        <button class="btn" data-scroll="games">افتح غرفة جديدة</button>
+        <button class="btn" data-new="">+ إنشاء غرفة</button>
       </div>
     </div>
     <div class="stage" aria-hidden="true">
@@ -414,7 +415,7 @@ document.addEventListener('click', e => {
   if (t.dataset.go === 'join') goJoin('');
   if (t.dataset.go === 'azan') { history.replaceState(null, '', '?p=azan'); initAzan(); }
   if (t.dataset.scroll) $('#' + t.dataset.scroll).scrollIntoView({behavior:'smooth'});
-  if (t.dataset.new) createRoom(t.dataset.new);
+  if (t.dataset.new !== undefined) createRoom(t.dataset.new || null);
 });
 
 // ====== المضيف ======
@@ -427,7 +428,7 @@ async function createRoom(gid){
     const s = await R(code).child('host').get();
     if (!s.exists()) break;
   }
-  await R(code).set({ host: pid, game: gid, phase: 'lobby', created: firebase.database.ServerValue.TIMESTAMP });
+  await R(code).set({ host: pid, game: gid || '', phase: 'lobby', created: firebase.database.ServerValue.TIMESTAMP });
   history.replaceState(null, '', '?host=' + code);
   startHost(code);
 }
@@ -452,15 +453,18 @@ function podiumHtml(r){
 }
 
 function renderHost(){
-  const r = H.room, g = gameOf(r.game), ps = players(r), el = $('#v-host');
+  const r = H.room, ps = players(r), el = $('#v-host');
+  const g = r.game ? gameOf(r.game) : { name: 'غرفة جديدة', min: 99 };
   const left = r.deadline ? Math.max(0, Math.ceil((r.deadline - now()) / 1000)) : '';
   const top = `<div class="bar"><h2 style="margin:0">${g.name}</h2><div class="chips"><span class="chip">الغرفة <b style="direction:ltr">${H.code}</b></span><span class="chip">${ps.length} لاعب</span>${r.deadline && r.phase !== 'reveal' ? `<span class="timer" id="hTimer">${left}</span>` : ''}</div></div>`;
   let body = '';
   if (r.phase === 'lobby') {
     body = `<div class="lobby"><div class="panel center"><p class="muted" style="margin:0">ادخلوا من الجوال على الموقع واكتبوا الرمز</p><div class="roomcode">${H.code}</div><div id="qr" style="margin-inline:auto"></div><p class="muted" style="direction:ltr;word-break:break-all">${esc(joinUrl(H.code))}</p></div>
       <div class="panel"><h3 style="margin-bottom:12px">اللاعبين</h3><div class="chips">${ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}</span>`).join('') || '<span class="muted">بانتظار اللاعبين...</span>'}</div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button><button class="btn ghost" id="hSwitch">غيّر اللعبة</button></div>
-      ${ps.length < g.min ? `<p class="muted">تحتاج ${g.min} لاعبين على الأقل.</p>` : ''}</div></div>`;
+      <h3 style="margin:24px 0 10px">${r.game ? 'اللعبة المختارة' : 'اختر اللعبة'}</h3>
+      <div class="chips">${GAMES.map(x => `<button class="chip pickg" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${!r.game || ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button></div>
+      ${!r.game ? '<p class="muted">اختر لعبة عشان تبدأ.</p>' : ps.length < g.min ? `<p class="muted">${g.name} تحتاج ${g.min} لاعبين على الأقل.</p>` : ''}</div></div>`;
   } else if (r.phase === 'pick') {
     body = `<div class="grid">${GAMES.map(x => `<button class="game ${x.cls}" data-pick="${x.id}"><span class="ico">${ICON[x.id]}</span><h3>${x.name}</h3><p>${x.desc}</p></button>`).join('')}</div>`;
   } else if (r.game === 'quiz' || r.game === 'flags') body = hostMcq(r);
@@ -478,7 +482,7 @@ function bindHost(){
   const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
   on('hStart', () => startGame());
   on('hAgain', () => startGame());
-  on('hSwitch', () => R(H.code).update({ phase: 'pick', deadline: null }));
+  on('hSwitch', () => R(H.code).update({ phase: 'lobby', deadline: null }));
   on('hNext', () => nextRound());
   on('hVote', () => R(H.code).update({ phase: 'vote', deadline: now() + 60000 }));
   on('hReveal', () => hostReveal());
@@ -689,7 +693,7 @@ function startPlayer(code){
 function renderPlayer(){
   const r = P.room, el = $('#v-play');
   if (!r) { el.innerHTML = '<p class="big">الغرفة انتهت</p>'; return; }
-  const me = (r.players || {})[pid]; const g = gameOf(r.game);
+  const me = (r.players || {})[pid]; const g = r.game ? gameOf(r.game) : { name: 'غرفة جديدة' };
   const head = `<div class="bar"><h3>${g.name}</h3><span class="chip">${esc(me?.name || '')} · ${me?.score || 0}</span></div>`;
   let b = '';
   if (r.phase === 'lobby' || r.phase === 'pick') b = `<div class="panel center"><p class="big">أنت داخل!</p><p class="muted">انتظر المضيف يبدأ اللعبة.</p></div>`;
