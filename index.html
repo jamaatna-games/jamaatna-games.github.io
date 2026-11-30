@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مسابقات الغنام | ألعاب جماعية للسهرات والجمعات</title>
-<meta name="description" content="مسابقات الغنام: موقع ألعاب جماعية بالعربي للسهرات والجمعات. افتح غرفة وادخلوا من الجوال: سؤال سريع، خمّن العلم، الجاسوس، المافيا، لو خيّروك، وردل، سباق الضغط، وساعة الأذان.">
-<meta name="keywords" content="مسابقات الغنام, الغنام, ألعاب الغنام, ألعاب جماعية, ألعاب سهرة, مافيا, الجاسوس, وردل عربي, لو خيروك, ألعاب جوال جماعية">
+<title>ديوانية الغنام | ألعاب جماعية للسهرات والجمعات</title>
+<meta name="description" content="ديوانية الغنام: موقع ألعاب جماعية بالعربي للسهرات والجمعات. افتح غرفة وادخلوا من الجوال: سؤال سريع، خمّن العلم، الجاسوس، المافيا، لو خيّروك، وردل، سباق الضغط، وساعة الأذان.">
+<meta name="keywords" content="ديوانية الغنام, ديوانية الغنام ألعاب, مسابقات الغنام, الغنام, ألعاب الغنام, ألعاب جماعية, ألعاب سهرة, مافيا, الجاسوس, وردل عربي, لو خيروك, ألعاب جوال جماعية">
 <link rel="canonical" href="https://jamaatna-games.github.io/">
-<meta property="og:title" content="مسابقات الغنام | ألعاب جماعية للسهرات">
+<meta property="og:title" content="ديوانية الغنام | ألعاب جماعية للسهرات">
 <meta property="og:description" content="افتح غرفة وادخلوا من الجوال: مافيا، جاسوس، وردل، سؤال سريع وأكثر.">
 <meta property="og:url" content="https://jamaatna-games.github.io/">
 <meta property="og:type" content="website">
@@ -17,11 +17,11 @@
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="مسابقات الغنام">
+<meta name="apple-mobile-web-app-title" content="ديوانية الغنام">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta property="og:image" content="https://jamaatna-games.github.io/icon-512.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"مسابقات الغنام","alternateName":["الغنام","ألعاب الغنام","مسابقات آل غنام"],"url":"https://jamaatna-games.github.io/","inLanguage":"ar"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"مسابقات الغنام","url":"https://jamaatna-games.github.io/","logo":"https://jamaatna-games.github.io/icon-512.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ديوانية الغنام","alternateName":["الغنام","ألعاب الغنام","مسابقات الغنام","ديوانية آل غنام"],"url":"https://jamaatna-games.github.io/","inLanguage":"ar"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"ديوانية الغنام","url":"https://jamaatna-games.github.io/","logo":"https://jamaatna-games.github.io/icon-512.png"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -176,9 +176,9 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
 <body>
 <div class="wrap">
 <header class="top">
-  <a class="logo" href="./" aria-label="مسابقات الغنام - الرئيسية">
+  <a class="logo" href="./" aria-label="ديوانية الغنام - الرئيسية">
     <img src="/icon-192.png" alt="" width="48" height="48" style="display:block;border-radius:12px">
-    مسابقات الغنام
+    ديوانية الغنام
   </a>
   <nav class="chips" id="topnav">
     <button class="btn" data-new="">+ إنشاء غرفة</button>
@@ -306,7 +306,7 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
 <main id="v-play" class="hide"></main>
 
 <footer>
-  <span>مسابقات الغنام — ألعاب جماعية للعائلة والأصدقاء</span>
+  <span>ديوانية الغنام — ألعاب جماعية للعائلة والأصدقاء</span>
   <span id="footGames"></span>
 </footer>
 </div>
@@ -543,7 +543,7 @@ function bindHost(){
   on('hStart', () => startGame());
   on('hTv', () => setTv(true));
   on('hTvOff', () => setTv(false));
-  on('hShare', async () => { const u = joinUrl(H.code); try { if (navigator.share) await navigator.share({ title: 'مسابقات الغنام', text: 'ادخل غرفتي في مسابقات الغنام، الرمز ' + H.code, url: u }); else { await navigator.clipboard.writeText(u); $('#hShare').textContent = 'تم النسخ ✓'; } } catch(e){} });
+  on('hShare', async () => { const u = joinUrl(H.code); try { if (navigator.share) await navigator.share({ title: 'ديوانية الغنام', text: 'ادخل غرفتي في ديوانية الغنام، الرمز ' + H.code, url: u }); else { await navigator.clipboard.writeText(u); $('#hShare').textContent = 'تم النسخ ✓'; } } catch(e){} });
   on('hAgain', () => startGame());
   on('hSwitch', () => R(H.code).update({ phase: 'lobby', deadline: null }));
   on('hNext', () => nextRound());
