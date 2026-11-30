@@ -122,6 +122,20 @@ footer{color:var(--mut);font-size:15px;padding:30px 0;border-top:1px solid #ffff
 .podium div{background:var(--card);border-radius:16px 16px 0 0;width:min(28vw,170px);text-align:center;padding:12px 6px;font-weight:800}
 .podium .p1{height:200px;background:linear-gradient(#ffc93c,#e09b00);color:#2a1600}
 .podium .p2{height:150px}.podium .p3{height:110px}
+.ytbox{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}.ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.azstart{position:fixed;inset:0;z-index:50;background:#0d0820e6;display:grid;place-items:center;padding:20px}
+.aztop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.azline{text-align:center;font-size:clamp(18px,2.6vw,26px);font-weight:700;color:var(--teal);min-height:1.6em;margin:4px 0 14px;transition:opacity .6s}
+.azplaying{display:flex;gap:12px;align-items:center;justify-content:center;background:#2ee6c522;border:2px solid var(--teal);border-radius:16px;padding:10px;margin-bottom:16px;font-weight:800}
+.qctl{display:flex;gap:8px;flex-wrap:wrap}.qctl .btn{padding:10px 14px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+body.azday{--bg:#f6f1e7;--ink:#1d1530;--mut:#5b5373;--card:#fffaf0;background:#f6f1e7}
+body.azday .clock{color:#b97800}body.azday .pt{background:#fff;box-shadow:0 2px 10px #0001}body.azday .btn.ghost{color:#1d1530;box-shadow:inset 0 0 0 2px #c9bde8}
+body.azday select,body.azday .field input[type=number]{background:#fff;color:#1d1530}
+body.azbig header.top,body.azbig footer,body.azbig .aztools,body.azbig #ghPanel,body.azbig #cfgWarn,body.azbig #v-azan>p.muted{display:none}
+body.azbig .aztop>*:not(#azSmall):not(#azPlace){display:none}body.azbig #azSmall{display:inline-flex!important}
+body.azbig .clock{font-size:clamp(90px,20vw,260px);text-align:center}body.azbig .azhero{grid-template-columns:minmax(0,1fr);text-align:center}
+body.azbig #azDate{text-align:center;font-size:clamp(20px,2.6vw,32px)}body.azbig .pt b{font-size:clamp(26px,3.4vw,46px)}body.azbig .azline{font-size:clamp(22px,3vw,38px)}
 .azhero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center;padding:20px 0}
 .clock{font-size:clamp(64px,13vw,150px);font-weight:900;line-height:1;direction:ltr;text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
 .ptimes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:10px 0 24px}
@@ -261,29 +275,49 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
 
 <!-- ساعة الأذان -->
 <main id="v-azan" class="hide">
+  <div id="azStart" class="azstart">
+    <div class="panel center" style="max-width:460px;margin:auto">
+      <img src="/icon-192.png" alt="" width="72" height="72" style="border-radius:18px">
+      <h2 style="margin:12px 0 6px">ساعة الأذان</h2>
+      <p class="muted" style="margin:0 0 16px">اضغط "ابدأ" عشان يشتغل صوت الأذان في وقته وتبقى الشاشة شغّالة. بعدها خلّ الجهاز في المجلس وهو يتكفّل بالباقي.</p>
+      <button class="btn" id="azGo" style="width:100%;font-size:22px">ابدأ ▶</button>
+    </div>
+  </div>
+  <div class="aztop">
+    <span class="chip" id="azPlace">—</span>
+    <button class="btn ghost sm" id="azAdhanToggle">🔔 الأذان: شغّال</button>
+    <button class="btn ghost sm" id="azTest">جرّب الأذان</button>
+    <button class="btn ghost sm" id="azTheme">🎨 ليلي</button>
+    <button class="btn ghost sm" id="azBig">⛶ عرض كبير</button>
+    <button class="btn ghost sm" id="azFull">ملء الشاشة</button>
+    <button class="btn sm" id="azSmall" style="display:none">تصغير العرض</button>
+  </div>
   <section class="azhero">
     <div>
-      <div class="muted" id="azPlace">—</div>
       <div class="clock" id="azClock">--:--</div>
       <div id="azDate" class="lead" style="margin:0"></div>
     </div>
-    <div class="panel center" style="padding:18px">
+    <div class="panel center azNext" style="padding:18px">
       <div class="muted">الصلاة القادمة</div>
       <div class="big" id="azNextName" style="font-size:40px">—</div>
       <div class="timer" id="azNextIn" style="direction:ltr">--:--:--</div>
     </div>
   </section>
+  <div class="azline" id="azLine"></div>
   <div class="ptimes" id="azTimes"></div>
+  <div class="azplaying hide" id="azPlaying"><span id="azPlayingTxt">🔊 الأذان</span><button class="btn coral sm" id="azStop">إيقاف</button></div>
   <div class="aztools">
     <div class="panel">
       <h3>الإعدادات</h3>
       <label class="field">المدينة<select id="azCity"></select></label>
-      <button class="btn ghost" id="azGeo" style="width:100%">استخدم موقعي الحالي</button>
-      <div class="field"><label class="chk"><input type="checkbox" id="azRemind"> تذكير صوتي قبل الأذان بـ 10 دقائق</label></div>
-      <label class="field">صوت الأذان (ملف من جهازك، اختياري)<input type="file" id="azFile" accept="audio/*"></label>
-      <p class="muted" id="azFileName" style="margin:0 0 10px">بدون ملف: تنبيه ونداء صوتي باسم الصلاة.</p>
-      <button class="btn teal" id="azArm" style="width:100%">فعّل صوت الأذان</button>
-      <p class="muted" style="font-size:14px">خلّ الصفحة مفتوحة والشاشة شغالة عشان يشتغل الأذان في وقته. الحساب بطريقة أم القرى.</p>
+      <button class="btn ghost sm" id="azGeo" style="width:100%">📍 استخدم موقعي الحالي</button>
+      <label class="field">المؤذن<select id="azVoice"></select></label>
+      <label class="field hide" id="azFileWrap">ملف الأذان من جهازك<input type="file" id="azFile" accept="audio/*"></label>
+      <label class="field">صوت الأذان<input type="range" id="azVol" min="0" max="100" value="100"></label>
+      <h3 style="margin-top:14px">التذكير الصوتي</h3>
+      <label class="field">قبل الأذان<select id="azRemind"><option value="0">بدون</option><option value="5">٥ دقائق</option><option value="10">١٠ دقائق</option><option value="15">١٥ دقيقة</option></select></label>
+      <div class="field"><label class="chk"><input type="checkbox" id="azAdk"> ذكّرني بأذكار الصباح (بعد الفجر) والمساء (بعد العصر)</label></div>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">المواقيت بطريقة أم القرى. خلّ الصفحة مفتوحة عشان يشتغل الأذان.</p>
     </div>
     <div class="panel">
       <h3>الأذكار</h3>
@@ -295,11 +329,18 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
       <label class="field">السورة<select id="qSura"></select></label>
       <label class="field">القارئ<select id="qReader"></select></label>
       <div class="two"><label class="field">من آية<input id="qFrom" type="number" min="1" value="1"></label><label class="field">إلى آية<input id="qTo" type="number" min="1" value="7"></label></div>
-      <label class="field">تكرار كل آية<input id="qRep" type="number" min="1" max="20" value="1"></label>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="qPlay">تشغيل</button><button class="btn ghost" id="qStop">إيقاف</button></div>
-      <p class="muted" id="qNow" style="margin-bottom:0"></p>
+      <label class="field">تكرار كل آية<select id="qRep"><option value="1">بدون</option><option value="2">مرتين</option><option value="3">٣ مرات</option><option value="5">٥ مرات</option><option value="0">بلا نهاية ∞</option></select></label>
+      <div class="qctl"><button class="btn ghost" id="qPrev" title="السابقة">⏮</button><button class="btn" id="qPlay">▶ تشغيل</button><button class="btn ghost" id="qNext" title="التالية">⏭</button><button class="btn ghost" id="qStop" title="إيقاف">⏹</button></div>
+      <div class="two" style="align-items:center;margin-top:10px"><label class="field" style="margin:0">الصوت<input type="range" id="qVol" min="0" max="100" value="100"></label><label class="chk"><input type="checkbox" id="qQuiet"> هادئ</label></div>
+      <p class="muted" id="qNow" style="margin-bottom:0;min-height:1.5em"></p>
     </div>
   </div>
+  <div class="panel" style="margin-top:16px" id="ghPanel">
+    <h3>تلاوات الشيخ سعد الغنام</h3>
+    <div class="chips" id="ghList" style="margin:10px 0"></div>
+    <div class="ytbox"><iframe id="ghPlayer" title="تلاوة الشيخ سعد الغنام" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+  </div>
+  <p class="muted" style="font-size:12px;margin-top:18px">تسجيلات الأذان من Wikimedia Commons: صباح فخري (ملكية عامة)، عاقب عزيز / Atcovi (CC BY-SA 4.0)، Adam-synagda (CC0)، Andrewler (CC BY-SA 4.0)، Mahfoudou (CC BY-SA 4.0). التلاوات من everyayah.com.</p>
 </main>
 
 <!-- الإحصائيات -->
@@ -462,7 +503,7 @@ const COLORS = ['#ff5d73','#ffc93c','#2ee6c5','#4da3ff','#b69bff','#9be15d','#ff
 let pid = ls.get('jm_pid'); if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); ls.set('jm_pid', pid); }
 
 const views = ['home','join','host','play','azan','stats'];
-function show(v){ views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
+function show(v){ if (v !== 'azan') document.body.classList.remove('azbig', 'azday'); else if (typeof AZS !== 'undefined' && AZS.theme === 'day') document.body.classList.add('azday'); views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
 
 // ====== Firebase ======
 const ready = !!window.firebase;
@@ -1035,7 +1076,7 @@ const CITIES = [
 const PR = [['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
 const SURAS = 'الفاتحة البقرة آل_عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه الأنبياء الحج المؤمنون النور الفرقان الشعراء النمل القصص العنكبوت الروم لقمان السجدة الأحزاب سبأ فاطر يس الصافات ص الزمر غافر فصلت الشورى الزخرف الدخان الجاثية الأحقاف محمد الفتح الحجرات ق الذاريات الطور النجم القمر الرحمن الواقعة الحديد المجادلة الحشر الممتحنة الصف الجمعة المنافقون التغابن الطلاق التحريم الملك القلم الحاقة المعارج نوح الجن المزمل المدثر القيامة الإنسان المرسلات النبأ النازعات عبس التكوير الانفطار المطففين الانشقاق البروج الطارق الأعلى الغاشية الفجر البلد الشمس الليل الضحى الشرح التين العلق القدر البينة الزلزلة العاديات القارعة التكاثر العصر الهمزة الفيل قريش الماعون الكوثر الكافرون النصر المسد الإخلاص الفلق الناس'.split(' ').map(s => s.replace('_', ' '));
 const AYAT = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
-const READERS = [['Alafasy_128kbps','مشاري العفاسي'],['Abdul_Basit_Murattal_192kbps','عبدالباسط عبدالصمد'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي'],['Maher_AlMuaiqly_64kbps','ماهر المعيقلي'],['Ghamadi_40kbps','سعد الغامدي']];
+const READERS = [['Alafasy_128kbps','مشاري العفاسي'],['Abdurrahmaan_As-Sudais_192kbps','عبدالرحمن السديس'],['Saood_ash-Shuraym_128kbps','سعود الشريم'],['Maher_AlMuaiqly_64kbps','ماهر المعيقلي'],['Yasser_Ad-Dussary_128kbps','ياسر الدوسري'],['Abdullaah_3awwaad_Al-Juhaynee_128kbps','عبدالله الجهني'],['Salah_Al_Budair_128kbps','صلاح البدير'],['Hudhaify_128kbps','علي الحذيفي'],['Muhsin_Al_Qasim_192kbps','محسن القاسم'],['Khaalid_Abdullaah_al-Qahtaanee_192kbps','خالد القحطاني'],['Nasser_Alqatami_128kbps','ناصر القطامي'],['Ghamadi_40kbps','سعد الغامدي'],['Abu_Bakr_Ash-Shaatree_128kbps','أبو بكر الشاطري'],['Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net','أحمد العجمي'],['Fares_Abbad_64kbps','فارس عباد'],['Hani_Rifai_192kbps','هاني الرفاعي'],['Muhammad_Ayyoub_128kbps','محمد أيوب'],['Ali_Jaber_64kbps','علي جابر'],['Ibrahim_Akhdar_32kbps','إبراهيم الأخضر'],['Abdullah_Basfar_192kbps','عبدالله بصفر'],['Abdullah_Matroud_128kbps','عبدالله المطرود'],['Muhammad_Jibreel_128kbps','محمد جبريل'],['Salaah_AbdulRahman_Bukhatir_128kbps','صلاح بوخاطر'],['khalefa_al_tunaiji_64kbps','خليفة الطنيجي'],['Sahl_Yassin_128kbps','سهل ياسين'],['Yaser_Salamah_128kbps','ياسر سلامة'],['Akram_AlAlaqimy_128kbps','أكرم العلاقمي'],['Ayman_Sowaid_64kbps','أيمن سويد'],['Abdul_Basit_Murattal_192kbps','عبدالباسط عبدالصمد'],['Abdul_Basit_Mujawwad_128kbps','عبدالباسط عبدالصمد (مجوّد)'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي'],['Minshawy_Mujawwad_192kbps','المنشاوي (مجوّد)'],['Mohammad_al_Tablaway_128kbps','محمد الطبلاوي'],['Mustafa_Ismail_48kbps','مصطفى إسماعيل'],['Mahmoud_Ali_Al_Banna_32kbps','محمود علي البنا'],['Muhammad_AbdulKareem_128kbps','محمد عبدالكريم'],['Karim_Mansoori_40kbps','كريم منصوري'],['Aziz_Alili_128kbps','عزيز عليلي']];
 const DHIKR = {
  m: [['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',1],['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',3],['رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد ﷺ نبيًا',3],['حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم',7],['سبحان الله وبحمده',100],['لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',10],['أستغفر الله وأتوب إليه',100],['اللهم صلِّ وسلم على نبينا محمد',10]],
  p: [['أستغفر الله',3],['اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام',1],['سبحان الله',33],['الحمد لله',33],['الله أكبر',33],['لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',1],['آية الكرسي',1]]
@@ -1064,27 +1105,72 @@ function azDay(loc, offsetDays){
   // تصحيح التاريخ حسب المنطقة الزمنية: نحسب اليوم المحلي ثم نزيح بفرق التوقيت
   return t;
 }
+const VOICES = [['sabah','صباح فخري','https://upload.wikimedia.org/wikipedia/commons/2/27/Call_to_prayer_by_Sabah_Fakhry.mp3'],['aaqib','عاقب عزيز','https://upload.wikimedia.org/wikipedia/commons/7/7d/The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3'],['beautiful','أذان ٣','https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b0/Beautiful_adhan.ogg/Beautiful_adhan.ogg.mp3'],['azan','أذان ٤','https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/Azan.ogg/Azan.ogg.mp3'],['worship','أذان ٥','https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d2/Islamic_call_to_worship.oga/Islamic_call_to_worship.oga.mp3'],['file','ملف من جهازي',''],['tts','نداء صوتي فقط','']];
+const AZS = (() => { try { return Object.assign({ on: true, voice: 'sabah', vol: 100, remind: 0, adk: false, theme: 'night' }, JSON.parse(ls.get('jm_az') || '{}')); } catch(e){ return { on: true, voice: 'sabah', vol: 100, remind: 0, adk: false, theme: 'night' }; } })();
+const azSave = () => ls.set('jm_az', JSON.stringify(AZS));
+const idb = (mode, fn) => new Promise((res, rej) => { try { const o = indexedDB.open('jm', 1); o.onupgradeneeded = () => o.result.createObjectStore('f'); o.onsuccess = () => { const tx = o.result.transaction('f', mode); const r = fn(tx.objectStore('f')); tx.oncomplete = () => res(r && r.result); tx.onerror = rej; }; o.onerror = rej; } catch(e){ rej(e); } });
+function azVoiceSrc(){ const v = VOICES.find(x => x[0] === AZS.voice); if (AZS.voice === 'file') return AZ.fileUrl || ''; return v ? v[2] : ''; }
+async function wake(){ try { if ('wakeLock' in navigator) AZ.wl = await navigator.wakeLock.request('screen'); } catch(e){} }
 function initAzan(){
   show('azan');
   if (AZ) return;
-  AZ = { loc: azLoc() || { name: CITIES[0][0], lat: CITIES[0][1], lng: CITIES[0][2], tz: CITIES[0][3] }, armed: false, fired: {}, audio: null, dk: 'm', q: null };
+  AZ = { loc: azLoc() || { name: CITIES[0][0], lat: CITIES[0][1], lng: CITIES[0][2], tz: CITIES[0][3] }, armed: false, fired: {}, dk: 'm', q: null, ap: new Audio(), line: 0 };
+  AZ.ap.preload = 'auto';
+  document.body.classList.toggle('azday', AZS.theme === 'day');
   $('#azCity').innerHTML = CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join('') + '<option value="geo">موقعي الحالي</option>';
   const ci = CITIES.findIndex(c => c[0] === AZ.loc.name); $('#azCity').value = ci >= 0 ? ci : 'geo';
   $('#azCity').onchange = e => { if (e.target.value === 'geo') return $('#azGeo').click(); const c = CITIES[+e.target.value]; setLoc({ name: c[0], lat: c[1], lng: c[2], tz: c[3] }); };
-  $('#azGeo').onclick = () => { if (!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(p => setLoc({ name: 'موقعي الحالي', lat: p.coords.latitude, lng: p.coords.longitude, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }), () => { $('#azPlace').textContent = 'ما قدرنا نحدد موقعك، اختر مدينة'; }); };
-  $('#azRemind').checked = ls.get('jm_remind') === '1';
-  $('#azRemind').onchange = e => ls.set('jm_remind', e.target.checked ? '1' : '0');
-  $('#azFile').onchange = e => { const f = e.target.files[0]; if (!f) return; AZ.audio = new Audio(URL.createObjectURL(f)); $('#azFileName').textContent = 'صوت الأذان: ' + f.name; };
-  $('#azArm').onclick = () => { AZ.armed = true; chime(); speak('تم تفعيل صوت الأذان'); $('#azArm').textContent = 'صوت الأذان مفعّل ✓'; $('#azArm').disabled = true; };
+  $('#azGeo').onclick = () => { if (!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(p => { setLoc({ name: 'موقعي الحالي', lat: p.coords.latitude, lng: p.coords.longitude, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); $('#azCity').value = 'geo'; }, () => { $('#azPlace').textContent = 'ما قدرنا نحدد موقعك، اختر مدينة'; }); };
+  $('#azVoice').innerHTML = VOICES.map(v => `<option value="${v[0]}">${v[1]}</option>`).join('');
+  $('#azVoice').value = AZS.voice; $('#azFileWrap').classList.toggle('hide', AZS.voice !== 'file');
+  $('#azVoice').onchange = e => { AZS.voice = e.target.value; azSave(); $('#azFileWrap').classList.toggle('hide', AZS.voice !== 'file'); };
+  idb('readonly', st => st.get('adhan')).then(b => { if (b) AZ.fileUrl = URL.createObjectURL(b); }).catch(() => {});
+  $('#azFile').onchange = e => { const f = e.target.files[0]; if (!f) return; AZ.fileUrl = URL.createObjectURL(f); idb('readwrite', st => st.put(f, 'adhan')).catch(() => {}); };
+  $('#azVol').value = AZS.vol; $('#azVol').oninput = e => { AZS.vol = +e.target.value; AZ.ap.volume = AZS.vol / 100; azSave(); };
+  $('#azRemind').value = String(AZS.remind); $('#azRemind').onchange = e => { AZS.remind = +e.target.value; azSave(); };
+  $('#azAdk').checked = AZS.adk; $('#azAdk').onchange = e => { AZS.adk = e.target.checked; azSave(); };
+  const tgl = () => $('#azAdhanToggle').textContent = AZS.on ? '🔔 الأذان: شغّال' : '🔕 الأذان: مطفّي';
+  tgl(); $('#azAdhanToggle').onclick = () => { AZS.on = !AZS.on; azSave(); tgl(); };
+  const th = () => $('#azTheme').textContent = AZS.theme === 'day' ? '🎨 نهاري' : '🎨 ليلي';
+  th(); $('#azTheme').onclick = () => { AZS.theme = AZS.theme === 'day' ? 'night' : 'day'; azSave(); document.body.classList.toggle('azday', AZS.theme === 'day'); th(); };
+  $('#azBig').onclick = () => { document.body.classList.add('azbig'); window.scrollTo(0, 0); };
+  $('#azSmall').onclick = () => { document.body.classList.remove('azbig'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  $('#azFull').onclick = () => { document.body.classList.add('azbig'); const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
+  $('#azTest').onclick = () => { AZ.armed = true; playAdhan('تجربة'); };
+  $('#azStop').onclick = stopAdhan;
+  $('#azGo').onclick = () => {
+    AZ.armed = true; $('#azStart').classList.add('hide');
+    const src = azVoiceSrc(); if (src) { AZ.ap.src = src; AZ.ap.volume = 0; AZ.ap.play().then(() => { AZ.ap.pause(); AZ.ap.currentTime = 0; AZ.ap.volume = AZS.vol / 100; }).catch(() => {}); }
+    try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch(e){}
+    wake();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AZ.armed) wake(); });
   document.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { AZ.dk = b.dataset.dk; document.querySelectorAll('[data-dk]').forEach(x => x.classList.toggle('on', x === b)); renderDhikr(); });
   $('#qSura').innerHTML = SURAS.map((s, i) => `<option value="${i + 1}">${i + 1}. ${s}</option>`).join('');
   $('#qReader').innerHTML = READERS.map(r => `<option value="${r[0]}">${r[1]}</option>`).join('');
   $('#qSura').onchange = () => { const n = AYAT[$('#qSura').value - 1]; $('#qFrom').value = 1; $('#qTo').value = n; $('#qFrom').max = $('#qTo').max = n; };
-  $('#qPlay').onclick = quranPlay; $('#qStop').onclick = quranStop;
-  renderDhikr(); setLoc(AZ.loc);
-  setInterval(azTick, 1000);
+  $('#qPlay').onclick = () => { if (AZ.q) { if (AZ.q.au.paused) { AZ.q.au.play().catch(() => {}); $('#qPlay').textContent = '⏸ إيقاف مؤقت'; } else { AZ.q.au.pause(); $('#qPlay').textContent = '▶ متابعة'; } } else quranPlay(); };
+  $('#qStop').onclick = quranStop;
+  $('#qNext').onclick = () => { if (AZ.q) { AZ.q.k = 1; AZ.q.a = Math.min(AZ.q.to, AZ.q.a + 1); AZ.q.go(); } };
+  $('#qPrev').onclick = () => { if (AZ.q) { AZ.q.k = 1; AZ.q.a = Math.max(AZ.q.from, AZ.q.a - 1); AZ.q.go(); } };
+  const qv = () => { const v = (+$('#qVol').value / 100) * ($('#qQuiet').checked ? 0.3 : 1); if (AZ.q) AZ.q.au.volume = v; return v; };
+  AZ.qv = qv; $('#qVol').oninput = qv; $('#qQuiet').onchange = qv;
+  renderDhikr(); setLoc(AZ.loc); azLine(); ghInit();
+  setInterval(azTick, 1000); setInterval(azLine, 15000);
 }
-function setLoc(loc){ AZ.loc = loc; ls.set('jm_loc', JSON.stringify(loc)); $('#azPlace').textContent = loc.name; azCompute(); azTick(); }
+const GHANAM = [['_XSo2zX2VHY', 'سورة إبراهيم']];
+function ghInit(){
+  const set = id => { $('#ghPlayer').src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; document.querySelectorAll('#ghList [data-yt]').forEach(b => b.style.background = b.dataset.yt === id ? 'var(--gold)' : ''); document.querySelectorAll('#ghList [data-yt]').forEach(b => b.style.color = b.dataset.yt === id ? '#2a1600' : ''); };
+  $('#ghList').innerHTML = GHANAM.map(([id, t]) => `<button class="chip" data-yt="${id}" style="border:0;cursor:pointer;font:inherit;font-weight:700;color:inherit">${t}</button>`).join('');
+  $('#ghList').querySelectorAll('[data-yt]').forEach(b => b.onclick = () => { if (AZ && AZ.q) AZ.q.au.pause(); set(b.dataset.yt); });
+  set(GHANAM[0][0]);
+}
+function azLine(){
+  const all = [...DHIKR.m, ...DHIKR.p].map(x => x[0]).filter(t => t.length < 90);
+  const el = $('#azLine'); if (!el) return;
+  el.style.opacity = 0; setTimeout(() => { el.textContent = '﴿ ' + all[AZ.line++ % all.length] + ' ﴾'; el.style.opacity = 1; }, 600);
+}
+function setLoc(loc){ AZ.loc = loc; ls.set('jm_loc', JSON.stringify(loc)); $('#azPlace').textContent = '📍 ' + loc.name; azCompute(); azTick(); }
 function azCompute(){
   const list = [];
   [-1, 0, 1].forEach(o => { const t = azDay(AZ.loc, o); PR.forEach(([k, n]) => list.push({ k, n, at: t[k] })); });
@@ -1101,16 +1187,28 @@ function azTick(){
   const today = zParts(d, tz), todays = AZ.list.filter(x => { const p = zParts(x.at, tz); return p.day === today.day && p.month === today.month; });
   const next = AZ.list.find(x => x.at > d && x.k !== 'sunrise');
   $('#azTimes').innerHTML = todays.map(x => `<div class="pt ${next && x.at.getTime() === next.at.getTime() ? 'next' : ''}"><div>${x.n}</div><b>${fmtT(x.at, tz)}</b></div>`).join('');
-  if (next) { const s = Math.floor((next.at - d) / 1000); $('#azNextName').textContent = next.n; $('#azNextIn').textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':');
-    const key = next.k + next.at.getTime();
-    if (s <= 600 && s > 598 && ls.get('jm_remind') === '1' && AZ.armed && !AZ.fired['r' + key]) { AZ.fired['r' + key] = 1; speak('باقي عشر دقائق على أذان ' + next.n); }
+  if (next) {
+    const s = Math.floor((next.at - d) / 1000); $('#azNextName').textContent = next.n; $('#azNextIn').textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':');
+    const key = 'r' + next.k + next.at.getTime(), R = AZS.remind * 60;
+    if (R && AZ.armed && s <= R && s > R - 3 && !AZ.fired[key]) { AZ.fired[key] = 1; speak(`باقي ${AZS.remind} دقائق على أذان ${next.n}`); }
   }
+  if (AZ.armed && AZS.adk) AZ.list.forEach(x => { if ((x.k === 'fajr' || x.k === 'asr')) { const t = x.at.getTime() + 15 * 60e3, key = 'a' + t; if (d - t >= 0 && d - t < 3000 && !AZ.fired[key]) { AZ.fired[key] = 1; speak(x.k === 'fajr' ? 'حان وقت أذكار الصباح' : 'حان وقت أذكار المساء'); } } });
   const due = AZ.list.find(x => x.k !== 'sunrise' && d - x.at >= 0 && d - x.at < 3000);
-  if (due && AZ.armed && !AZ.fired[due.k + due.at.getTime()]) { AZ.fired[due.k + due.at.getTime()] = 1; playAdhan(due.n); }
+  if (due && AZ.armed && AZS.on && !AZ.fired[due.k + due.at.getTime()]) { AZ.fired[due.k + due.at.getTime()] = 1; playAdhan(due.n); }
 }
 function chime(){ try { const C = new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach((t, i) => { const o = C.createOscillator(), g = C.createGain(); o.frequency.value = [660, 880, 990][i]; g.gain.setValueAtTime(.0001, C.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, C.currentTime + t + .05); g.gain.exponentialRampToValueAtTime(.0001, C.currentTime + t + 1.2); o.connect(g).connect(C.destination); o.start(C.currentTime + t); o.stop(C.currentTime + t + 1.3); }); } catch(e){} }
 function speak(txt){ try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'ar-SA'; speechSynthesis.speak(u); } catch(e){} }
-function playAdhan(name){ quranStop(); if (AZ.audio) { AZ.audio.currentTime = 0; AZ.audio.play().catch(() => {}); } else { chime(); setTimeout(() => speak('حان الآن موعد أذان ' + name), 1600); } }
+function playAdhan(name){
+  if (AZ.q) AZ.q.au.pause();
+  $('#azPlayingTxt').textContent = '🔊 أذان ' + name; $('#azPlaying').classList.remove('hide');
+  const src = azVoiceSrc();
+  if (!src) { chime(); setTimeout(() => speak('حان الآن موعد أذان ' + name), 1600); setTimeout(() => $('#azPlaying').classList.add('hide'), 6000); return; }
+  if (AZ.ap.src !== src) AZ.ap.src = src;
+  AZ.ap.volume = AZS.vol / 100; AZ.ap.currentTime = 0;
+  AZ.ap.onended = () => $('#azPlaying').classList.add('hide');
+  AZ.ap.play().catch(() => { chime(); speak('حان الآن موعد أذان ' + name); $('#azPlaying').classList.add('hide'); });
+}
+function stopAdhan(){ try { AZ.ap.pause(); AZ.ap.currentTime = 0; speechSynthesis.cancel(); } catch(e){} $('#azPlaying').classList.add('hide'); }
 function renderDhikr(){
   const st = AZ.dkc || (AZ.dkc = {});
   $('#azDhikr').innerHTML = DHIKR[AZ.dk].map(([t, n], i) => { const k = AZ.dk + i, c = st[k] || 0; return `<div class="dk ${c >= n ? 'done' : ''}" data-i="${k}"><p>${esc(t)}</p><span class="c">${Math.max(0, n - c)}</span></div>`; }).join('') + '<p class="muted" style="font-size:14px">اضغط على الذكر عشان ينقص العداد.</p>';
@@ -1118,15 +1216,15 @@ function renderDhikr(){
 }
 function quranPlay(){
   quranStop();
-  const s = +$('#qSura').value, n = AYAT[s - 1], from = Math.max(1, Math.min(n, +$('#qFrom').value || 1)), to = Math.max(from, Math.min(n, +$('#qTo').value || n)), rep = Math.max(1, Math.min(20, +$('#qRep').value || 1)), rd = $('#qReader').value;
-  const q = AZ.q = { s, a: from, to, rep, k: 1, au: new Audio() };
+  const s = +$('#qSura').value, n = AYAT[s - 1], from = Math.max(1, Math.min(n, +$('#qFrom').value || 1)), to = Math.max(from, Math.min(n, +$('#qTo').value || n)), rep = +$('#qRep').value, rd = $('#qReader').value;
+  const q = AZ.q = { s, a: from, from, to, rep, k: 1, au: new Audio() };
   const pad = (x, l) => String(x).padStart(l, '0');
-  const go = () => { if (AZ.q !== q) return; q.au.src = `https://everyayah.com/data/${rd}/${pad(s, 3)}${pad(q.a, 3)}.mp3`; $('#qNow').textContent = `سورة ${SURAS[s - 1]} · آية ${q.a}${rep > 1 ? ' · تكرار ' + q.k + ' من ' + rep : ''}`; q.au.play().catch(() => { $('#qNow').textContent = 'تعذّر تشغيل الصوت'; }); };
-  q.au.onended = () => { if (q.k < rep) q.k++; else { q.k = 1; q.a++; } if (q.a > to) { $('#qNow').textContent = 'صدق الله العظيم'; AZ.q = null; return; } go(); };
+  q.go = () => { if (AZ.q !== q) return; q.au.src = `https://everyayah.com/data/${rd}/${pad(s, 3)}${pad(q.a, 3)}.mp3`; q.au.volume = AZ.qv(); $('#qNow').textContent = `سورة ${SURAS[s - 1]} · آية ${q.a}${rep !== 1 ? ' · تكرار ' + q.k + (rep ? ' من ' + rep : '') : ''}`; $('#qPlay').textContent = '⏸ إيقاف مؤقت'; q.au.play().catch(() => { $('#qNow').textContent = 'تعذّر تشغيل الصوت'; }); };
+  q.au.onended = () => { if (rep === 0 || q.k < rep) q.k++; else { q.k = 1; q.a++; } if (q.a > to) { $('#qNow').textContent = 'صدق الله العظيم'; $('#qPlay').textContent = '▶ تشغيل'; AZ.q = null; return; } q.go(); };
   q.au.onerror = () => { $('#qNow').textContent = 'تعذّر تحميل التلاوة، جرّب قارئ ثاني'; };
-  go();
+  q.go();
 }
-function quranStop(){ if (AZ && AZ.q) { AZ.q.au.pause(); AZ.q = null; $('#qNow').textContent = ''; } }
+function quranStop(){ if (AZ && AZ.q) { AZ.q.au.pause(); AZ.q = null; $('#qNow').textContent = ''; $('#qPlay').textContent = '▶ تشغيل'; } }
 
 // ====== الإحصائيات ======
 function rKey(d){ const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(d).forEach(x => p[x.type] = x.value); return { day: `${p.year}-${p.month}-${p.day}`, hour: p.hour === '24' ? '00' : p.hour }; }
@@ -1157,7 +1255,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '14';
+const APP_V = '15';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
