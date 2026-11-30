@@ -186,7 +186,7 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
   <section class="hero">
     <div>
       <h1>ألعاب السهرة، كلها في مكان واحد</h1>
-      <p class="lead">افتح غرفة على التلفزيون أو اللابتوب، وكل واحد يدخل من جواله بالرمز. نقاط لحظية، وبطل الليلة يطلع في الآخر.</p>
+      <p class="lead">واحد يسوي غرفة من جواله، والباقين يدخلون بالرمز من جوالاتهم. ما تحتاجون تلفزيون، نقاط لحظية، وبطل الليلة يطلع في الآخر.</p>
       <form class="quick" id="quickJoin">
         <input id="qCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="اكتب رمز الغرفة" autocomplete="off" aria-label="رمز الغرفة">
         <button class="btn teal">ادخل</button>
@@ -229,9 +229,9 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
   <section class="section">
     <h2>كيف تلعبون؟</h2>
     <div class="how">
-      <div><b>١</b><h3>افتح غرفة</h3><p class="muted">اختر اللعبة من الشاشة الكبيرة، ويطلع لك رمز من ٤ أرقام.</p></div>
-      <div><b>٢</b><h3>ادخلوا من الجوال</h3><p class="muted">امسحوا الكود أو اكتبوا الرمز، وكل واحد يكتب اسمه.</p></div>
-      <div><b>٣</b><h3>العبوا ونافسوا</h3><p class="muted">الجوال للإجابة، والشاشة الكبيرة للأسئلة والنتائج.</p></div>
+      <div><b>١</b><h3>سوّ غرفة</h3><p class="muted">اضغط "إنشاء غرفة" من جوالك، ويطلع لك رمز من ٤ أرقام ترسله لهم.</p></div>
+      <div><b>٢</b><h3>يدخلون عليك</h3><p class="muted">كل واحد يكتب الرمز في الصفحة الرئيسية أو يفتح الرابط اللي أرسلته.</p></div>
+      <div><b>٣</b><h3>العبوا ونافسوا</h3><p class="muted">الأسئلة والنتائج تطلع في جوال كل واحد. وإذا عندكم تلفزيون تقدرون تعرضونها عليه.</p></div>
     </div>
   </section>
 </main>
@@ -239,11 +239,11 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
 <!-- دخول -->
 <main id="v-join" class="hide">
   <div class="panel narrow">
-    <h2>دخول غرفة</h2>
+    <h2 id="jTitle">دخول غرفة</h2>
     <form id="joinForm">
-      <label class="field">رمز الغرفة<input id="jCode" class="code-in" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required></label>
+      <label class="field" id="jCodeWrap">رمز الغرفة<input id="jCode" class="code-in" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required></label>
       <label class="field">اسمك<input id="jName" maxlength="14" autocomplete="nickname" required enterkeyhint="go"></label>
-      <button class="btn teal" style="width:100%">ادخل</button>
+      <button class="btn teal" style="width:100%" id="jBtn">ادخل</button>
       <p id="jErr" class="muted center"></p>
     </form>
   </div>
@@ -438,8 +438,16 @@ document.addEventListener('click', e => {
 
 // ====== المضيف ======
 let H = null; // {code, room, timer}
+let pendingCreate = null;
+function joinMode(create){
+  $('#jTitle').textContent = create ? 'إنشاء غرفة' : 'دخول غرفة';
+  $('#jCodeWrap').classList.toggle('hide', create);
+  $('#jCode').required = !create;
+  $('#jBtn').textContent = create ? 'أنشئ الغرفة' : 'ادخل';
+}
 async function createRoom(gid){
   if (!ready) { alertBox('لازم تربط Firebase أول.'); return; }
+  if (!ls.get('jm_name')) { pendingCreate = gid || ''; show('join'); joinMode(true); $('#jErr').textContent = 'اكتب اسمك عشان تلعب معهم'; $('#jName').focus(); return; }
   let code;
   for (let i = 0; i < 20; i++) {
     code = String(1000 + Math.floor(Math.random() * 9000));
@@ -450,12 +458,22 @@ async function createRoom(gid){
   history.replaceState(null, '', '?host=' + code);
   startHost(code);
 }
+async function addMe(code){
+  const me = R(code).child('players/' + pid), old = (await me.get()).val();
+  await me.update({ name: ls.get('jm_name') || 'المضيف', on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
+  me.child('on').onDisconnect().set(false);
+}
 function startHost(code){
   if (H) { R(H.code).off(); clearInterval(H.timer); }
-  H = { code, room: null };
-  show('host');
+  H = { code, room: null, tv: false };
   R(code).on('value', s => { H.room = s.val(); if (!H.room) { $('#v-host').innerHTML = '<p class="big">الغرفة انتهت</p>'; return; } renderHost(); });
   H.timer = setInterval(hostTick, 300);
+  addMe(code).then(() => startPlayer(code));
+}
+function setTv(on){
+  H.tv = on;
+  if (on) { if (P) R(P.code).off(); P = null; R(H.code).child('players/' + pid).remove(); show('host'); renderHost(); }
+  else { $('#v-host').innerHTML = ''; addMe(H.code).then(() => startPlayer(H.code)); }
 }
 const players = r => Object.entries(r.players || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.joined || 0) - (b.joined || 0));
 const ranked = r => players(r).sort((a, b) => (b.score || 0) - (a.score || 0));
@@ -471,6 +489,7 @@ function podiumHtml(r){
 }
 
 function renderHost(){
+  if (!H.tv) return;
   const r = H.room, ps = players(r), el = $('#v-host');
   const g = r.game ? gameOf(r.game) : { name: 'غرفة جديدة', min: 99 };
   const left = r.deadline ? Math.max(0, Math.ceil((r.deadline - now()) / 1000)) : '';
@@ -481,7 +500,7 @@ function renderHost(){
       <div class="panel"><h3 style="margin-bottom:12px">اللاعبين</h3><div class="chips">${ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}</span>`).join('') || '<span class="muted">بانتظار اللاعبين...</span>'}</div>
       <h3 style="margin:24px 0 10px">${r.game ? 'اللعبة المختارة' : 'اختر اللعبة'}</h3>
       <div class="chips">${GAMES.map(x => `<button class="chip pickg" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${!r.game || ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${!r.game || ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button><button class="btn ghost" id="hTvOff">ارجع ألعب من جوالي</button></div>
       ${!r.game ? '<p class="muted">اختر لعبة عشان تبدأ.</p>' : ps.length < g.min ? `<p class="muted">${g.name} تحتاج ${g.min} لاعبين على الأقل.</p>` : ''}</div></div>`;
   } else if (r.phase === 'pick') {
     body = `<div class="grid">${GAMES.map(x => `<button class="game ${x.cls}" data-pick="${x.id}"><span class="ico">${ICON[x.id]}</span><h3>${x.name}</h3><p>${x.desc}</p></button>`).join('')}</div>`;
@@ -499,6 +518,9 @@ function renderHost(){
 function bindHost(){
   const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
   on('hStart', () => startGame());
+  on('hTv', () => setTv(true));
+  on('hTvOff', () => setTv(false));
+  on('hShare', async () => { const u = joinUrl(H.code); try { if (navigator.share) await navigator.share({ title: 'مسابقات الغنام', text: 'ادخل غرفتي في مسابقات الغنام، الرمز ' + H.code, url: u }); else { await navigator.clipboard.writeText(u); $('#hShare').textContent = 'تم النسخ ✓'; } } catch(e){} });
   on('hAgain', () => startGame());
   on('hSwitch', () => R(H.code).update({ phase: 'lobby', deadline: null }));
   on('hNext', () => nextRound());
@@ -678,7 +700,7 @@ function hostRace(r){
 let P = null;
 const toLatin = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
 function goJoin(code){
-  code = toLatin(code);
+  code = toLatin(code); pendingCreate = null; joinMode(false);
   show('join'); $('#jCode').value = code; $('#jName').value = ls.get('jm_name') || ''; $('#jErr').textContent = '';
   if (code.length === 4 && $('#jName').value) $('#joinForm').requestSubmit();
   else if (code.length === 4) $('#jName').focus(); else $('#jCode').focus();
@@ -690,6 +712,11 @@ $('#joinForm').onsubmit = async e => {
   e.preventDefault();
   if (!ready) { $('#jErr').textContent = 'الموقع لسا ما انربط بقاعدة البيانات.'; return; }
   const code = toLatin($('#jCode').value), name = $('#jName').value.trim().slice(0, 14);
+  if (pendingCreate !== null) {
+    if (!name) { $('#jErr').textContent = 'اكتب اسمك'; return; }
+    ls.set('jm_name', name); const g = pendingCreate; pendingCreate = null; joinMode(false); $('#jErr').textContent = '';
+    return createRoom(g);
+  }
   $('#jErr').textContent = 'جاري الدخول...';
   if (!/^\d{4}$/.test(code) || !name) { $('#jErr').textContent = 'اكتب رمز من ٤ أرقام واسمك.'; return; }
   const s = await R(code).child('host').get();
@@ -712,9 +739,11 @@ function renderPlayer(){
   const r = P.room, el = $('#v-play');
   if (!r) { el.innerHTML = '<p class="big">الغرفة انتهت</p>'; return; }
   const me = (r.players || {})[pid]; const g = r.game ? gameOf(r.game) : { name: 'غرفة جديدة' };
-  const head = `<div class="bar"><h3>${g.name}</h3><span class="chip">${esc(me?.name || '')} · ${me?.score || 0}</span></div>`;
+  const isHost = !!(H && H.code === P.code && r.host === pid);
+  const showT = r.deadline && !['reveal', 'morning', 'dreveal', 'mend', 'end', 'lobby'].includes(r.phase);
+  const head = `<div class="bar"><h3>${g.name}</h3><div class="chips">${showT ? `<span class="timer ptimer" style="font-size:30px">${Math.max(0, Math.ceil((r.deadline - now()) / 1000))}</span>` : ''}<span class="chip">${esc(me?.name || '')} · ${me?.score || 0}</span></div></div>`;
   let b = '';
-  if (r.phase === 'lobby' || r.phase === 'pick') b = `<div class="panel center"><p class="big">أنت داخل!</p><p class="muted">انتظر المضيف يبدأ اللعبة.</p></div>`;
+  if (r.phase === 'lobby' || r.phase === 'pick') b = lobbyHtml(r, isHost);
   else if (r.phase === 'end') b = `<div class="panel">${podiumHtml(r)}${boardHtml(r, pid)}</div>`;
   else if (r.game === 'quiz' || r.game === 'flags') b = playMcq(r);
   else if (r.game === 'wyr') b = playWyr(r);
@@ -724,7 +753,8 @@ function renderPlayer(){
   else if (r.game === 'mafia') b = playMafia(r);
   // لا نعيد رسم زر السباق أثناء الضغط
   if (r.game === 'race' && r.phase === 'go' && $('#tapBtn')) { $('#tapCount').textContent = P.taps; return; }
-  el.innerHTML = head + b;
+  el.innerHTML = head + b + (isHost && r.phase !== 'lobby' ? hostCtl(r) : '');
+  if (isHost) { if ($('#qr') && window.QRCode) new QRCode($('#qr'), { text: joinUrl(P.code), width: 150, height: 150 }); bindHost(); }
   el.querySelectorAll('[data-ans]').forEach(btn => btn.onclick = () => {
     R(P.code).child(`answers/${r.round}/${pid}`).set({ c: +btn.dataset.ans, t: now() });
   });
@@ -738,20 +768,47 @@ function renderPlayer(){
   el.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => wordleKey(btn.dataset.k));
   const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
 }
+function lobbyHtml(r, isHost){
+  const ps = players(r), g = r.game ? gameOf(r.game) : null, need = g ? g.min : 99;
+  const chips = ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}${p.id === r.host ? ' 👑' : ''}</span>`).join('');
+  let h = `<div class="panel center"><p class="muted" style="margin:0">رمز الغرفة</p><div class="roomcode" style="font-size:clamp(56px,16vw,96px)">${esc(P.code)}</div>`;
+  if (isHost) h += `<div id="qr" style="background:#fff;padding:8px;border-radius:14px;width:max-content;margin:10px auto"></div><button class="btn ghost sm" id="hShare">شارك رابط الدخول</button>`;
+  h += `</div><div class="panel" style="margin-top:14px"><h3 style="margin-bottom:10px">اللاعبين (${ps.length})</h3><div class="chips">${chips}</div></div>`;
+  if (isHost) {
+    h += `<div class="panel" style="margin-top:14px"><h3 style="margin-bottom:10px">${g ? 'اللعبة: ' + g.name : 'اختر اللعبة'}</h3><div class="chips">${GAMES.map(x => `<button class="chip" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
+      <button class="btn teal" id="hStart" style="width:100%;margin-top:18px" ${!g || ps.length < need ? 'disabled' : ''}>ابدأ اللعب</button>
+      <p class="muted center" style="margin:8px 0 0">${!g ? 'اختر لعبة عشان تبدأ' : ps.length < need ? `${g.name} تحتاج ${need} لاعبين على الأقل` : 'كل شي جاهز!'}</p></div>
+      <p class="center" style="margin-top:14px"><button class="btn ghost sm" id="hTv">عندي تلفزيون؟ اعرض اللعبة على شاشة كبيرة</button></p>`;
+  } else h += `<p class="center muted" style="margin-top:14px">${g ? 'اللعبة: <b>' + g.name + '</b> · ' : ''}انتظر المضيف يبدأ 👑</p>`;
+  return h;
+}
+function hostCtl(r){
+  const B = (id, t, c = '') => `<button class="btn ${c}" id="${id}">${t}</button>`, ph = r.phase, gm = r.game;
+  let x = '';
+  if (ph === 'end' || ph === 'mend' || (ph === 'reveal' && ['spy', 'race', 'wordle'].includes(gm))) x = B('hAgain', 'العب مرة ثانية') + B('hSwitch', 'لعبة ثانية', 'ghost');
+  else if (['quiz', 'flags', 'wyr'].includes(gm)) x = ph === 'q' ? B('hReveal', 'اكشف الجواب الحين', 'ghost') : ph === 'reveal' ? B('hNext', r.round + 1 >= (r.items || []).length ? 'النتيجة النهائية' : 'التالي') : '';
+  else if (gm === 'spy') x = ph === 'talk' ? B('hVote', 'ابدأ التصويت', 'coral') : ph === 'vote' ? B('hReveal', 'اكشف الحين', 'ghost') : '';
+  else if (gm === 'wordle') x = ph === 'play' ? B('hReveal', 'إنهاء الجولة', 'ghost') : '';
+  else if (gm === 'mafia') x = { night: B('mNow', 'أنهِ الليل الحين', 'ghost'), morning: B('mDay', 'ابدأ النقاش'), day: B('mVote', 'ابدأ التصويت', 'coral'), dvote: B('mNow', 'أنهِ التصويت', 'ghost'), dreveal: B('mNight', 'الليلة الجاية') }[ph] || '';
+  return x ? `<div class="panel" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px var(--gold)"><span class="muted" style="width:100%;text-align:center;font-size:14px">👑 أزرار المضيف</span>${x}</div>` : '';
+}
+setInterval(() => { const t = document.querySelector('.ptimer'); if (t && P && P.room && P.room.deadline) t.textContent = Math.max(0, Math.ceil((P.room.deadline - now()) / 1000)); }, 500);
 function tap(e){
   e.preventDefault(); P.taps++; $('#tapCount').textContent = P.taps;
   if (navigator.vibrate) try { navigator.vibrate(10); } catch(x){}
   if (!P.pending) { P.pending = setTimeout(() => { P.pending = null; if (P.room?.phase === 'go') R(P.code).child('race/' + pid).set(P.taps); }, 150); }
 }
 function playMcq(r){
-  const it = r.items[r.round], mine = ((r.answers || {})[r.round] || {})[pid];
-  if (r.phase === 'reveal') { const ok = mine && mine.c === it.ans; return `<div class="panel center"><p class="big" style="color:${ok ? 'var(--teal)' : 'var(--coral)'}">${ok ? 'صح!' : mine ? 'غلط' : 'ما جاوبت'}</p><p class="lead" style="margin-inline:auto">الجواب: ${esc(it.opts[it.ans])}</p>${boardHtml(r, pid)}</div>`; }
-  if (mine) return `<div class="panel center"><p class="big">تم الإرسال</p><p class="muted">انتظر الباقين...</p></div>`;
-  return `<p class="center muted">شوف السؤال على الشاشة الكبيرة</p><div class="opts">${it.opts.map((o, i) => `<button class="opt o${i}" data-ans="${i}">${esc(o)}</button>`).join('')}</div>`;
+  const it = r.items[r.round], mine = ((r.answers || {})[r.round] || {})[pid], a = (r.answers || {})[r.round] || {};
+  const q = `<p class="muted center" style="margin:0">سؤال ${r.round + 1} من ${r.items.length} · جاوب ${Object.keys(a).length} من ${players(r).length}</p>${it.img ? `<img class="flag" style="max-height:170px;margin-top:10px" src="https://flagcdn.com/w640/${esc(it.img)}.png" alt="علم">` : ''}<div class="q" style="font-size:clamp(22px,6vw,40px);margin:10px 0 16px">${esc(it.q)}</div>`;
+  if (r.phase === 'reveal') { const ok = mine && mine.c === it.ans; return q + `<div class="panel center"><p class="big" style="color:${ok ? 'var(--teal)' : 'var(--coral)'}">${ok ? 'صح!' : mine ? 'غلط' : 'ما جاوبت'}</p><p class="lead" style="margin-inline:auto">الجواب: ${esc(it.opts[it.ans])}</p>${boardHtml(r, pid)}</div>`; }
+  if (mine) return q + `<div class="panel center"><p class="big">اخترت: ${esc(it.opts[mine.c])}</p><p class="muted">انتظر الباقين...</p></div>`;
+  return q + `<div class="opts">${it.opts.map((o, i) => `<button class="opt o${i}" data-ans="${i}">${esc(o)}</button>`).join('')}</div>`;
 }
 function playWyr(r){
   const it = r.items[r.round], mine = ((r.answers || {})[r.round] || {})[pid];
-  if (r.phase === 'reveal' || mine) return `<div class="panel center"><p class="big">${mine ? 'اخترت: ' + esc(it.opts[mine.c]) : 'ما اخترت'}</p><p class="muted">${r.phase === 'reveal' ? 'شوف النتيجة على الشاشة' : 'انتظر الباقين...'}</p></div>`;
+  if (r.phase === 'reveal') { const c = [0, 0]; Object.values((r.answers || {})[r.round] || {}).forEach(x => c[x.c]++); const tot = c[0] + c[1] || 1; return `<p class="center big" style="font-size:26px">لو خيّروك...</p><div class="wyr">${it.opts.map((o, i) => `<div class="opt o${i}" style="${mine && mine.c === i ? 'outline:5px solid #fff' : ''}"><span>${esc(o)}</span><span class="pct">${Math.round(c[i] / tot * 100)}%</span></div>`).join('')}</div><p class="muted center">الأغلبية ياخذون ١٠٠ نقطة</p>`; }
+  if (mine) return `<div class="panel center"><p class="big">${'اخترت: ' + esc(it.opts[mine.c])}</p><p class="muted">انتظر الباقين...</p></div>`;
   return `<p class="center big" style="font-size:26px">لو خيّروك...</p><div class="wyr">${it.opts.map((o, i) => `<button class="opt o${i}" data-ans="${i}">${esc(o)}</button>`).join('')}</div>`;
 }
 function playSpy(r){
