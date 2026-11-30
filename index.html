@@ -145,6 +145,10 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
 .kb button{flex:1;max-width:44px;min-height:52px;border:0;border-radius:8px;background:#5a46a0;color:#fff;font:inherit;font-weight:800;font-size:19px;padding:0;cursor:pointer}
 .kb button.wide{max-width:72px;font-size:15px}
 .kb button.g{background:#1fa86a}.kb button.y{background:#e9a800}.kb button.x{background:#2a2440;color:#777}
+#v-play .wgrid{--s:min(16vw,62px)}
+.wform{display:flex;gap:10px;max-width:420px;margin:0 auto}.wform input{flex:1;min-width:0;background:#160d2e;border:2px solid #5a46a0;color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-size:24px;font-weight:800;text-align:center;letter-spacing:.15em}.wform input:focus{outline:none;border-color:var(--gold)}
+.wrow.cur .wc{border-color:#8a74d6}.wc.typed{border-color:var(--gold)!important;transform:scale(1.04)}
+.wused{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:12px}.wused .wc{--s:30px;font-size:16px}
 .wboards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
 .wboards .panel{--s:30px;padding:14px;text-align:center}
 @media(max-width:820px){.azhero,.aztools{grid-template-columns:minmax(0,1fr)}.ptimes{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -751,6 +755,7 @@ function renderPlayer(){
   else if (r.game === 'race') b = playRace(r);
   else if (r.game === 'wordle') b = playWordle(r);
   else if (r.game === 'mafia') b = playMafia(r);
+  if (r.game === 'wordle' && r.phase === 'play' && $('#wIn') && !wDone(r, pid) && P.wordKey === r.started) { wSync(); const sc = el.querySelector('.bar .chip:last-child'); if (sc) sc.textContent = (me?.name || '') + ' · ' + (me?.score || 0); return; }
   // لا نعيد رسم زر السباق أثناء الضغط
   if (r.game === 'race' && r.phase === 'go' && $('#tapBtn')) { $('#tapCount').textContent = P.taps; return; }
   el.innerHTML = head + b + (isHost && r.phase !== 'lobby' ? hostCtl(r) : '');
@@ -765,7 +770,7 @@ function renderPlayer(){
     else if (r.phase === 'dvote') R(P.code).child('votes/' + pid).set(t);
   });
   const rc = el.querySelector('.rolecard'); if (rc) rc.onclick = () => { P.showRole = !P.showRole; renderPlayer(); };
-  el.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => wordleKey(btn.dataset.k));
+  wBind();
   const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
 }
 function lobbyHtml(r, isHost){
@@ -839,28 +844,44 @@ function playMafia(r){
   const msg = r.phase === 'morning' ? (L.who === pid ? 'انقتلت!' : L.who ? nm(L.who) + ' انقتل في الليل' : 'ما مات أحد الليلة') : r.phase === 'dreveal' ? (L.who ? nm(L.who) + ' طلع وكان ' + ROLE[L.role][0] : 'محد طلع') : 'ناقشوا وشوفوا مين تشكّون فيه';
   return card + `<div class="panel center"><p class="big" style="font-size:30px">${msg}</p><p class="muted">تابع الشاشة الكبيرة</p></div>`;
 }
+function wBoardHtml(r){
+  const gs = wGuesses(r, pid), done = wDone(r, pid), rev = r.phase === 'reveal', cur = [...(P.cur || '')];
+  const rows = [];
+  for (let i = 0; i < 6; i++) {
+    const isCur = !done && !rev && i === gs.length, g = isCur ? cur : [...(gs[i] || '')], col = !isCur && gs[i] ? wColors(gs[i], r.word) : null;
+    rows.push(`<div class="wrow ${isCur ? 'cur' : ''}">${[0,1,2,3,4].map(j => `<div class="wc ${col ? col[j] : ''} ${isCur && g[j] ? 'typed' : ''}">${esc(g[j] || '')}</div>`).join('')}</div>`);
+  }
+  const st = {}; gs.forEach(g => wColors(g, r.word).forEach((c, j) => { const ch = [...g][j]; if (st[ch] !== 'g') st[ch] = c === 'g' ? 'g' : (st[ch] === 'y' ? 'y' : c); }));
+  const used = Object.entries(st);
+  const hint = used.length ? `<div class="wused">${used.sort((x, y) => 'gyx'.indexOf(x[1]) - 'gyx'.indexOf(y[1])).map(([ch, c]) => `<span class="wc ${c}">${esc(ch)}</span>`).join('')}</div>` : '';
+  return `<div class="wgrid">${rows.join('')}</div>${hint}`;
+}
+function wMsg(r){
+  const gs = wGuesses(r, pid);
+  if (gs.includes(r.word)) return 'أحسنت! حلّيتها في ' + (gs.indexOf(r.word) + 1) + ' محاولات 🎉';
+  if (wDone(r, pid) || r.phase === 'reveal') return 'الكلمة: ' + r.word;
+  return P.msg || '';
+}
 function playWordle(r){
   if (P.wordKey !== r.started) { P.wordKey = r.started; P.cur = ''; P.msg = ''; }
-  const gs = wGuesses(r, pid), done = wDone(r, pid), rev = r.phase === 'reveal';
-  const shown = done || rev ? gs : [...gs, (P.cur || '').padEnd(0)];
-  const rows = [];
-  for (let i = 0; i < 6; i++) { const g = shown[i] || '', isCur = !done && !rev && i === gs.length; const col = !isCur && g ? wColors(g, r.word) : null; rows.push(`<div class="wrow">${[0,1,2,3,4].map(j => `<div class="wc ${col ? col[j] : ''}">${esc([...g][j] || '')}</div>`).join('')}</div>`); }
-  const st = {}; gs.forEach(g => wColors(g, r.word).forEach((c, j) => { const ch = [...g][j]; if (st[ch] !== 'g') st[ch] = c === 'g' ? 'g' : (st[ch] === 'y' ? 'y' : c); }));
-  let msg = P.msg || '';
-  if (gs.includes(r.word)) msg = 'أحسنت! حلّيتها في ' + (gs.indexOf(r.word) + 1) + ' محاولات';
-  else if (done || rev) msg = 'الكلمة: ' + r.word;
-  return `<div class="wgrid" style="--s:min(15vw,56px)">${rows.join('')}</div><p class="center" style="min-height:1.6em;margin:8px 0;font-weight:800">${esc(msg)}</p>
-   ${done || rev ? '' : `<div class="kb">${KB.map(row => `<div>${row.map(k => `<button data-k="${k}" class="${k.length > 1 ? 'wide' : ''} ${st[k] || ''}">${k === 'ENTER' ? 'إدخال' : k === 'DEL' ? '⌫' : k}</button>`).join('')}</div>`).join('')}</div>`}`;
+  const live = !wDone(r, pid) && r.phase === 'play';
+  return `<div id="wBoard">${wBoardHtml(r)}</div><p class="center" id="wMsg" style="min-height:1.6em;margin:10px 0;font-weight:800">${esc(wMsg(r))}</p>
+   ${live ? `<form id="wForm" class="wform"><input id="wIn" dir="rtl" lang="ar" inputmode="text" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="12" placeholder="خمّن كلمة من ٥ حروف" value="${esc(P.cur || '')}"><button class="btn" id="wGo">تخمين</button></form>` : ''}`;
 }
-function wordleKey(k){
-  const r = P.room; if (!r || r.phase !== 'play' || wDone(r, pid)) return;
-  P.msg = '';
-  if (k === 'DEL') P.cur = [...(P.cur || '')].slice(0, -1).join('');
-  else if (k === 'ENTER') {
-    if ([...(P.cur || '')].length !== 5) { P.msg = 'الكلمة لازم ٥ حروف'; }
-    else { const n = wGuesses(r, pid).length, g = P.cur; P.cur = ''; R(P.code).child(`wd/${pid}/${n}`).set(g); return; }
-  } else if ([...(P.cur || '')].length < 5) P.cur = (P.cur || '') + k;
-  renderPlayer();
+function wSync(){
+  const r = P.room; if (!r || !$('#wBoard')) return;
+  $('#wBoard').innerHTML = wBoardHtml(r); $('#wMsg').textContent = wMsg(r);
+}
+function wBind(){
+  const inp = $('#wIn'), f = $('#wForm'); if (!inp) return;
+  inp.oninput = () => { const clean = [...norm(inp.value)].filter(c => /[ء-غف-ي]/.test(c)).slice(0, 5).join(''); if (inp.value !== clean) inp.value = clean; P.cur = clean; P.msg = ''; wSync(); };
+  f.onsubmit = e => {
+    e.preventDefault(); const r = P.room; if (!r || r.phase !== 'play' || wDone(r, pid)) return;
+    const g = P.cur || '';
+    if ([...g].length !== 5) { P.msg = 'الكلمة لازم ٥ حروف'; wSync(); inp.focus(); return; }
+    const n = wGuesses(r, pid).length; P.cur = ''; inp.value = ''; P.msg = '';
+    R(P.code).child(`wd/${pid}/${n}`).set(g); inp.focus();
+  };
 }
 function playRace(r){
   if (r.phase === 'countdown') return `<div class="panel center"><p class="big">استعد!</p><p class="muted">أول ما يطلع الزر اضغط بأسرع ما تقدر</p></div>`;
