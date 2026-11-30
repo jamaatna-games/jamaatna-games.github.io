@@ -349,6 +349,12 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
   <div class="stgrid" id="stTop"></div>
   <div class="panel" style="margin-top:16px"><h3 style="margin-bottom:12px">آخر 24 ساعة (كل ساعة)</h3><div id="stHours"></div></div>
   <div class="panel" style="margin-top:16px"><h3 style="margin-bottom:12px">آخر 7 أيام</h3><div id="stDays"></div></div>
+  <div class="panel" style="margin-top:16px" id="ownBox">
+    <h3>التفاصيل الكاملة (لصاحب الموقع فقط)</h3>
+    <p class="muted" id="ownMsg">سجّل دخول بحساب Google حق صاحب الموقع عشان تشوف الأسماء والألعاب.</p>
+    <button class="btn" id="ownLogin">سجّل دخول بـ Google</button>
+    <div id="ownData"></div>
+  </div>
   <p class="muted" style="font-size:14px">الزائر يعني جهاز واحد فتح الموقع. لو نفس الشخص فتحه أكثر من مرة في نفس الساعة ينحسب مرة وحدة، والزيارات تحسب كل فتحة. التوقيت بتوقيت السعودية. الصفحة تتحدث تلقائي.</p>
 </main>
 
@@ -360,18 +366,23 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
 <footer>
   <span>ديوانية الغنام — ألعاب جماعية للعائلة والأصدقاء</span>
   <span id="footGames"></span>
+  <span style="width:100%;font-size:13px">نحفظ الأسماء اللي تكتبونها لما تدخلون الغرف والألعاب اللي تنلعب، عشان نطوّر الموقع.</span>
 </footer>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
 // ====== إعدادات Firebase (تُعبّأ بعد إنشاء المشروع) ======
 const firebaseConfig = {
+  apiKey: "AIzaSyA5WC9L7o3VaG7QzmG0W7USBI-rdiCJNS8",
+  authDomain: "jamaatna-games.firebaseapp.com",
   databaseURL: "https://jamaatna-games-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "jamaatna-games"
+  projectId: "jamaatna-games",
+  appId: "1:275155846070:web:b56a556c9ded3155427717"
 };
 
 // ====== البيانات ======
@@ -554,6 +565,7 @@ async function createRoom(gid){
   }
   await R(code).set({ host: pid, game: gid || '', phase: 'lobby', created: firebase.database.ServerValue.TIMESTAMP });
   history.replaceState(null, '', '?host=' + code);
+  logE({ k: 'room', name: ls.get('jm_name') || '', code });
   startHost(code);
 }
 async function addMe(code){
@@ -632,6 +644,7 @@ function bindHost(){
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => R(H.code).update({ game: b.dataset.pick, phase: 'lobby' }));
 }
 async function startGame(){
+  logE({ k: 'game', g: H.room.game, code: H.code, n: players(H.room).length, names: players(H.room).map(p => p.name).join('، ') });
   const r = H.room, up = { round: 0, answers: null, votes: null, race: null, spy: null, deadline: null };
   if (r.game === 'quiz') up.items = shuffle(QUIZ).slice(0, ROUNDS).map(q => { const opts = shuffle(q.slice(1)); return { q: q[0], opts, ans: opts.indexOf(q[1]) }; });
   if (r.game === 'flags') { const codes = Object.keys(FLAGS); up.items = shuffle(codes).slice(0, ROUNDS).map(c => { const opts = shuffle([c, ...shuffle(codes.filter(x => x !== c)).slice(0, 3)]); return { img: c, q: 'هذا علم أي دولة؟', opts: opts.map(o => FLAGS[o]), ans: opts.indexOf(c) }; }); }
@@ -795,7 +808,7 @@ async function hhnCollect(){
   if (revealing) return; revealing = true;
   try {
     const r = H.room, L = r.letters[r.round], w = (r.hw || {})[r.round] || {}, res = {}, review = [];
-    players(r).forEach(p => { const a = w[p.id] || {}; res[p.id] = {}; HCAT.forEach(([k]) => { const v = String(a[k] || '').trim().slice(0, 30); const ck = hCheck(k, v, L), st = ck.split(':')[0]; res[p.id][k] = { v, s: st, why: ck.split(':')[1] || '' }; if (st === 'check') review.push({ pid: p.id, k, v }); }); });
+    players(r).forEach(p => { const a = w[p.id] || {}; res[p.id] = {}; HCAT.forEach(([k]) => { const v = String(a[k] || '').trim().slice(0, 30); const ck = hCheck(k, v, L), st = ck.split(':')[0]; res[p.id][k] = { v, s: st, why: ck.split(':')[1] || '' }; if (st === 'check') review.push({ pid: p.id, k, v }); if (ck === 'bad:dict') logE({ k: 'miss', c: k, w: v, l: L, name: p.name }); }); });
     const up = { hres: res, hreview: review.length ? review : null, hgrace: null };
     if (review.length) { up.phase = 'review'; up.deadline = now() + 60000; } else { up.deadline = null; }
     await R(H.code).update(up);
@@ -867,6 +880,7 @@ $('#joinForm').onsubmit = async e => {
   const old = (await me.get()).val();
   await me.update({ name, on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
   me.child('on').onDisconnect().set(false);
+  logE({ k: 'join', name, code });
   history.replaceState(null, '', '?r=' + code);
   startPlayer(code);
 };
@@ -1220,6 +1234,7 @@ function quranPlay(){
   quranStop();
   if ($('#qReader').value === 'ghanam') { $('#qSura').value = 14; $('#ghPlayer').src = 'https://www.youtube-nocookie.com/embed/_XSo2zX2VHY?rel=0&autoplay=1'; $('#ghPanel').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#qNow').textContent = 'سورة إبراهيم · الشيخ سعد الغنام (يوتيوب)'; return; }
   const s = +$('#qSura').value, n = AYAT[s - 1], from = Math.max(1, Math.min(n, +$('#qFrom').value || 1)), to = Math.max(from, Math.min(n, +$('#qTo').value || n)), rep = +$('#qRep').value, rd = $('#qReader').value;
+  logE({ k: 'quran', r: rd, s });
   const q = AZ.q = { s, a: from, from, to, rep, k: 1, au: new Audio() };
   const pad = (x, l) => String(x).padStart(l, '0');
   q.go = () => { if (AZ.q !== q) return; q.au.src = `https://everyayah.com/data/${rd}/${pad(s, 3)}${pad(q.a, 3)}.mp3`; q.au.volume = AZ.qv(); $('#qNow').textContent = `سورة ${SURAS[s - 1]} · آية ${q.a}${rep !== 1 ? ' · تكرار ' + q.k + (rep ? ' من ' + rep : '') : ''}`; $('#qPlay').textContent = '⏸ إيقاف مؤقت'; q.au.play().catch(() => { $('#qNow').textContent = 'تعذّر تشغيل الصوت'; }); };
@@ -1231,15 +1246,56 @@ function quranStop(){ if (AZ && AZ.q) { AZ.q.au.pause(); AZ.q = null; $('#qNow')
 
 // ====== الإحصائيات ======
 function rKey(d){ const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(d).forEach(x => p[x.type] = x.value); return { day: `${p.year}-${p.month}-${p.day}`, hour: p.hour === '24' ? '00' : p.hour }; }
+function logE(o){ try { if (db) db.ref('stats/e').push(Object.assign({ t: firebase.database.ServerValue.TIMESTAMP, pid }, o)); } catch(e){} }
 function trackVisit(){
   if (!db || new URLSearchParams(location.search).get('p') === 'stats') return;
   try { const k = rKey(new Date());
     db.ref(`stats/v/${k.day}/${k.hour}`).transaction(n => (n || 0) + 1);
     db.ref(`stats/u/${k.day}/${k.hour}/${pid}`).set(true);
+    const qp = new URLSearchParams(location.search); logE({ k: 'view', p: qp.get('p') || (qp.get('r') ? 'join' : qp.get('host') ? 'room' : 'home'), m: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 1 : 0 });
   } catch(e){}
 }
+const GNAME = id => (GAMES.find(g => g.id === id) || {}).name || id;
+function ownInit(){
+  if (!window.firebase || !firebase.auth) return;
+  const au = firebase.auth();
+  $('#ownLogin').onclick = () => au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => { $('#ownMsg').textContent = 'ما تم الدخول: ' + e.message; });
+  au.onAuthStateChanged(u => { if (u) { $('#ownLogin').classList.add('hide'); $('#ownMsg').textContent = 'داخل باسم ' + u.email; ownLoad(); } });
+}
+async function ownLoad(){
+  let snap;
+  try { snap = await db.ref('stats/e').orderByChild('t').startAt(Date.now() - 30 * 864e5).get(); }
+  catch(e){ $('#ownData').innerHTML = '<p class="muted">هذا الحساب ما عنده صلاحية يشوف التفاصيل.</p>'; return; }
+  const E = Object.values(snap.val() || {}).sort((a, b) => b.t - a.t);
+  const cnt = (arr, f) => { const m = {}; arr.forEach(x => { const k = f(x); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const bars = (rows, lbl = x => x) => { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.length ? rows.map(([k, n]) => `<div class="strow"><span>${esc(lbl(k))}</span><div><div class="sb" style="width:${n / mx * 100}%"></div></div><span class="sn">${n}</span></div>`).join('') : '<p class="muted">لا يوجد بيانات للحين</p>'; };
+  const games = E.filter(e => e.k === 'game'), joins = E.filter(e => e.k === 'join'), rooms = E.filter(e => e.k === 'room'), views = E.filter(e => e.k === 'view'), miss = E.filter(e => e.k === 'miss'), qur = E.filter(e => e.k === 'quran');
+  const names = cnt([...joins, ...rooms], e => (e.name || '').trim());
+  const gameRank = cnt(games, e => e.g);
+  const unplayed = GAMES.filter(g => !gameRank.find(r => r[0] === g.id)).map(g => g.name);
+  const hourRank = cnt(views, e => String(new Date(e.t).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', hour12: false })));
+  const mob = views.filter(v => v.m).length;
+  const fmt = t => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
+  const act = e => ({ view: 'فتح ' + ({ home: 'الرئيسية', azan: 'ساعة الأذان', join: 'رابط غرفة', room: 'غرفة' }[e.p] || e.p), join: 'دخل غرفة ' + (e.code || ''), room: 'سوّى غرفة ' + (e.code || ''), game: 'بدأ ' + GNAME(e.g) + ' (' + (e.n || 0) + ' لاعبين)', miss: 'كلمة انرفضت: ' + e.w, quran: 'شغّل قرآن' }[e.k] || e.k);
+  const tips = [];
+  if (gameRank[0]) tips.push(`أكثر لعبة انلعبت: <b>${esc(GNAME(gameRank[0][0]))}</b> (${gameRank[0][1]} مرة). زيدوا أسئلتها ومحتواها.`);
+  if (unplayed.length) tips.push(`ألعاب ما انلعبت أبد: ${esc(unplayed.join('، '))}. يمكن تحتاج تعريف أوضح أو تنشال.`);
+  if (miss.length) tips.push(`فيه ${miss.length} إجابة انرفضت في إنسان حيوان نبات. راجعها تحت، واللي صحيحة أرسلها لي أضيفها.`);
+  if (hourRank[0]) tips.push(`أكثر وقت يدخلون فيه: الساعة <b>${hourRank[0][0]}:00</b>.`);
+  if (views.length) tips.push(`${Math.round(mob / views.length * 100)}% من الزيارات من الجوال، فالأهم إن كل شي يكون مريح على الجوال.`);
+  if (!tips.length) tips.push('للحين ما فيه بيانات كافية. ارجع بعد كم سهرة.');
+  $('#ownData').innerHTML = `
+    <div class="stgrid" style="margin-top:12px">${[['غرف انفتحت', rooms.length], ['ألعاب انلعبت', games.length], ['مرات دخول غرفة', joins.length], ['أسماء مختلفة', names.length]].map(([t, n]) => `<div class="stc"><span class="muted">${t}</span><b>${n}</b></div>`).join('')}</div>
+    <h3 style="margin-top:18px">💡 وش نطوّر؟</h3><ul>${tips.map(t => `<li style="margin:6px 0">${t}</li>`).join('')}</ul>
+    <h3 style="margin-top:18px">أكثر الألعاب</h3>${bars(gameRank, GNAME)}
+    <h3 style="margin-top:18px">أكثر اللاعبين حضوراً</h3>${bars(names.slice(0, 20))}
+    <h3 style="margin-top:18px">كلمات انرفضت (إنسان حيوان نبات)</h3>${bars(cnt(miss, e => `${e.w} · ${({ n: 'اسم', a: 'حيوان', p: 'نبات', j: 'جماد', b: 'بلاد' })[e.c] || ''}`).slice(0, 30))}
+    <h3 style="margin-top:18px">آخر النشاط</h3>
+    <div class="scroll"><table class="htab"><thead><tr><th>الوقت</th><th>الاسم</th><th>وش سوّى</th><th>التفاصيل</th></tr></thead><tbody>${E.filter(e => e.k !== 'view').slice(0, 150).map(e => `<tr><td>${fmt(e.t)}</td><td>${esc(e.name || '—')}</td><td>${esc(act(e))}</td><td>${esc(e.names || '')}</td></tr>`).join('') || '<tr><td colspan="4">لا يوجد</td></tr>'}</tbody></table></div>
+    <p class="muted" style="font-size:13px">آخر 30 يوم. الأسماء هي اللي كتبها كل واحد لما دخل غرفة.</p>`;
+}
 async function showStats(){
-  show('stats'); if (!db) return;
+  show('stats'); if (!db) return; ownInit();
   const draw = async () => {
     const nowD = new Date(), hours = [];
     for (let i = 23; i >= 0; i--) hours.push(rKey(new Date(nowD - i * 3600e3)));
@@ -1258,7 +1314,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '16';
+const APP_V = '17';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
