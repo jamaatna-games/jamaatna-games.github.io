@@ -146,6 +146,8 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
 .kb button.wide{max-width:72px;font-size:15px}
 .kb button.g{background:#1fa86a}.kb button.y{background:#e9a800}.kb button.x{background:#2a2440;color:#777}
 #v-play .wgrid{--s:min(16vw,62px)}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.stc{background:var(--card);border-radius:18px;padding:16px;text-align:center}.stc b{display:block;font-size:36px;color:var(--gold);line-height:1.1}
+.strow{display:grid;grid-template-columns:72px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:5px 0;font-size:15px}.strow .sb{height:20px;border-radius:6px;background:linear-gradient(90deg,#2ee6c5,#4da3ff);min-width:2px}.strow .sn{text-align:left;font-weight:800;direction:ltr}
 .hletter{font-size:clamp(72px,20vw,120px);font-weight:900;color:var(--gold);line-height:1.1}
 .hform{max-width:520px;margin:0 auto}.hform .field span{font-weight:800}.hform input{background:#160d2e;border:2px solid #5a46a0;color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-size:20px;min-height:52px}.hform input:focus{outline:none;border-color:var(--gold)}
 .hrev{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;padding:14px 18px}.hvbtn{display:flex;gap:8px}
@@ -300,6 +302,15 @@ select,.field input[type=number]{background:#160d2e;border:2px solid #5a46a0;col
   </div>
 </main>
 
+<!-- الإحصائيات -->
+<main id="v-stats" class="hide">
+  <h2>إحصائيات الزوار</h2>
+  <div class="stgrid" id="stTop"></div>
+  <div class="panel" style="margin-top:16px"><h3 style="margin-bottom:12px">آخر 24 ساعة (كل ساعة)</h3><div id="stHours"></div></div>
+  <div class="panel" style="margin-top:16px"><h3 style="margin-bottom:12px">آخر 7 أيام</h3><div id="stDays"></div></div>
+  <p class="muted" style="font-size:14px">الزائر يعني جهاز واحد فتح الموقع. لو نفس الشخص فتحه أكثر من مرة في نفس الساعة ينحسب مرة وحدة، والزيارات تحسب كل فتحة. التوقيت بتوقيت السعودية. الصفحة تتحدث تلقائي.</p>
+</main>
+
 <!-- شاشة المضيف -->
 <main id="v-host" class="hide"></main>
 <!-- شاشة اللاعب -->
@@ -371,6 +382,20 @@ function hCheck(key, val, letter){
   if (!vs.length) return 'bad:letter';
   return vs.some(x => HSET[key].has(x)) ? 'ok' : 'bad:dict';
 }
+async function loadWikiNames(){
+  const add = list => list.forEach(w => hVars(hBase(w)).forEach(x => HSET.n.add(x)));
+  try { const c = JSON.parse(ls.get('jm_wn') || 'null'); if (c && c.t > Date.now() - 7 * 864e5 && c.n.length > 500) { add(c.n); return; } } catch(e){}
+  try {
+    const all = [];
+    for (const cat of ['أسماء ذكور عربية', 'أسماء إناث عربية']) {
+      let cont = '', guard = 0;
+      do { const j = await fetch('https://ar.wikipedia.org/w/api.php?action=query&list=categorymembers&cmlimit=500&cmnamespace=0&format=json&origin=*&cmtitle=' + encodeURIComponent('تصنيف:' + cat) + (cont ? '&cmcontinue=' + encodeURIComponent(cont) : '')).then(r => r.json());
+        (j.query?.categorymembers || []).forEach(x => all.push(x.title.replace(/\s*\(.*?\)\s*/g, '').trim())); cont = j.continue?.cmcontinue || ''; } while (cont && ++guard < 10);
+    }
+    const clean = [...new Set(all.filter(w => /^[ء-ي ]+$/.test(w) && w.split(' ').length <= 2 && w.length >= 2))];
+    if (clean.length > 500) { add(clean); ls.set('jm_wn', JSON.stringify({ t: Date.now(), n: clean })); }
+  } catch(e){}
+}
 const wGuesses = (r, id) => Object.values(((r.wd || {})[id]) || {});
 const wDone = (r, id) => { const gs = wGuesses(r, id); return gs.length >= 6 || gs.includes(r.word); };
 const QUIZ = [
@@ -429,7 +454,7 @@ const carSvg = c => `<svg viewBox="0 0 64 34"><path d="M6 22 12 10h34l10 12h4a2 
 const COLORS = ['#ff5d73','#ffc93c','#2ee6c5','#4da3ff','#b69bff','#9be15d','#ff9f43','#f368e0','#fff7ea','#54a0ff'];
 let pid = ls.get('jm_pid'); if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); ls.set('jm_pid', pid); }
 
-const views = ['home','join','host','play','azan'];
+const views = ['home','join','host','play','azan','stats'];
 function show(v){ views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
 
 // ====== Firebase ======
@@ -1096,11 +1121,42 @@ function quranPlay(){
 }
 function quranStop(){ if (AZ && AZ.q) { AZ.q.au.pause(); AZ.q = null; $('#qNow').textContent = ''; } }
 
+// ====== الإحصائيات ======
+function rKey(d){ const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(d).forEach(x => p[x.type] = x.value); return { day: `${p.year}-${p.month}-${p.day}`, hour: p.hour === '24' ? '00' : p.hour }; }
+function trackVisit(){
+  if (!db || new URLSearchParams(location.search).get('p') === 'stats') return;
+  try { const k = rKey(new Date());
+    db.ref(`stats/v/${k.day}/${k.hour}`).transaction(n => (n || 0) + 1);
+    db.ref(`stats/u/${k.day}/${k.hour}/${pid}`).set(true);
+  } catch(e){}
+}
+async function showStats(){
+  show('stats'); if (!db) return;
+  const draw = async () => {
+    const nowD = new Date(), hours = [];
+    for (let i = 23; i >= 0; i--) hours.push(rKey(new Date(nowD - i * 3600e3)));
+    const days = [...new Set([...Array(7)].map((_, i) => rKey(new Date(nowD - i * 864e5)).day))];
+    const U = {}, V = {};
+    await Promise.all(days.map(async d => { const [u, v] = await Promise.all([db.ref('stats/u/' + d).get(), db.ref('stats/v/' + d).get()]); U[d] = u.val() || {}; V[d] = v.val() || {}; }));
+    const uh = k => Object.keys((U[k.day] || {})[k.hour] || {}).length, vh = k => ((V[k.day] || {})[k.hour]) || 0;
+    const dayU = d => new Set(Object.values(U[d] || {}).flatMap(o => Object.keys(o))).size, dayV = d => Object.values(V[d] || {}).reduce((a, b) => a + b, 0);
+    const cur = hours[hours.length - 1], today = cur.day, yest = days[1];
+    $('#stTop').innerHTML = [['هالساعة', uh(cur)], ['اليوم', dayU(today)], ['أمس', dayU(yest)], ['زيارات اليوم', dayV(today)]].map(([t, n]) => `<div class="stc"><span class="muted">${t}</span><b>${n}</b>${t.startsWith('زيارات') ? '' : '<small class="muted">زائر</small>'}</div>`).join('');
+    const mx = Math.max(1, ...hours.map(uh));
+    $('#stHours').innerHTML = hours.slice().reverse().map(k => { const n = uh(k), h = +k.hour, lbl = (h % 12 || 12) + (h < 12 ? ' ص' : ' م'); return `<div class="strow"><span>${lbl}${k.day !== today ? ' <small class="muted">أمس</small>' : ''}</span><div><div class="sb" style="width:${n / mx * 100}%"></div></div><span class="sn">${n} <small class="muted">(${vh(k)})</small></span></div>`; }).join('');
+    const mxd = Math.max(1, ...days.map(dayU));
+    $('#stDays').innerHTML = days.map(d => `<div class="strow"><span>${new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { weekday: 'short', day: 'numeric', month: 'numeric' }).format(new Date(d + 'T12:00:00'))}</span><div><div class="sb" style="width:${dayU(d) / mxd * 100}%"></div></div><span class="sn">${dayU(d)}</span></div>`).join('');
+  };
+  await draw(); setInterval(draw, 60000);
+}
+
 function alertBox(msg){ const w = $('#cfgWarn'); w.textContent = msg; w.classList.remove('hide'); }
 
 // ====== التوجيه ======
 const qs = new URLSearchParams(location.search);
+trackVisit(); loadWikiNames();
 if (qs.get('p') === 'azan') initAzan();
+else if (qs.get('p') === 'stats') showStats();
 else if (qs.get('host') && ready) startHost(qs.get('host'));
 else if (qs.get('r')) goJoin(qs.get('r'));
 }
