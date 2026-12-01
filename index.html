@@ -897,10 +897,11 @@ const now = () => Date.now() + offset;
 const R = code => db.ref('rooms/' + code);
 
 // ====== الرئيسية ======
+const FF_PUBLIC = false; // لما صاحب الموقع يقول "نزلها" تصير true
 $('#gameGrid').innerHTML = GAMES.filter(g => g.priv && FF_PUBLIC).map(g => `
   <a class="game ${g.cls}" href="?p=ffsub" style="text-decoration:none;color:inherit;box-shadow:inset 0 0 0 3px var(--gold)">
     <span class="ico">${ICON[g.id]}</span>
-    <span class="tag" style="background:var(--gold);color:#2a1600">💎 ٣ ريال / أسبوع</span>
+    <span class="tag" style="background:var(--gold);color:#2a1600">🆓 مجاني</span>
     <h3>${g.name}</h3><p>${g.desc} سوّ جولاتك بالـAI عن أي موضوع.</p>
   </a>`).join('') + GAMES.filter(g => !g.priv).map(g => `
   <button class="game ${g.cls}" data-new="${g.id}">
@@ -1331,43 +1332,38 @@ const PACKS = {
     ['ليه برج إيفل يطول شوي في الصيف؟','الحديد يتمدد بالحرارة','بسبب الرياح','بسبب الأمطار','بسبب الصيانة'],['ما الدولة اللي فيها أكثر عدد بحيرات في العالم؟','كندا','روسيا','فنلندا','أمريكا']] }
 };
 const packMap = () => { try { return JSON.parse(ls.get('jm_packs2')) || {}; } catch(e){ return {}; } };
-const myPacks = () => { const m = packMap(), t = Date.now(); return Object.keys(m).filter(k => PACKS[k] && m[k] > t); };
+const myPacks = () => Object.keys(PACKS);
 const packLeft = k => Math.max(0, Math.ceil(((packMap()[k] || 0) - Date.now()) / 864e5));
 function packsPage(){
   show('packs'); history.replaceState(null, '', '?p=packs');
-  const sel = (id, opts) => `<select id="${id}" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px">${opts.map(o => `<option>${o}</option>`).join('')}</select>`;
-  $('#v-packs').innerHTML = `<div class="panel narrow"><h2 class="center">💎 الباقات</h2><p class="muted center">قل لنا وش الموضوع اللي تبيه، ونجهّز لك أسئلته وتلعبها مع ربعك في سين جيم وسؤال سريع. <b>السعر يتحدد حسب طلبك.</b></p>
-    <label class="field">الموضوع اللي تبيه<input id="pqT" maxlength="80" placeholder="اكتب الموضوع" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></label>
-    <label class="field" style="margin-top:10px">كم سؤال؟${sel('pqN', ['10 أسئلة', '20 سؤال', '30 سؤال', '50 سؤال'])}</label>
-    <label class="field" style="margin-top:10px">المدة${sel('pqD', ['يوم واحد', 'أسبوع', 'شهر', 'دائمة'])}</label>
-    <label class="field" style="margin-top:10px">ملاحظات (اختياري)<textarea id="pqM" maxlength="300" rows="3" placeholder="أي تفاصيل تبيها" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></textarea></label>
-    <button class="btn teal" id="pqGo" style="width:100%;margin-top:14px">📲 أرسل طلبي بالواتساب</button><p id="pqMsg" class="muted center"></p>
-    <p class="muted center" style="font-size:14px">نرد عليك بالسعر، وبعد الدفع نرسل لك رابط الباقة، ويشتغل للمدة اللي اخترتها.</p></div>`;
-  $('#pqGo').onclick = () => { const t = $('#pqT').value.trim(); if (!t) { $('#pqMsg').textContent = 'اكتب الموضوع اللي تبيه'; $('#pqT').focus(); return; }
-    const msg = `السلام عليكم، أبي باقة أسئلة في جمعتنا:\n• الموضوع: ${t}\n• العدد: ${$('#pqN').value}\n• المدة: ${$('#pqD').value}${$('#pqM').value.trim() ? '\n• ملاحظات: ' + $('#pqM').value.trim() : ''}\nكم السعر؟`;
-    window.open(waOrder(msg), '_blank'); };
+  $('#v-packs').innerHTML = `<div class="panel narrow center"><h2>💎 الباقات</h2><p class="lead" style="margin-inline:auto">كل الباقات <b>مجانية</b> 🎉 وتلقاها مفتوحة لك في سين جيم وسؤال سريع.</p>
+    <div class="chips" style="justify-content:center;margin:12px 0">${Object.keys(PACKS).map(k => `<span class="chip">${PACKS[k].n} ✓</span>`).join('')}</div>
+    <a class="btn" href="./">العب الحين</a>
+    <div class="panel" style="background:var(--bg);margin-top:16px"><b>تبي موضوع جديد؟</b><p class="muted" style="font-size:14px">اقترحه علينا ونضيفه مجاناً.</p><input id="pqT" maxlength="80" placeholder="اكتب الموضوع" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0"><button class="btn teal" id="pqGo" style="width:100%;margin-top:10px">📲 أرسل الاقتراح بالواتساب</button><p id="pqMsg" class="muted"></p></div></div>`;
+  $('#pqGo').onclick = () => { const t = $('#pqT').value.trim(); if (!t) { $('#pqMsg').textContent = 'اكتب الموضوع'; $('#pqT').focus(); return; } window.open(waOrder('السلام عليكم، أقترح موضوع أسئلة في جمعتنا: ' + t), '_blank'); };
 }
+async function newFreeComp(btn){
+  if (btn) { btn.disabled = true; btn.textContent = 'لحظة...'; }
+  try { const c = genCode(8); await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, free: true });
+    CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '', ff: null, codeType: '' };
+    show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType();
+  } catch(e){ if (btn) { btn.disabled = false; btn.textContent = 'صار خطأ، جرّب مرة ثانية'; } } }
 function eventsPage(){
   show('events'); history.replaceState(null, '', '?p=events');
-  const sel = (id, opts) => `<select id="${id}" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px">${opts.map(o => `<option>${o}</option>`).join('')}</select>`;
-  $('#v-events').innerHTML = `<div class="panel narrow"><h2 class="center">🎉 مسابقة خاصة لك ولربعك</h2><p class="muted center">مسابقة سين جيم بأسئلتكم أنتم وشعاركم، والكل يلعب من جواله. <b>السعر يتحدد حسب طلبك.</b></p>
-    <label class="field" style="margin-top:10px">كم موضوع؟${sel('evN', ['موضوعين', '٤ مواضيع', '٦ مواضيع'])}</label>
-    <label class="field" style="margin-top:10px">مين يكتب الأسئلة؟${sel('evW', ['أكتبها أنا', 'تكتبونها أنتم من معلوماتي'])}</label>
-    <label class="field" style="margin-top:10px">المدة${sel('evD', ['يوم واحد', 'أسبوع', 'شهر', 'دائمة'])}</label>
-    <label class="field" style="margin-top:10px">ملاحظات (اختياري)<textarea id="evM" maxlength="300" rows="3" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></textarea></label>
-    <button class="btn teal" id="evOrder" style="width:100%;margin-top:14px">📲 أرسل طلبي بالواتساب</button>
-    <p class="muted center" style="font-size:14px">نرد عليك بالسعر، وبعد الدفع نرسل لك كود تجهّز فيه مسابقتك.</p></div>
-    <div class="panel narrow center" style="margin-top:16px"><h3>عندك كود؟</h3><button class="btn" id="evGo">جهّز مسابقتي</button></div>`;
-  $('#evOrder').onclick = () => { const msg = `السلام عليكم، أبي مسابقة خاصة في جمعتنا:\n• عدد المواضيع: ${$('#evN').value}\n• الأسئلة: ${$('#evW').value}\n• المدة: ${$('#evD').value}${$('#evM').value.trim() ? '\n• ملاحظات: ' + $('#evM').value.trim() : ''}\nكم السعر؟`; window.open(waOrder(msg), '_blank'); };
-  $('#evGo').onclick = () => customPage();
+  $('#v-events').innerHTML = `<div class="panel narrow center"><h2>🎉 مسابقة خاصة لك ولربعك</h2><p class="lead" style="margin-inline:auto">مسابقة سين جيم بأسئلتكم أنتم وشعاركم، والكل يلعب من جواله. <b>مجاناً</b> 🎁</p>
+    <ul style="text-align:right;line-height:2;padding-inline-start:20px;max-width:420px;margin:0 auto"><li>✨ الـAI يكتب لك الأسئلة عن أي موضوع</li><li>✏️ تعدّلها على كيفك وترفع شعاركم</li><li>📲 ترسل الرابط لربعك وتلعبون</li></ul>
+    <button class="btn teal" id="evNew" style="margin-top:16px">🎉 سوّ مسابقتك الحين</button>
+    <p class="muted" style="margin-top:14px">سويت مسابقة قبل وتبي تعدّلها؟ <a href="?p=custom">ادخل بالكود</a></p></div>`;
+  $('#evNew').onclick = e => newFreeComp(e.target);
 }
 function ffSubPage(){
   show('events'); history.replaceState(null, '', '?p=ffsub');
   $('#v-events').innerHTML = `<div class="panel narrow center"><h2>📊 سألنا ١٠٠ شخص</h2><p class="lead" style="margin-inline:auto">فريقين يخمّنون أشهر الأجوبة، و٣ أغلاط والفريق الثاني يسرق النقاط ⚡</p>
-    <div class="big" style="margin:10px 0">٣ <small style="font-size:20px">ريال / أسبوع</small></div>
+    <div class="big" style="margin:10px 0">🆓 مجاني</div>
     <ul style="text-align:right;line-height:2;padding-inline-start:20px;max-width:420px;margin:0 auto"><li>✨ الـAI يسوّي لك الجولات عن أي موضوع تبيه</li><li>🔁 تسوي جولات جديدة كل ما تبي طول الأسبوع</li><li>📲 ترسل الرابط لربعك وتلعبون من الجوال</li><li>✏️ تعدّل الأسئلة والأجوبة على كيفك</li></ul>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><a class="btn teal" target="_blank" rel="noopener" href="${waOrder('السلام عليكم، أبي أشترك في لعبة سألنا ١٠٠ شخص لمدة أسبوع (٣ ريال)')}">📲 اشترك بالواتساب</a><a class="btn ghost" href="?p=custom">🔑 عندي كود</a></div>
-    <p class="muted" style="font-size:14px;margin-top:12px">بعد الدفع يوصلك كود، تدخله من "🔑 عندي كود" وتبدأ.</p></div>`;
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn teal" id="ffNew">🎉 سوّ جولاتك الحين</button></div>
+    </div>`;
+  $('#ffNew').onclick = e => newFreeComp(e.target);
 }
 
 let CE = null;
@@ -1383,7 +1379,8 @@ async function aiWrite(desc, nCats){
 }
 function customPage(){
   show('custom'); history.replaceState(null, '', '?p=custom');
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>🔑 عندي كود</h2><p class="muted">اكتب الكود اللي وصلك بعد الدفع، وجهّز مسابقتك.</p><form id="ccF" style="display:flex;gap:8px"><input id="ccIn" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;direction:ltr;text-transform:uppercase"><button class="btn teal">متابعة</button></form><p id="ccMsg" class="muted"></p><p><a href="?p=events">ما عندك كود؟ شوف الباقات</a></p></div>`;
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>🔑 عندي كود</h2><p class="muted">اكتب كود مسابقتك عشان تعدّلها.</p><form id="ccF" style="display:flex;gap:8px"><input id="ccIn" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;direction:ltr;text-transform:uppercase"><button class="btn teal">متابعة</button></form><p id="ccMsg" class="muted"></p><p>ما عندك كود؟ <button class="btn ghost sm" id="ccNew">🎉 سوّ مسابقة جديدة مجاناً</button></p></div>`;
+  $('#ccNew').onclick = e => newFreeComp(e.target);
   $('#ccF').onsubmit = async e => { e.preventDefault(); const c = $('#ccIn').value.trim().toUpperCase(); const m = $('#ccMsg');
     try { const s = (await db.ref('ccodes/' + c).get()).val(); if (!s) { m.textContent = 'الكود غلط'; return; }
       let data = null; if (s.used) data = (await db.ref('custom/' + s.used).get()).val();
@@ -1423,7 +1420,7 @@ function customEdit(){
 }
 let CUSTOM_PENDING = null;
 async function playCustom(id){ try { const c = (await db.ref('custom/' + id).get()).val(); if (!c) { alertBox('المسابقة غير موجودة'); return; }
-  if (c.exp && c.exp < Date.now()) { show('custom'); $('#v-custom').innerHTML = `<div class="panel narrow center"><p class="big">⏳ انتهت مدة هالمسابقة</p><p class="muted">تقدر تجددها من الباقات.</p><a class="btn" href="?p=packs">الباقات</a></div>`; return; } CUSTOM_PENDING = { id, name: c.name, logo: c.logo || '', cats: c.cats || null, ff: c.type === 'ff' ? c.ff : null }; createRoom(c.type === 'ff' ? 'ff' : 'sj'); } catch(e){ alertBox('صار خطأ في تحميل المسابقة'); } }
+  CUSTOM_PENDING = { id, name: c.name, logo: c.logo || '', cats: c.cats || null, ff: c.type === 'ff' ? c.ff : null }; createRoom(c.type === 'ff' ? 'ff' : 'sj'); } catch(e){ alertBox('صار خطأ في تحميل المسابقة'); } }
 function custBoard(cats){ return cats.map(c => ({ n: c.n, qs: c.qs.map((q, i) => { const o = shuffle([q.a, ...q.w]); return { q: q.q, opts: o, ans: o.indexOf(q.a), v: SJ_V[i] || 200 * (i + 1) }; }) })); }
 function custBanner(r){ return r.cust ? `<div class="panel center" style="padding:10px;margin-bottom:10px;display:flex;gap:12px;align-items:center;justify-content:center">${r.cust.logo ? `<img src="${r.cust.logo}" style="width:56px;height:56px;object-fit:contain;border-radius:10px;background:#fff">` : ''}<b style="font-size:20px">🎉 ${esc(r.cust.name)}</b></div>` : ''; }
 function genCode(n = 6){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < n; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
@@ -1464,7 +1461,6 @@ function adminPage(){
 (function(){ const b = document.createElement('a'); b.href = '?p=admin'; b.textContent = '⚙'; b.setAttribute('aria-label', 'إعدادات'); b.style.cssText = 'position:fixed;bottom:8px;left:10px;font-size:14px;opacity:.12;color:var(--mut);text-decoration:none;z-index:5;padding:6px'; document.body.appendChild(b); })();
 
 // ===== سألنا ١٠٠ شخص (على طريقة فاملي فيود) =====
-const FF_PUBLIC = false; // لما صاحب الموقع يقول "نزلها" تصير true
 const FF_ROUNDS = 5, FF_TURN = 30000, FF_STEAL = 20000;
 const FF_BANK = [
   ['وش أول شي تسويه إذا صحيت من النوم؟', [['أشوف الجوال', 34, 'الجوال|جوالي|اشيك الجوال'], ['أصلي', 24, 'الصلاة|اصلي الفجر'], ['أغسل وجهي', 16, 'اتوضى|الوضوء|اغسل'], ['أشرب ماء', 12, 'موية|ماء'], ['أشرب قهوة', 9, 'قهوة|شاي']]],
@@ -2449,7 +2445,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '46';
+const APP_V = '47';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
