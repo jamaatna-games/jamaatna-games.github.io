@@ -132,6 +132,15 @@ footer{color:var(--mut);font-size:15px;padding:30px 0;border-top:1px solid #ffff
 .azplaying{display:flex;gap:12px;align-items:center;justify-content:center;background:#2ee6c522;border:2px solid var(--teal);border-radius:16px;padding:10px;margin-bottom:16px;font-weight:800}
 .qctl{display:flex;gap:8px;flex-wrap:wrap}.qctl .btn{padding:10px 14px}
 input[type=range]{width:100%;accent-color:var(--gold)}
+body.azcalm:not(.azday){--bg:#060807;--bg2:#080b0a;--card:#0c100f;--ink:#8d9a94;--mut:#56635e;--gold:#7d6f52;--teal:#56786e;--coral:#7a5b51;--blue:#55697a;background:#060807;color:var(--ink)}
+body.azcalm:not(.azday) header.top,body.azcalm:not(.azday) footer,body.azcalm:not(.azday) .panel,body.azcalm:not(.azday) .pt{background:#0c100f!important;box-shadow:none!important}
+body.azcalm:not(.azday) .clock{color:#8a7d5f!important;text-shadow:none!important}
+body.azcalm:not(.azday) .azline{color:#5f7d74!important}
+body.azcalm:not(.azday) .btn{filter:saturate(.35) brightness(.6)}
+body.azcalm:not(.azday) .azplaying{background:#0f1614!important;border-color:#2c3d38!important}
+body.azcalm:not(.azday) .azstart{background:#040605f2!important}
+body.azcalm:not(.azday) img{opacity:.6}
+body.azcalm:not(.azday) #v-azan{filter:brightness(.82)}
 body.azday{--bg:#f6f1e7;--ink:#1d1530;--mut:#5b5373;--card:#fffaf0;background:#f6f1e7}
 body.azday .clock{color:#b97800}body.azday .pt{background:#fff;box-shadow:0 2px 10px #0001}body.azday .btn.ghost{color:#1d1530;box-shadow:inset 0 0 0 2px #c9bde8}
 body.azday select,body.azday .field input[type=number]{background:#fff;color:#1d1530}
@@ -204,8 +213,8 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
     <button class="btn" data-new="">+ إنشاء غرفة</button>
     <button class="btn ghost" data-go="join">دخول غرفة</button>
     <a class="btn ghost" href="?p=azan">🕌 اغتنم</a>
-    <a class="btn ghost" href="?p=events">🎉 مسابقة لمناسبتك</a>
-    <a class="btn ghost" href="?p=packs">💎 اطلب باقة أسئلة</a>
+    <a class="btn ghost" href="?p=events">🎉 مسابقة لك ولربعك</a>
+    <a class="btn ghost" href="?p=packs">💎 الباقات</a>
   </nav>
 </header>
 
@@ -872,7 +881,7 @@ const COLORS = ['#ff5d73','#ffc93c','#2ee6c5','#4da3ff','#b69bff','#9be15d','#ff
 let pid = ls.get('jm_pid'); if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); ls.set('jm_pid', pid); }
 
 const views = ['home','join','host','play','azan','stats','solo','packs','events','custom'];
-function show(v){ if (v !== 'azan') document.body.classList.remove('azbig', 'azday'); else if (typeof AZS !== 'undefined' && AZS.theme === 'day') document.body.classList.add('azday'); views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
+function show(v){ document.body.classList.toggle('azcalm', v === 'azan'); if (v !== 'azan') document.body.classList.remove('azbig', 'azday'); else if (typeof AZS !== 'undefined' && AZS.theme === 'day') document.body.classList.add('azday'); views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
 
 // ====== Firebase ======
 const ready = !!window.firebase;
@@ -1319,26 +1328,26 @@ const packLeft = k => Math.max(0, Math.ceil(((packMap()[k] || 0) - Date.now()) /
 function packsPage(){
   show('packs'); history.replaceState(null, '', '?p=packs');
   const sel = (id, opts) => `<select id="${id}" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px">${opts.map(o => `<option>${o}</option>`).join('')}</select>`;
-  $('#v-packs').innerHTML = `<div class="panel narrow"><h2 class="center">💎 اطلب باقة أسئلة على كيفك</h2><p class="muted center">قل لنا وش الموضوع اللي تبيه، ونجهّز لك أسئلته وتلعبها مع ربعك في سين جيم وسؤال سريع. <b>السعر يتحدد حسب طلبك.</b></p>
-    <label class="field">الموضوع اللي تبيه<input id="pqT" maxlength="80" placeholder="مثال: أنمي، تاريخ السعودية، مسلسلات خليجية، عن عايلتنا…" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></label>
+  $('#v-packs').innerHTML = `<div class="panel narrow"><h2 class="center">💎 الباقات</h2><p class="muted center">قل لنا وش الموضوع اللي تبيه، ونجهّز لك أسئلته وتلعبها مع ربعك في سين جيم وسؤال سريع. <b>السعر يتحدد حسب طلبك.</b></p>
+    <label class="field">الموضوع اللي تبيه<input id="pqT" maxlength="80" placeholder="اكتب الموضوع" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></label>
     <label class="field" style="margin-top:10px">كم سؤال؟${sel('pqN', ['10 أسئلة', '20 سؤال', '30 سؤال', '50 سؤال'])}</label>
     <label class="field" style="margin-top:10px">المدة${sel('pqD', ['يوم واحد', 'أسبوع', 'شهر', 'دائمة'])}</label>
     <label class="field" style="margin-top:10px">ملاحظات (اختياري)<textarea id="pqM" maxlength="300" rows="3" placeholder="أي تفاصيل تبيها" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></textarea></label>
     <button class="btn teal" id="pqGo" style="width:100%;margin-top:14px">📲 أرسل طلبي بالواتساب</button><p id="pqMsg" class="muted center"></p>
-    <p class="muted center" style="font-size:14px">نرد عليك بالسعر، وبعد الدفع نرسل لك رابط الباقة.</p></div>`;
+    <p class="muted center" style="font-size:14px">نرد عليك بالسعر، وبعد الدفع نرسل لك رابط الباقة، ويشتغل للمدة اللي اخترتها.</p></div>`;
   $('#pqGo').onclick = () => { const t = $('#pqT').value.trim(); if (!t) { $('#pqMsg').textContent = 'اكتب الموضوع اللي تبيه'; $('#pqT').focus(); return; }
     const msg = `السلام عليكم، أبي باقة أسئلة في جمعتنا:\n• الموضوع: ${t}\n• العدد: ${$('#pqN').value}\n• المدة: ${$('#pqD').value}${$('#pqM').value.trim() ? '\n• ملاحظات: ' + $('#pqM').value.trim() : ''}\nكم السعر؟`;
     window.open(waOrder(msg), '_blank'); };
 }
 const EV_PLANS = [
-  { n: 'الأساسية', p: 50, old: 100, f: ['سين جيم بـ ٦ مواضيع خاصة فيكم (١٨ سؤال)', 'شعاركم واسم المناسبة على الشاشة', 'تكتبون الأسئلة بأنفسكم من صفحة سهلة'] },
-  { n: 'المميزة', p: 100, old: 150, f: ['كل اللي في الأساسية', 'نكتب لكم الأسئلة من المعلومات اللي ترسلونها', 'تعديلات مفتوحة لين يوم المناسبة'] },
+  { n: 'الأساسية', p: 50, old: 100, f: ['سين جيم بـ ٦ مواضيع خاصة فيكم (١٨ سؤال)', 'شعاركم واسم المسابقة على الشاشة', 'تكتبون الأسئلة بأنفسكم من صفحة سهلة'] },
+  { n: 'المميزة', p: 100, old: 150, f: ['كل اللي في الأساسية', 'نكتب لكم الأسئلة من المعلومات اللي ترسلونها', 'تعديلات مفتوحة'] },
   { n: 'VIP', p: 150, old: 200, f: ['كل اللي في المميزة', 'أسئلة سين جيم + سؤال سريع', 'نجهّز لكم المسابقة كاملة ونشرح للمقدّم كيف يديرها', 'صورة تهنئة للفريق الفايز'] }
 ];
 function eventsPage(){
   show('events'); history.replaceState(null, '', '?p=events');
-  $('#v-events').innerHTML = `<div class="center" style="max-width:760px;margin:0 auto"><h2>🎉 مسابقة خاصة لمناسبتكم</h2><div style="background:linear-gradient(90deg,#c0392b,#e67e22);color:#fff;border-radius:14px;padding:10px 14px;font-weight:900;font-size:18px;margin:10px auto;max-width:560px">🔥 عرض لفترة محدودة — الأسعار نزلت للنص تقريبًا، الحق قبل يرجع السعر!</div><p class="lead" style="margin-inline:auto">زواج، شركة، مدرسة، استراحة… نسوي لكم مسابقة سين جيم بأسئلة عنكم وبشعاركم، والكل يلعب من جواله.</p></div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:18px">${EV_PLANS.map((x, i) => `<div class="panel" style="${i === 1 ? 'box-shadow:inset 0 0 0 3px var(--gold)' : ''}"><h3>${x.n}</h3><div style="color:var(--coral);text-decoration:line-through;font-size:20px;font-weight:700;margin-top:6px">${x.old} ريال</div><div class="big" style="margin:0 0 6px">${x.p} <small style="font-size:18px">ريال</small></div><span class="chip" style="background:var(--coral);color:#2a0d06;font-weight:900">وفّر ${x.old - x.p} ريال</span><ul style="padding-inline-start:18px;line-height:1.9">${x.f.map(t => `<li>${t}</li>`).join('')}</ul><a class="btn ${i === 1 ? '' : 'ghost'}" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="${waOrder('السلام عليكم، أبي الباقة ' + x.n + ' (' + x.p + ' ريال) لمسابقة خاصة في جمعتنا. نوع المناسبة: ')}">اطلب الحين</a></div>`).join('')}</div>
+  $('#v-events').innerHTML = `<div class="center" style="max-width:760px;margin:0 auto"><h2>🎉 مسابقة خاصة لك ولربعك</h2><div style="background:linear-gradient(90deg,#c0392b,#e67e22);color:#fff;border-radius:14px;padding:10px 14px;font-weight:900;font-size:18px;margin:10px auto;max-width:560px">🔥 عرض لفترة محدودة — الأسعار نزلت للنص تقريبًا، الحق قبل يرجع السعر!</div><p class="lead" style="margin-inline:auto">مسابقة سين جيم بأسئلتكم أنتم وشعاركم، والكل يلعب من جواله.</p></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:18px">${EV_PLANS.map((x, i) => `<div class="panel" style="${i === 1 ? 'box-shadow:inset 0 0 0 3px var(--gold)' : ''}"><h3>${x.n}</h3><div style="color:var(--coral);text-decoration:line-through;font-size:20px;font-weight:700;margin-top:6px">${x.old} ريال</div><div class="big" style="margin:0 0 6px">${x.p} <small style="font-size:18px">ريال</small></div><span class="chip" style="background:var(--coral);color:#2a0d06;font-weight:900">وفّر ${x.old - x.p} ريال</span><ul style="padding-inline-start:18px;line-height:1.9">${x.f.map(t => `<li>${t}</li>`).join('')}</ul><a class="btn ${i === 1 ? '' : 'ghost'}" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="${waOrder('السلام عليكم، أبي الباقة ' + x.n + ' (' + x.p + ' ريال) لمسابقة خاصة في جمعتنا.')}">اطلب الحين</a></div>`).join('')}</div>
     <div class="panel narrow center" style="margin-top:20px"><h3>عندك كود تفعيل؟</h3><p class="muted">إذا اشتريت، اكتب الكود وجهّز مسابقتك.</p><button class="btn teal" id="evGo">جهّز مسابقتي</button></div>`;
   $('#evGo').onclick = () => customPage();
 }
@@ -1349,15 +1358,15 @@ function customPage(){
   $('#ccF').onsubmit = async e => { e.preventDefault(); const c = $('#ccIn').value.trim().toUpperCase(); const m = $('#ccMsg');
     try { const s = (await db.ref('ccodes/' + c).get()).val(); if (!s) { m.textContent = 'الكود غلط'; return; }
       let data = null; if (s.used) data = (await db.ref('custom/' + s.used).get()).val();
-      CE = { code: c, id: s.used || ('c' + Math.random().toString(36).slice(2, 9)), name: data?.name || '', logo: data?.logo || '', cats: data?.cats || [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }] }; customEdit();
+      CE = { code: c, days: s.days || 0, exp: data?.exp || 0, id: s.used || ('c' + Math.random().toString(36).slice(2, 9)), name: data?.name || '', logo: data?.logo || '', cats: data?.cats || [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }] }; customEdit();
     } catch(err){ m.textContent = 'صار خطأ، جرّب مرة ثانية'; } };
 }
 function customEdit(){
   const V = ['٢٠٠', '٤٠٠', '٦٠٠'], inp = (k, v, ph, st = '') => `<input data-ce="${k}" value="${esc(v || '')}" placeholder="${ph}" style="width:100%;font:inherit;padding:9px;border-radius:10px;border:0;margin-top:6px;${st}">`;
   $('#v-custom').innerHTML = `<div class="panel narrow"><h2 class="center">🎉 مسابقتكم</h2>
-    <label class="field">اسم المناسبة${inp('name', CE.name, 'مثال: زواج فهد ونورة')}</label>
+    <label class="field">اسم المسابقة${inp('name', CE.name, 'اسم المسابقة')}</label>
     <div style="display:flex;gap:12px;align-items:center;margin-top:12px">${CE.logo ? `<img src="${CE.logo}" style="width:72px;height:72px;object-fit:contain;border-radius:12px;background:#fff">` : ''}<label class="btn ghost sm">📷 ${CE.logo ? 'غيّر الشعار' : 'ارفع الشعار'}<input type="file" id="ceLogo" accept="image/*" style="display:none"></label></div>
-    ${CE.cats.map((c, ci) => `<div class="panel" style="margin-top:14px;background:var(--bg)"><div style="display:flex;justify-content:space-between;align-items:center"><b>الموضوع ${ci + 1}</b>${CE.cats.length > 1 ? `<button class="btn ghost sm" data-cdel="${ci}">حذف</button>` : ''}</div>${inp(ci + '.n', c.n, 'اسم الموضوع، مثال: عن العريس')}
+    ${CE.cats.map((c, ci) => `<div class="panel" style="margin-top:14px;background:var(--bg)"><div style="display:flex;justify-content:space-between;align-items:center"><b>الموضوع ${ci + 1}</b>${CE.cats.length > 1 ? `<button class="btn ghost sm" data-cdel="${ci}">حذف</button>` : ''}</div>${inp(ci + '.n', c.n, 'اسم الموضوع')}
       ${c.qs.map((q, qi) => `<div style="margin-top:10px;padding-top:8px;border-top:1px solid #ffffff1a"><span class="chip">سؤال ${V[qi]} نقطة</span>${inp(ci + '.' + qi + '.q', q.q, 'السؤال')}${inp(ci + '.' + qi + '.a', q.a, 'الجواب الصح ✓', 'box-shadow:inset 0 0 0 2px var(--teal)')}${[0, 1, 2].map(w => inp(ci + '.' + qi + '.w' + w, (q.w || [])[w], 'جواب غلط ' + (w + 1))).join('')}</div>`).join('')}</div>`).join('')}
     ${CE.cats.length < 6 ? '<button class="btn ghost" id="ceAdd" style="width:100%;margin-top:12px">+ أضف موضوع</button>' : ''}
     <button class="btn teal" id="ceSave" style="width:100%;margin-top:14px">احفظ المسابقة</button><p id="ceMsg" class="center muted"></p></div>`;
@@ -1366,26 +1375,27 @@ function customEdit(){
   const add = $('#ceAdd'); if (add) add.onclick = () => { grab(); CE.cats.push({ n: '', qs: [{}, {}, {}] }); customEdit(); };
   document.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => { grab(); CE.cats.splice(+b.dataset.cdel, 1); customEdit(); });
   $('#ceSave').onclick = async () => { grab(); const m = $('#ceMsg');
-    if (!CE.name.trim()) { m.textContent = 'اكتب اسم المناسبة'; return; }
+    if (!CE.name.trim()) { m.textContent = 'اكتب اسم المسابقة'; return; }
     for (const [ci, c] of CE.cats.entries()) { if (!c.n?.trim()) { m.textContent = `اكتب اسم الموضوع ${ci + 1}`; return; } for (const q of c.qs) if (!q.q?.trim() || !q.a?.trim() || (q.w || []).filter(x => x && x.trim()).length < 3) { m.textContent = `كمّل كل الأسئلة والأجوبة في "${c.n}"`; return; } }
     try { await db.ref('ccodes/' + CE.code + '/used').transaction(v => v || CE.id); const used = (await db.ref('ccodes/' + CE.code + '/used').get()).val(); CE.id = used;
-      await db.ref('custom/' + CE.id).set({ code: CE.code, name: CE.name.trim(), logo: CE.logo || '', cats: CE.cats.map(c => ({ n: c.n.trim(), qs: c.qs.map(q => ({ q: q.q.trim(), a: q.a.trim(), w: q.w.map(x => x.trim()) })) })), t: Date.now() });
+      if (!CE.exp && CE.days) CE.exp = Date.now() + CE.days * 864e5;
+      await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, name: CE.name.trim(), logo: CE.logo || '', cats: CE.cats.map(c => ({ n: c.n.trim(), qs: c.qs.map(q => ({ q: q.q.trim(), a: q.a.trim(), w: q.w.map(x => x.trim()) })) })), t: Date.now() });
       const link = location.origin + location.pathname + '?cc=' + CE.id;
-      $('#v-custom').innerHTML = `<div class="panel narrow center"><p class="big">تم الحفظ 🎉</p>${CE.logo ? `<img src="${CE.logo}" style="width:96px;height:96px;object-fit:contain;border-radius:14px;background:#fff">` : ''}<h2>${esc(CE.name)}</h2><p class="muted">يوم المناسبة افتح هالرابط، وتنفتح غرفة سين جيم بأسئلتكم، والكل يدخل بالرمز.</p><p style="direction:ltr;word-break:break-all;background:var(--bg);padding:10px;border-radius:12px">${esc(link)}</p>
+      $('#v-custom').innerHTML = `<div class="panel narrow center"><p class="big">تم الحفظ 🎉</p>${CE.logo ? `<img src="${CE.logo}" style="width:96px;height:96px;object-fit:contain;border-radius:14px;background:#fff">` : ''}<h2>${esc(CE.name)}</h2><p class="muted">لما تبون تلعبون افتح هالرابط، وتنفتح غرفة سين جيم بأسئلتكم، والكل يدخل بالرمز.${CE.exp ? '<br><b>متاحة لين: ' + new Date(CE.exp).toLocaleDateString('ar-SA') + '</b>' : ''}</p><p style="direction:ltr;word-break:break-all;background:var(--bg);padding:10px;border-radius:12px">${esc(link)}</p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="${esc(link)}">ابدأ المسابقة الحين</a><button class="btn ghost" id="ceCopy">انسخ الرابط</button><button class="btn ghost" id="ceBack">عدّل الأسئلة</button></div><p class="muted" style="margin-top:12px">احفظ الكود <b style="direction:ltr">${esc(CE.code)}</b> عشان تعدّل بعدين.</p></div>`;
       $('#ceCopy').onclick = () => navigator.clipboard.writeText(link).then(() => $('#ceCopy').textContent = 'تم النسخ ✓'); $('#ceBack').onclick = customEdit;
     } catch(err){ m.textContent = 'ما انحفظت: ' + err.message; } };
 }
 let CUSTOM_PENDING = null;
-async function playCustom(id){ try { const c = (await db.ref('custom/' + id).get()).val(); if (!c) { alertBox('المسابقة غير موجودة'); return; } CUSTOM_PENDING = { id, name: c.name, logo: c.logo || '', cats: c.cats }; createRoom('sj'); } catch(e){ alertBox('صار خطأ في تحميل المسابقة'); } }
+async function playCustom(id){ try { const c = (await db.ref('custom/' + id).get()).val(); if (!c) { alertBox('المسابقة غير موجودة'); return; }
+  if (c.exp && c.exp < Date.now()) { show('custom'); $('#v-custom').innerHTML = `<div class="panel narrow center"><p class="big">⏳ انتهت مدة هالمسابقة</p><p class="muted">تقدر تجددها من الباقات.</p><a class="btn" href="?p=packs">الباقات</a></div>`; return; } CUSTOM_PENDING = { id, name: c.name, logo: c.logo || '', cats: c.cats }; createRoom('sj'); } catch(e){ alertBox('صار خطأ في تحميل المسابقة'); } }
 function custBoard(cats){ return cats.map(c => ({ n: c.n, qs: c.qs.map((q, i) => { const o = shuffle([q.a, ...q.w]); return { q: q.q, opts: o, ans: o.indexOf(q.a), v: SJ_V[i] || 200 * (i + 1) }; }) })); }
 function custBanner(r){ return r.cust ? `<div class="panel center" style="padding:10px;margin-bottom:10px;display:flex;gap:12px;align-items:center;justify-content:center">${r.cust.logo ? `<img src="${r.cust.logo}" style="width:56px;height:56px;object-fit:contain;border-radius:10px;background:#fff">` : ''}<b style="font-size:20px">🎉 ${esc(r.cust.name)}</b></div>` : ''; }
 function genCode(n = 6){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < n; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
-function ownCodesHtml(){ return `<div class="panel" style="margin-top:16px"><h3>🔑 أكواد البيع (تجربة)</h3><p class="muted">لما أحد يدفع لك، سوّ له كود وأرسله له.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="genC">كود مسابقة خاصة</button>${Object.entries(PACKS).map(([k, p]) => `<button class="btn ghost sm" data-genp="${k}">كود باقة ${p.n}</button>`).join('')}</div><p id="genOut" style="font-size:22px;font-weight:900;direction:ltr;margin-top:10px"></p></div>`; }
+const CDUR = [[1, 'يوم'], [7, 'أسبوع'], [30, 'شهر'], [0, 'دائم']];
+function ownCodesHtml(){ return `<div class="panel" style="margin-top:16px"><h3>🔑 أكواد البيع (تجربة)</h3><p class="muted">لما أحد يدفع لك، اختر المدة وسوّ له كود وأرسله له. المدة تبدأ من أول ما يحفظ أسئلته.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${CDUR.map(([d, n]) => `<button class="btn ${d === 7 ? '' : 'ghost'} sm" data-gend="${d}">كود ${n}</button>`).join('')}</div><p id="genOut" style="font-size:22px;font-weight:900;margin-top:10px"></p></div>`; }
 function ownCodesBind(){
-  const out = t => $('#genOut').textContent = t;
-  const g = $('#genC'); if (g) g.onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now() }); out('مسابقة: ' + c); } catch(e){ out('خطأ: ' + e.message); } };
-  document.querySelectorAll('[data-genp]').forEach(b => b.onclick = async () => { const c = genCode(); try { await db.ref('pcodes/' + c).set({ pack: b.dataset.genp, t: Date.now() }); out(PACKS[b.dataset.genp].n + ': ' + c); } catch(e){ out('خطأ: ' + e.message); } });
+  document.querySelectorAll('[data-gend]').forEach(b => b.onclick = async () => { const c = genCode(), d = +b.dataset.gend; try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: d }); $('#genOut').innerHTML = `<span style="direction:ltr;display:inline-block">${c}</span> <small class="muted">(${(CDUR.find(x => x[0] === d) || [0, ''])[1]})</small>`; } catch(e){ $('#genOut').textContent = 'خطأ: ' + e.message; } });
 }
 
 // ===== مداقش =====
