@@ -897,7 +897,7 @@ const now = () => Date.now() + offset;
 const R = code => db.ref('rooms/' + code);
 
 // ====== الرئيسية ======
-$('#gameGrid').innerHTML = GAMES.filter(g => g.priv).map(g => `
+$('#gameGrid').innerHTML = GAMES.filter(g => g.priv && FF_PUBLIC).map(g => `
   <a class="game ${g.cls}" href="?p=ffsub" style="text-decoration:none;color:inherit;box-shadow:inset 0 0 0 3px var(--gold)">
     <span class="ico">${ICON[g.id]}</span>
     <span class="tag" style="background:var(--gold);color:#2a1600">💎 ٣ ريال / أسبوع</span>
@@ -1448,9 +1448,9 @@ function adminPage(){
       $('#adG').onclick = () => au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(() => adminPage()).catch(e => $('#adMsg').textContent = e.message);
       $('#adF').onsubmit = e => { e.preventDefault(); const c = $('#adCode').value; if (!c) return; $('#adMsg').textContent = '...'; au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
-    el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
+    el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
       <div class="panel" style="margin-top:14px"><h3>🎉 كل المسابقات</h3><div id="adList" class="muted">نحمّل...</div></div>${ownCodesHtml()}</div>`;
-    ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -1464,6 +1464,7 @@ function adminPage(){
 (function(){ const b = document.createElement('a'); b.href = '?p=admin'; b.textContent = '⚙'; b.setAttribute('aria-label', 'إعدادات'); b.style.cssText = 'position:fixed;bottom:8px;left:10px;font-size:14px;opacity:.12;color:var(--mut);text-decoration:none;z-index:5;padding:6px'; document.body.appendChild(b); })();
 
 // ===== سألنا ١٠٠ شخص (على طريقة فاملي فيود) =====
+const FF_PUBLIC = false; // لما صاحب الموقع يقول "نزلها" تصير true
 const FF_ROUNDS = 5, FF_TURN = 30000, FF_STEAL = 20000;
 const FF_BANK = [
   ['وش أول شي تسويه إذا صحيت من النوم؟', [['أشوف الجوال', 34, 'الجوال|جوالي|اشيك الجوال'], ['أصلي', 24, 'الصلاة|اصلي الفجر'], ['أغسل وجهي', 16, 'اتوضى|الوضوء|اغسل'], ['أشرب ماء', 12, 'موية|ماء'], ['أشرب قهوة', 9, 'قهوة|شاي']]],
@@ -1576,6 +1577,12 @@ function ffEdit(){
       customSaved(ffEdit);
     } catch(err){ m.textContent = 'ما انحفظت: ' + err.message; } };
 }
+async function ffBankPlay(){
+  try { const b = (await db.ref('ffbank').get()).val(); const bank = Object.values(b || {}).filter(r => r && r.q && (r.ans || []).length >= 3);
+    if (bank.length < 5) { alert('البنك للحين ما جهز'); return; }
+    const picks = await pickFresh('ffbank', bank, r => hId(r.q), FF_ROUNDS);
+    CUSTOM_PENDING = { id: 'bank', name: 'سألنا ١٠٠ شخص', logo: '', cats: null, ff: picks }; createRoom('ff');
+  } catch(e){ alert('خطأ: ' + e.message); } }
 function customSaved(back){
   const link = location.origin + location.pathname + '?cc=' + CE.id;
   $('#v-custom').innerHTML = `<div class="panel narrow center"><p class="big">تم الحفظ 🎉</p>${CE.logo ? `<img src="${CE.logo}" style="width:96px;height:96px;object-fit:contain;border-radius:14px;background:#fff">` : ''}<h2>${esc(CE.name)}</h2><p class="muted">لما تبون تلعبون افتح هالرابط، وتنفتح الغرفة بأسئلتكم، والكل يدخل بالرمز.${CE.exp ? '<br><b>متاحة لين: ' + new Date(CE.exp).toLocaleDateString('ar-SA') + '</b>' : ''}</p><p style="direction:ltr;word-break:break-all;background:var(--bg);padding:10px;border-radius:12px">${esc(link)}</p>
@@ -1584,8 +1591,8 @@ function customSaved(back){
 }
 function customChooseType(){
   const owner = window.firebase && firebase.auth && isOwner(firebase.auth().currentUser);
-  if (!owner) { if (CE.codeType === 'ff') { CE.type = 'ff'; CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else { CE.type = 'sj'; customEdit(); } return; }
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش نوع مسابقتك؟</h2><p class="muted">👑 أنت تقدر تسوي الاثنين</p><div class="opts" style="margin-top:14px"><button class="opt o0" id="tSJ">🟨 سين جيم<small style="display:block;font-size:14px;opacity:.85">فريقين ولوحة مواضيع وأسئلة اختيارات</small></button><button class="opt o1" id="tFF">📊 سألنا ١٠٠ شخص<small style="display:block;font-size:14px;opacity:.85">فريقين يخمّنون أشهر الأجوبة (مثل فاملي فيود)</small></button></div></div>`;
+  if (!owner && !FF_PUBLIC) { if (CE.codeType === 'ff') { CE.type = 'ff'; CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else { CE.type = 'sj'; customEdit(); } return; }
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش نوع مسابقتك؟</h2><p class="muted">${FF_PUBLIC ? 'الاثنين متاحين لك بنفس الكود' : '👑 أنت تقدر تسوي الاثنين'}</p><div class="opts" style="margin-top:14px"><button class="opt o0" id="tSJ">🟨 سين جيم<small style="display:block;font-size:14px;opacity:.85">فريقين ولوحة مواضيع وأسئلة اختيارات</small></button><button class="opt o1" id="tFF">📊 سألنا ١٠٠ شخص<small style="display:block;font-size:14px;opacity:.85">فريقين يخمّنون أشهر الأجوبة (مثل فاملي فيود)</small></button></div></div>`;
   $('#tSJ').onclick = () => { CE.type = 'sj'; customEdit(); };
   $('#tFF').onclick = () => { CE.type = 'ff'; CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); };
 }
@@ -2442,7 +2449,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '45';
+const APP_V = '46';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
