@@ -213,6 +213,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
     <a class="btn ghost" href="?p=azan">🕌 اغتنم</a>
     <a class="btn ghost" href="?p=events">🎉 مسابقة لك ولربعك</a>
     <a class="btn ghost" href="?p=packs">💎 الباقات</a>
+    <a class="btn ghost" href="?p=custom">🔑 عندي كود</a>
   </nav>
 </header>
 
@@ -1352,9 +1353,19 @@ function eventsPage(){
   $('#evGo').onclick = () => customPage();
 }
 let CE = null;
+async function aiWrite(desc, nCats){
+  const sys = 'أنت تكتب أسئلة مسابقة سين جيم باللهجة السعودية البسيطة. ترد بـ JSON فقط بدون أي كلام ثاني.';
+  const usr = `اكتب ${nCats} مواضيع لمسابقة، كل موضوع فيه ٣ أسئلة اختيار من متعدد (سهل ثم متوسط ثم صعب). لكل سؤال جواب صحيح واحد و٣ أجوبة غلط معقولة ومختلفة. الأجوبة قصيرة. لا تكرر الأسئلة. إذا الوصف فيه معلومات عن أشخاص، استخدمها بالضبط ولا تخترع معلومات عنهم.
+وصف المسابقة: ${desc}
+الشكل بالضبط: {"cats":[{"n":"اسم الموضوع","qs":[{"q":"السؤال","a":"الجواب الصح","w":["غلط","غلط","غلط"]}]}]}`;
+  const r = await fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai', messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }], response_format: { type: 'json_object' } }) });
+  const j = await r.json(); let t = j.choices?.[0]?.message?.content || ''; t = t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);
+  const d = JSON.parse(t);
+  return (d.cats || []).slice(0, 6).map(c => ({ n: String(c.n || '').slice(0, 40), qs: (c.qs || []).slice(0, 3).map(q => ({ q: String(q.q || '').slice(0, 200), a: String(q.a || '').slice(0, 80), w: (q.w || []).slice(0, 3).map(x => String(x).slice(0, 80)) })) })).filter(c => c.n && c.qs.length === 3 && c.qs.every(q => q.q && q.a && q.w.length === 3));
+}
 function customPage(){
   show('custom'); history.replaceState(null, '', '?p=custom');
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>🎉 جهّز مسابقتك</h2><p class="muted">اكتب كود التفعيل اللي وصلك.</p><form id="ccF" style="display:flex;gap:8px"><input id="ccIn" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;direction:ltr;text-transform:uppercase"><button class="btn teal">متابعة</button></form><p id="ccMsg" class="muted"></p><p><a href="?p=events">ما عندك كود؟ شوف الباقات</a></p></div>`;
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>🔑 عندي كود</h2><p class="muted">اكتب الكود اللي وصلك بعد الدفع، وجهّز مسابقتك.</p><form id="ccF" style="display:flex;gap:8px"><input id="ccIn" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;direction:ltr;text-transform:uppercase"><button class="btn teal">متابعة</button></form><p id="ccMsg" class="muted"></p><p><a href="?p=events">ما عندك كود؟ شوف الباقات</a></p></div>`;
   $('#ccF').onsubmit = async e => { e.preventDefault(); const c = $('#ccIn').value.trim().toUpperCase(); const m = $('#ccMsg');
     try { const s = (await db.ref('ccodes/' + c).get()).val(); if (!s) { m.textContent = 'الكود غلط'; return; }
       let data = null; if (s.used) data = (await db.ref('custom/' + s.used).get()).val();
@@ -1364,6 +1375,9 @@ function customPage(){
 function customEdit(){
   const V = ['٢٠٠', '٤٠٠', '٦٠٠'], inp = (k, v, ph, st = '') => `<input data-ce="${k}" value="${esc(v || '')}" placeholder="${ph}" style="width:100%;font:inherit;padding:9px;border-radius:10px;border:0;margin-top:6px;${st}">`;
   $('#v-custom').innerHTML = `<div class="panel narrow"><h2 class="center">🎉 مسابقتكم</h2>
+    <div class="panel" style="background:var(--bg);margin:10px 0;box-shadow:inset 0 0 0 2px var(--teal)"><b>✨ خلّ الـAI يكتب لك الأسئلة</b><p class="muted" style="margin:4px 0;font-size:14px">اكتب وش تبي المسابقة تكون عنه، وأي معلومات تبيها في الأسئلة، ويكتبها لك. وبعدها تقدر تعدّل عليها.</p>
+      <textarea id="aiDesc" rows="3" maxlength="1200" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0">${esc(CE.aiDesc || '')}</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><select id="aiN" style="font:inherit;padding:10px;border-radius:12px;border:0">${[2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === (CE.aiN || CE.cats.length || 2) ? 'selected' : ''}>${n} مواضيع</option>`).join('')}</select><button class="btn teal" id="aiGo" style="flex:1">✨ اكتب الأسئلة</button></div><p id="aiMsg" class="muted" style="font-size:13px;margin:6px 0 0">المعلومات اللي تكتبها هنا تنرسل لخدمة AI خارجية عشان تكتب الأسئلة.</p></div>
     <label class="field">اسم المسابقة${inp('name', CE.name, 'اسم المسابقة')}</label>
     <div style="display:flex;gap:12px;align-items:center;margin-top:12px">${CE.logo ? `<img src="${CE.logo}" style="width:72px;height:72px;object-fit:contain;border-radius:12px;background:#fff">` : ''}<label class="btn ghost sm">📷 ${CE.logo ? 'غيّر الشعار' : 'ارفع الشعار'}<input type="file" id="ceLogo" accept="image/*" style="display:none"></label></div>
     ${CE.cats.map((c, ci) => `<div class="panel" style="margin-top:14px;background:var(--bg)"><div style="display:flex;justify-content:space-between;align-items:center"><b>الموضوع ${ci + 1}</b>${CE.cats.length > 1 ? `<button class="btn ghost sm" data-cdel="${ci}">حذف</button>` : ''}</div>${inp(ci + '.n', c.n, 'اسم الموضوع')}
@@ -1372,6 +1386,9 @@ function customEdit(){
     <button class="btn teal" id="ceSave" style="width:100%;margin-top:14px">احفظ المسابقة</button><p id="ceMsg" class="center muted"></p></div>`;
   const grab = () => document.querySelectorAll('[data-ce]').forEach(i => { const k = i.dataset.ce.split('.'), v = i.value; if (k[0] === 'name') CE.name = v; else if (k.length === 2) CE.cats[k[0]].n = v; else { const q = CE.cats[k[0]].qs[k[1]]; if (k[2] === 'q') q.q = v; else if (k[2] === 'a') q.a = v; else { q.w = q.w || []; q.w[+k[2].slice(1)] = v; } } });
   $('#ceLogo').onchange = e => { const f = e.target.files[0]; if (!f) return; grab(); const img = new Image(); img.onload = () => { const s = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); CE.logo = c.toDataURL('image/png'); if (CE.logo.length > 150000) CE.logo = c.toDataURL('image/jpeg', .8); customEdit(); }; img.src = URL.createObjectURL(f); };
+  $('#aiGo').onclick = async () => { grab(); const d = $('#aiDesc').value.trim(), n = +$('#aiN').value, m = $('#aiMsg'); CE.aiDesc = d; CE.aiN = n; if (d.length < 5) { m.textContent = 'اكتب وصف أكثر شوي'; return; } const b = $('#aiGo'); b.disabled = true; b.textContent = '✨ يكتب الحين... (١٠-٣٠ ثانية)';
+    try { const cats = await aiWrite(d, n); if (!cats.length) throw new Error('empty'); CE.cats = cats; customEdit(); setTimeout(() => { const mm = $('#aiMsg'); if (mm) mm.textContent = '✅ تمت كتابة الأسئلة، راجعها تحت وعدّل اللي تبيه ثم احفظ.'; }, 50); }
+    catch(e){ b.disabled = false; b.textContent = '✨ اكتب الأسئلة'; m.textContent = 'ما ضبط، جرّب مرة ثانية أو غيّر الوصف.'; } };
   const add = $('#ceAdd'); if (add) add.onclick = () => { grab(); CE.cats.push({ n: '', qs: [{}, {}, {}] }); customEdit(); };
   document.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => { grab(); CE.cats.splice(+b.dataset.cdel, 1); customEdit(); });
   $('#ceSave').onclick = async () => { grab(); const m = $('#ceMsg');
@@ -2274,7 +2291,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '39';
+const APP_V = '40';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
