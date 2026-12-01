@@ -376,6 +376,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
 <main id="v-packs" class="hide"></main>
 <main id="v-events" class="hide"></main>
 <main id="v-custom" class="hide"></main>
+<main id="v-admin" class="hide"></main>
 <!-- شاشة اللاعب -->
 <main id="v-play" class="hide"></main>
 
@@ -878,7 +879,7 @@ const carSvg = c => `<svg viewBox="0 0 64 34"><path d="M6 22 12 10h34l10 12h4a2 
 const COLORS = ['#ff5d73','#ffc93c','#2ee6c5','#4da3ff','#b69bff','#9be15d','#ff9f43','#f368e0','#fff7ea','#54a0ff'];
 let pid = ls.get('jm_pid'); if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); ls.set('jm_pid', pid); }
 
-const views = ['home','join','host','play','azan','stats','solo','packs','events','custom'];
+const views = ['home','join','host','play','azan','stats','solo','packs','events','custom','admin'];
 function show(v){ document.body.classList.toggle('azcalm', v === 'azan'); if (v !== 'azan') document.body.classList.remove('azbig', 'azday'); else if (typeof AZS !== 'undefined' && AZS.theme === 'day') document.body.classList.add('azday'); views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
 
 // ====== Firebase ======
@@ -1336,16 +1337,18 @@ function packsPage(){
     const msg = `السلام عليكم، أبي باقة أسئلة في جمعتنا:\n• الموضوع: ${t}\n• العدد: ${$('#pqN').value}\n• المدة: ${$('#pqD').value}${$('#pqM').value.trim() ? '\n• ملاحظات: ' + $('#pqM').value.trim() : ''}\nكم السعر؟`;
     window.open(waOrder(msg), '_blank'); };
 }
-const EV_PLANS = [
-  { n: 'الأساسية', p: 50, old: 100, f: ['سين جيم بـ ٦ مواضيع خاصة فيكم (١٨ سؤال)', 'شعاركم واسم المسابقة على الشاشة', 'تكتبون الأسئلة بأنفسكم من صفحة سهلة'] },
-  { n: 'المميزة', p: 100, old: 150, f: ['كل اللي في الأساسية', 'نكتب لكم الأسئلة من المعلومات اللي ترسلونها', 'تعديلات مفتوحة'] },
-  { n: 'VIP', p: 150, old: 200, f: ['كل اللي في المميزة', 'أسئلة سين جيم + سؤال سريع', 'نجهّز لكم المسابقة كاملة ونشرح للمقدّم كيف يديرها', 'صورة تهنئة للفريق الفايز'] }
-];
 function eventsPage(){
   show('events'); history.replaceState(null, '', '?p=events');
-  $('#v-events').innerHTML = `<div class="center" style="max-width:760px;margin:0 auto"><h2>🎉 مسابقة خاصة لك ولربعك</h2><div style="background:linear-gradient(90deg,#c0392b,#e67e22);color:#fff;border-radius:14px;padding:10px 14px;font-weight:900;font-size:18px;margin:10px auto;max-width:560px">🔥 عرض لفترة محدودة — الأسعار نزلت للنص تقريبًا، الحق قبل يرجع السعر!</div><p class="lead" style="margin-inline:auto">مسابقة سين جيم بأسئلتكم أنتم وشعاركم، والكل يلعب من جواله.</p></div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:18px">${EV_PLANS.map((x, i) => `<div class="panel" style="${i === 1 ? 'box-shadow:inset 0 0 0 3px var(--gold)' : ''}"><h3>${x.n}</h3><div style="color:var(--coral);text-decoration:line-through;font-size:20px;font-weight:700;margin-top:6px">${x.old} ريال</div><div class="big" style="margin:0 0 6px">${x.p} <small style="font-size:18px">ريال</small></div><span class="chip" style="background:var(--coral);color:#2a0d06;font-weight:900">وفّر ${x.old - x.p} ريال</span><ul style="padding-inline-start:18px;line-height:1.9">${x.f.map(t => `<li>${t}</li>`).join('')}</ul><a class="btn ${i === 1 ? '' : 'ghost'}" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="${waOrder('السلام عليكم، أبي الباقة ' + x.n + ' (' + x.p + ' ريال) لمسابقة خاصة في جمعتنا.')}">اطلب الحين</a></div>`).join('')}</div>
-    <div class="panel narrow center" style="margin-top:20px"><h3>عندك كود تفعيل؟</h3><p class="muted">إذا اشتريت، اكتب الكود وجهّز مسابقتك.</p><button class="btn teal" id="evGo">جهّز مسابقتي</button></div>`;
+  const sel = (id, opts) => `<select id="${id}" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px">${opts.map(o => `<option>${o}</option>`).join('')}</select>`;
+  $('#v-events').innerHTML = `<div class="panel narrow"><h2 class="center">🎉 مسابقة خاصة لك ولربعك</h2><p class="muted center">مسابقة سين جيم بأسئلتكم أنتم وشعاركم، والكل يلعب من جواله. <b>السعر يتحدد حسب طلبك.</b></p>
+    <label class="field" style="margin-top:10px">كم موضوع؟${sel('evN', ['موضوعين', '٤ مواضيع', '٦ مواضيع'])}</label>
+    <label class="field" style="margin-top:10px">مين يكتب الأسئلة؟${sel('evW', ['أكتبها أنا', 'تكتبونها أنتم من معلوماتي'])}</label>
+    <label class="field" style="margin-top:10px">المدة${sel('evD', ['يوم واحد', 'أسبوع', 'شهر', 'دائمة'])}</label>
+    <label class="field" style="margin-top:10px">ملاحظات (اختياري)<textarea id="evM" maxlength="300" rows="3" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></textarea></label>
+    <button class="btn teal" id="evOrder" style="width:100%;margin-top:14px">📲 أرسل طلبي بالواتساب</button>
+    <p class="muted center" style="font-size:14px">نرد عليك بالسعر، وبعد الدفع نرسل لك كود تجهّز فيه مسابقتك.</p></div>
+    <div class="panel narrow center" style="margin-top:16px"><h3>عندك كود؟</h3><button class="btn" id="evGo">جهّز مسابقتي</button></div>`;
+  $('#evOrder').onclick = () => { const msg = `السلام عليكم، أبي مسابقة خاصة في جمعتنا:\n• عدد المواضيع: ${$('#evN').value}\n• الأسئلة: ${$('#evW').value}\n• المدة: ${$('#evD').value}${$('#evM').value.trim() ? '\n• ملاحظات: ' + $('#evM').value.trim() : ''}\nكم السعر؟`; window.open(waOrder(msg), '_blank'); };
   $('#evGo').onclick = () => customPage();
 }
 let CE = null;
@@ -1394,6 +1397,35 @@ function ownCodesHtml(){ return `<div class="panel" style="margin-top:16px"><h3>
 function ownCodesBind(){
   document.querySelectorAll('[data-gend]').forEach(b => b.onclick = async () => { const c = genCode(), d = +b.dataset.gend; try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: d }); $('#genOut').innerHTML = `<span style="direction:ltr;display:inline-block">${c}</span> <small class="muted">(${(CDUR.find(x => x[0] === d) || [0, ''])[1]})</small>`; } catch(e){ $('#genOut').textContent = 'خطأ: ' + e.message; } });
 }
+
+// ===== لوحة صاحب الموقع =====
+const OWNER = 'b0371539@gmail.com', OWNER_ID = 'owner@jamaatna-games.app';
+const isOwner = u => !!u && (u.email === OWNER || u.email === OWNER_ID);
+function adminPage(){
+  show('admin'); history.replaceState(null, '', '?p=admin');
+  const el = $('#v-admin'); el.innerHTML = '<p class="muted center">لحظة...</p>';
+  if (!window.firebase || !firebase.auth) return;
+  const au = firebase.auth();
+  const off = au.onAuthStateChanged(async u => {
+    off();
+    if (!u) { el.innerHTML = `<div class="panel narrow center"><h2>🔐 دخول</h2><form id="adF" style="display:flex;gap:8px;margin-top:10px"><input id="adCode" type="password" autocomplete="current-password" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn">دخول</button></form><p id="adMsg" class="muted"></p><button id="adG" style="background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;opacity:.6">دخول بحساب قوقل</button></div>`;
+      $('#adG').onclick = () => au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(() => adminPage()).catch(e => $('#adMsg').textContent = e.message);
+      $('#adF').onsubmit = e => { e.preventDefault(); const c = $('#adCode').value; if (!c) return; $('#adMsg').textContent = '...'; au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
+    if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
+    el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
+      <div class="panel" style="margin-top:14px"><h3>🎉 كل المسابقات</h3><div id="adList" class="muted">نحمّل...</div></div>${ownCodesHtml()}</div>`;
+    ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }] }; show('custom'); history.replaceState(null, '', '?p=custom'); customEdit(); } catch(e){ alert('خطأ: ' + e.message); } };
+    try {
+      const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
+      const rows = Object.entries(all).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+      $('#adList').innerHTML = rows.length ? rows.map(([id, c]) => { const link = location.origin + location.pathname + '?cc=' + id, mine = (codes[c.code] || {}).mine, ex = c.exp ? (c.exp < Date.now() ? '⏳ منتهية' : 'لين ' + new Date(c.exp).toLocaleDateString('ar-SA')) : 'دائمة';
+        return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #ffffff14"><div style="display:flex;gap:10px;align-items:center">${c.logo ? `<img src="${c.logo}" style="width:40px;height:40px;object-fit:contain;border-radius:8px;background:#fff">` : ''}<div><b style="color:var(--ink)">${esc(c.name)}</b> ${mine ? '<span class="chip">👑 حقتي</span>' : ''}<div style="font-size:13px">${(c.cats || []).length} مواضيع · ${ex} · كود <span style="direction:ltr;display:inline-block">${esc(c.code)}</span></div></div></div><div style="display:flex;gap:6px"><a class="btn sm" href="${esc(link)}">العب</a><button class="btn ghost sm" data-adedit="${esc(c.code)}">عدّل</button></div></div>`; }).join('') : 'للحين ما فيه مسابقات.';
+      document.querySelectorAll('[data-adedit]').forEach(b => b.onclick = () => { customPage(); $('#ccIn').value = b.dataset.adedit; $('#ccF').requestSubmit(); });
+    } catch(e){ $('#adList').textContent = 'ما قدرت أحمّل القائمة: ' + e.message; }
+  });
+}
+(function(){ const b = document.createElement('a'); b.href = '?p=admin'; b.textContent = '⚙'; b.setAttribute('aria-label', 'إعدادات'); b.style.cssText = 'position:fixed;bottom:8px;left:10px;font-size:14px;opacity:.12;color:var(--mut);text-decoration:none;z-index:5;padding:6px'; document.body.appendChild(b); })();
 
 // ===== مداقش =====
 const MD_R = ['7','8','9','10','J','Q','K','A'], MD_RN = { A: 'اكة', K: 'شايب', Q: 'بنت', J: 'ولد' }, MD_S = ['♠','♥','♦','♣'], MD_ROUNDS = 6, MD_START = 1000, MD_TURN = 25000;
@@ -2242,7 +2274,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '36';
+const APP_V = '39';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -2261,6 +2293,7 @@ else if (qs.get('p') === 'solo') soloMenu();
 else if (qs.get('p') === 'packs') packsPage();
 else if (qs.get('p') === 'events') eventsPage();
 else if (qs.get('p') === 'custom') customPage();
+else if (qs.get('p') === 'admin') adminPage();
 else if (qs.get('cc') && ready) playCustom(qs.get('cc'));
 else if (qs.get('host') && ready) startHost(qs.get('host'));
 else if (qs.get('r')) goJoin(qs.get('r'));
