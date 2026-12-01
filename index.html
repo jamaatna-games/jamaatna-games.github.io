@@ -366,6 +366,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
 <main id="v-play" class="hide"></main>
 
 <footer>
+  <span style="width:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b style="font-size:16px">للتواصل والاستفسار</b><a class="btn teal sm" href="https://wa.me/966508217277?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D9%82%D8%B9%20%D8%AC%D9%85%D8%B9%D8%AA%D9%86%D8%A7" target="_blank" rel="noopener">📲 كلمنا واتساب</a></span>
   <span>جمعتنا — ألعاب جماعية للعائلة والأصدقاء</span>
   <span id="footGames"></span>
   <span style="width:100%;font-size:13px">نحفظ الأسماء اللي تكتبونها لما تدخلون الغرف والألعاب اللي تنلعب، عشان نطوّر الموقع.</span>
@@ -2099,7 +2100,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '28';
+const APP_V = '29';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
