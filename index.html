@@ -17,7 +17,8 @@
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="جمعتنا ألعاب جماعية">
+<meta name="apple-mobile-web-app-title" content="جمعتنا">
+<meta name="application-name" content="جمعتنا">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta property="og:image" content="https://jamaatna-games.github.io/icon-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"جمعتنا ألعاب جماعية","alternateName":["الغنام","ألعاب الغنام","مسابقات الغنام","ديوانية آل غنام"],"url":"https://jamaatna-games.github.io/","inLanguage":"ar"}</script>
@@ -1680,7 +1681,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '23';
+const APP_V = '24';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
