@@ -1568,7 +1568,9 @@ function customSaved(back){
   $('#ceCopy').onclick = () => navigator.clipboard.writeText(link).then(() => $('#ceCopy').textContent = 'تم النسخ ✓'); $('#ceBack').onclick = back;
 }
 function customChooseType(){
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش نوع مسابقتك؟</h2><div class="opts" style="margin-top:14px"><button class="opt o0" id="tSJ">🟨 سين جيم<small style="display:block;font-size:14px;opacity:.85">فريقين ولوحة مواضيع وأسئلة اختيارات</small></button><button class="opt o1" id="tFF">📊 سألنا ١٠٠ شخص<small style="display:block;font-size:14px;opacity:.85">فريقين يخمّنون أشهر الأجوبة (مثل فاملي فيود)</small></button></div></div>`;
+  const owner = window.firebase && firebase.auth && isOwner(firebase.auth().currentUser);
+  if (!owner) { CE.type = 'sj'; customEdit(); return; }
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش نوع مسابقتك؟</h2><p class="muted">👑 سألنا ١٠٠ شخص خاصة فيك أنت بس</p><div class="opts" style="margin-top:14px"><button class="opt o0" id="tSJ">🟨 سين جيم<small style="display:block;font-size:14px;opacity:.85">فريقين ولوحة مواضيع وأسئلة اختيارات</small></button><button class="opt o1" id="tFF">📊 سألنا ١٠٠ شخص<small style="display:block;font-size:14px;opacity:.85">فريقين يخمّنون أشهر الأجوبة (مثل فاملي فيود)</small></button></div></div>`;
   $('#tSJ').onclick = () => { CE.type = 'sj'; customEdit(); };
   $('#tFF').onclick = () => { CE.type = 'ff'; CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); };
 }
@@ -2425,7 +2427,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '42';
+const APP_V = '43';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
