@@ -1296,42 +1296,46 @@ function sjBots(r, bots, botDoK){
 // ===== نسخة تجريبية: مسابقات خاصة + باقات =====
 const WA_ORDER = '966578217277';
 const waOrder = t => 'https://wa.me/' + WA_ORDER + '?text=' + encodeURIComponent(t);
+const PACK_DAYS = 7;
 const PACKS = {
-  pk_rmd: { n: 'رمضان 🌙', price: 15, qs: [
-    ['في أي شهر هجري يصوم المسلمون؟','رمضان','شعبان','شوال','رجب'],['ما اسم الوجبة اللي قبل الفجر في رمضان؟','السحور','الفطور','الغبقة','العشاء'],
-    ['ما الليلة اللي هي خير من ألف شهر؟','ليلة القدر','ليلة النصف من شعبان','ليلة الإسراء','ليلة العيد'],['ما الصلاة اللي تُصلى جماعة بعد العشاء في رمضان؟','التراويح','الضحى','الاستسقاء','الكسوف'],
-    ['أي غزوة انتصر فيها المسلمون في رمضان سنة ٢ هـ؟','بدر','أحد','الخندق','تبوك'],['ما الزكاة اللي تُخرج قبل صلاة عيد الفطر؟','زكاة الفطر','زكاة المال','الكفارة','الفدية'],
-    ['ما اسم الوجبة الخليجية المتأخرة بالليل في رمضان؟','الغبقة','السحور','الفوالة','العزيمة'],['في أي سنة هجرية كان فتح مكة في رمضان؟','8','6','10','2'],
-    ['كم يوم يكون شهر رمضان عادة؟','29 أو 30','28','31','27'],['بماذا يُستحب الإفطار من السنة؟','رطب أو تمر','حليب','عصير','شوربة'],
-    ['في أي عشر تُتحرى ليلة القدر؟','العشر الأواخر','العشر الأوائل','العشر الأواسط','عشر ذي الحجة'],['ما العبادة اللي يلزم فيها المسلم المسجد في العشر الأواخر؟','الاعتكاف','الحج','العمرة','الرباط']] },
-  pk_ksa: { n: 'كورة سعودية ⚽', price: 15, qs: [
-    ['كم مرة تأهل المنتخب السعودي لكأس العالم حتى ٢٠٢٢؟','6','5','7','4'],['من هداف المنتخب السعودي التاريخي؟','ماجد عبدالله','سامي الجابر','ياسر القحطاني','سالم الدوسري'],
-    ['من سجّل هدف الفوز على الأرجنتين في كأس العالم ٢٠٢٢؟','سالم الدوسري','صالح الشهري','فراس البريكان','ياسر الشهراني'],['ما النادي السعودي الأكثر فوزًا بدوري أبطال آسيا؟','الهلال','الاتحاد','النصر','الأهلي'],
-    ['في أي مدينة يقع ملعب الجوهرة المشعة؟','جدة','الرياض','الدمام','مكة'],['ما لقب نادي الأهلي السعودي؟','الراقي','العميد','الزعيم','فارس نجد'],
-    ['ما لقب نادي الشباب؟','الليث','العالمي','النموذجي','الفارس'],['في أي مدينة يقع نادي الاتفاق؟','الدمام','الخبر','الأحساء','الجبيل'],
-    ['أي لاعب انضم لنادي النصر بداية ٢٠٢٣؟','كريستيانو رونالدو','ميسي','نيمار','بنزيما'],['أي لاعب برازيلي انضم للهلال في ٢٠٢٣؟','نيمار','فينيسيوس','رونالدينيو','كاكا'],
-    ['ما لقب نادي التعاون؟','سكري القصيم','فارس الدهناء','الليث','النموذجي'],['كم مرة فاز المنتخب السعودي بكأس الخليج؟','3','2','4','5']] }
+  pk_iq: { n: 'ألغاز وذكاء 🧠', price: 10, qs: [
+    ['ما الرقم التالي: ٢، ٤، ٨، ١٦، ...؟','32','24','18','30'],['ما الرقم التالي: ١، ١، ٢، ٣، ٥، ٨، ...؟','13','11','12','10'],
+    ['عندك ٣ تفاحات وأخذت منها ٢، كم تفاحة معك؟','2','1','3','0'],['كم شهر في السنة فيه ٢٨ يوم؟','12','1','2','0'],
+    ['أبو فهد عنده ٤ أولاد، وكل ولد عنده أخت وحدة. كم عدد عيال أبو فهد؟','5','8','4','6'],['ما الرقم التالي: ٣، ٦، ٩، ١٢، ...؟','15','14','18','16'],
+    ['كم يساوي نصف ٢ + ٢؟','3','2','4','1'],['راعي عنده ١٧ خروف، ماتت كلها إلا ٩. كم بقى عنده؟','9','8','17','0'],
+    ['كم مرة تقدر تطرح ٥ من ٢٥؟','مرة وحدة','5 مرات','4 مرات','ولا مرة'],['الساعة ٣:١٥، كم الزاوية بين العقربين تقريبًا؟','7.5 درجة','صفر','15 درجة','30 درجة'],
+    ['طيارة طاحت على الحدود بين دولتين، وين يدفنون الناجين؟','ما يدفنونهم، هم أحياء','في الدولة الأولى','في الدولة الثانية','على الحدود'],['أبوين وولدين راحوا مقناص وصادوا ٣ طيور، وكل واحد أخذ طير. كيف؟','هم ٣: جد وأب وولد','غلطوا في العد','واحد ما أخذ','صادوا ٤']] },
+  pk_wow: { n: 'معلومات غريبة 🤯', price: 10, qs: [
+    ['كم قلب للأخطبوط؟','3','1','2','8'],['ما لون دم الأخطبوط؟','أزرق','أحمر','أخضر','أصفر'],
+    ['كم عين للنحلة؟','5','2','4','6'],['ما الفاكهة اللي بذورها على سطحها من برا؟','الفراولة','التوت','الكيوي','التين'],
+    ['ما الكوكب اللي يومه أطول من سنته؟','الزهرة','عطارد','المريخ','زحل'],['أي حيوان يقدر ينام وهو واقف؟','الحصان','القطة','الكلب','الأرنب'],
+    ['ما الأكل اللي ما يخرب تقريبًا إذا انحفظ صح؟','العسل','الخبز','الحليب','الموز'],['كم مرة تقريبًا يرمش الإنسان في الدقيقة؟','15 إلى 20','2','100','50'],
+    ['ما الحيوان الثديي الوحيد اللي يطير فعلًا؟','الخفاش','السنجاب الطائر','النعامة','البطريق'],['كم فقرة في رقبة الزرافة؟','7','20','12','50'],
+    ['ليه برج إيفل يطول شوي في الصيف؟','الحديد يتمدد بالحرارة','بسبب الرياح','بسبب الأمطار','بسبب الصيانة'],['ما الدولة اللي فيها أكثر عدد بحيرات في العالم؟','كندا','روسيا','فنلندا','أمريكا']] }
 };
-const myPacks = () => { try { return JSON.parse(ls.get('jm_packs')) || []; } catch(e){ return []; } };
+const packMap = () => { try { return JSON.parse(ls.get('jm_packs2')) || {}; } catch(e){ return {}; } };
+const myPacks = () => { const m = packMap(), t = Date.now(); return Object.keys(m).filter(k => PACKS[k] && m[k] > t); };
+const packLeft = k => Math.max(0, Math.ceil(((packMap()[k] || 0) - Date.now()) / 864e5));
 function packsPage(){
   show('packs'); history.replaceState(null, '', '?p=packs'); const mine = myPacks();
-  $('#v-packs').innerHTML = `<div class="panel narrow"><h2 class="center">💎 باقات الأسئلة</h2><p class="muted center">باقات أسئلة إضافية تنضاف كمواضيع في سين جيم وسؤال سريع. اشترِ الباقة، ويوصلك كود تفتحها فيه.</p>
-    ${Object.entries(PACKS).map(([k, p]) => `<div class="panel" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:20px">${p.n}</b><div class="muted">${p.qs.length} سؤال</div></div>${mine.includes(k) ? '<span class="chip" style="background:var(--teal);color:#062b25">✓ مفتوحة عندك</span>' : `<a class="btn sm" target="_blank" rel="noopener" href="${waOrder('أبي أشتري باقة ' + p.n + ' في جمعتنا (' + p.price + ' ريال)')}">اشترِ بـ ${p.price} ريال</a>`}</div>`).join('')}
+  $('#v-packs').innerHTML = `<div class="panel narrow"><h2 class="center">💎 باقات الأسئلة</h2><p class="muted center">باقات أسئلة إضافية تنضاف كمواضيع في سين جيم وسؤال سريع. اشترِ الباقة، ويوصلك كود يفتحها لك أسبوع كامل.</p>
+    ${Object.entries(PACKS).map(([k, p]) => `<div class="panel" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:20px">${p.n}</b><div class="muted">${p.qs.length} سؤال · لمدة أسبوع</div></div>${mine.includes(k) ? `<span class="chip" style="background:var(--teal);color:#062b25">✓ مفتوحة عندك · باقي ${packLeft(k)} يوم</span>` : `<a class="btn sm" target="_blank" rel="noopener" href="${waOrder('أبي أشتري باقة ' + p.n + ' لمدة أسبوع في جمعتنا (' + p.price + ' ريال)')}">اشترِ بـ ${p.price} ريال / أسبوع</a>`}</div>`).join('')}
     <div class="panel" style="margin-top:16px"><h3>عندك كود؟</h3><form id="pkF" style="display:flex;gap:8px;margin-top:8px"><input id="pkIn" placeholder="اكتب الكود" style="flex:1;font:inherit;padding:10px;border-radius:12px;border:0;direction:ltr;text-transform:uppercase"><button class="btn teal">افتح</button></form><p id="pkMsg" class="muted"></p></div></div>`;
   $('#pkF').onsubmit = async e => { e.preventDefault(); const c = $('#pkIn').value.trim().toUpperCase(); if (!c) return; const m = $('#pkMsg');
-    try { const s = (await db.ref('pcodes/' + c).get()).val(); if (!s || !PACKS[s.pack]) { m.textContent = 'الكود غلط'; return; } if (s.used && s.used !== pid) { m.textContent = 'هالكود مستخدم من قبل'; return; }
-      if (!s.used) await db.ref('pcodes/' + c + '/used').set(pid); const l = myPacks(); if (!l.includes(s.pack)) l.push(s.pack); ls.set('jm_packs', JSON.stringify(l)); packsPage(); setTimeout(() => alert('تم فتح باقة ' + PACKS[s.pack].n + ' 🎉 بتلقاها كموضوع في سين جيم وسؤال سريع.'), 100);
+    try { const s = (await db.ref('pcodes/' + c).get()).val(); if (!s || !PACKS[s.pack]) { m.textContent = 'الكود غلط'; return; } let used = s.used; if (!used) { used = pid + '|' + (Date.now() + PACK_DAYS * 864e5); await db.ref('pcodes/' + c + '/used').set(used); }
+      const [who, until] = String(used).split('|'); if (who !== pid) { m.textContent = 'هالكود مستخدم من قبل'; return; } if (+until < Date.now()) { m.textContent = 'انتهت مدة هالكود (أسبوع)'; return; }
+      const pm = packMap(); pm[s.pack] = +until; ls.set('jm_packs2', JSON.stringify(pm)); packsPage(); setTimeout(() => alert('تم فتح باقة ' + PACKS[s.pack].n + ' لمدة أسبوع 🎉 بتلقاها كموضوع في سين جيم وسؤال سريع.'), 100);
     } catch(err){ m.textContent = 'صار خطأ، جرّب مرة ثانية'; } };
 }
 const EV_PLANS = [
-  { n: 'الأساسية', p: 200, f: ['سين جيم بـ ٦ مواضيع خاصة فيكم (١٨ سؤال)', 'شعاركم واسم المناسبة على الشاشة', 'تكتبون الأسئلة بأنفسكم من صفحة سهلة'] },
-  { n: 'المميزة', p: 300, f: ['كل اللي في الأساسية', 'نكتب لكم الأسئلة من المعلومات اللي ترسلونها', 'تعديلات مفتوحة لين يوم المناسبة'] },
-  { n: 'VIP', p: 500, f: ['كل اللي في المميزة', 'أسئلة سين جيم + سؤال سريع', 'نجهّز لكم المسابقة كاملة ونشرح للمقدّم كيف يديرها', 'صورة تهنئة للفريق الفايز'] }
+  { n: 'الأساسية', p: 50, old: 100, f: ['سين جيم بـ ٦ مواضيع خاصة فيكم (١٨ سؤال)', 'شعاركم واسم المناسبة على الشاشة', 'تكتبون الأسئلة بأنفسكم من صفحة سهلة'] },
+  { n: 'المميزة', p: 100, old: 150, f: ['كل اللي في الأساسية', 'نكتب لكم الأسئلة من المعلومات اللي ترسلونها', 'تعديلات مفتوحة لين يوم المناسبة'] },
+  { n: 'VIP', p: 150, old: 200, f: ['كل اللي في المميزة', 'أسئلة سين جيم + سؤال سريع', 'نجهّز لكم المسابقة كاملة ونشرح للمقدّم كيف يديرها', 'صورة تهنئة للفريق الفايز'] }
 ];
 function eventsPage(){
   show('events'); history.replaceState(null, '', '?p=events');
-  $('#v-events').innerHTML = `<div class="center" style="max-width:760px;margin:0 auto"><h2>🎉 مسابقة خاصة لمناسبتكم</h2><p class="lead" style="margin-inline:auto">زواج، شركة، مدرسة، استراحة… نسوي لكم مسابقة سين جيم بأسئلة عنكم وبشعاركم، والكل يلعب من جواله.</p></div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:18px">${EV_PLANS.map((x, i) => `<div class="panel" style="${i === 1 ? 'box-shadow:inset 0 0 0 3px var(--gold)' : ''}"><h3>${x.n}</h3><div class="big" style="margin:6px 0">${x.p} <small style="font-size:18px">ريال</small></div><ul style="padding-inline-start:18px;line-height:1.9">${x.f.map(t => `<li>${t}</li>`).join('')}</ul><a class="btn ${i === 1 ? '' : 'ghost'}" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="${waOrder('السلام عليكم، أبي الباقة ' + x.n + ' (' + x.p + ' ريال) لمسابقة خاصة في جمعتنا. نوع المناسبة: ')}">اطلب الحين</a></div>`).join('')}</div>
+  $('#v-events').innerHTML = `<div class="center" style="max-width:760px;margin:0 auto"><h2>🎉 مسابقة خاصة لمناسبتكم</h2><div style="background:linear-gradient(90deg,#c0392b,#e67e22);color:#fff;border-radius:14px;padding:10px 14px;font-weight:900;font-size:18px;margin:10px auto;max-width:560px">🔥 عرض لفترة محدودة — الأسعار نزلت للنص تقريبًا، الحق قبل يرجع السعر!</div><p class="lead" style="margin-inline:auto">زواج، شركة، مدرسة، استراحة… نسوي لكم مسابقة سين جيم بأسئلة عنكم وبشعاركم، والكل يلعب من جواله.</p></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:18px">${EV_PLANS.map((x, i) => `<div class="panel" style="${i === 1 ? 'box-shadow:inset 0 0 0 3px var(--gold)' : ''}"><h3>${x.n}</h3><div style="color:var(--coral);text-decoration:line-through;font-size:20px;font-weight:700;margin-top:6px">${x.old} ريال</div><div class="big" style="margin:0 0 6px">${x.p} <small style="font-size:18px">ريال</small></div><span class="chip" style="background:var(--coral);color:#2a0d06;font-weight:900">وفّر ${x.old - x.p} ريال</span><ul style="padding-inline-start:18px;line-height:1.9">${x.f.map(t => `<li>${t}</li>`).join('')}</ul><a class="btn ${i === 1 ? '' : 'ghost'}" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="${waOrder('السلام عليكم، أبي الباقة ' + x.n + ' (' + x.p + ' ريال) لمسابقة خاصة في جمعتنا. نوع المناسبة: ')}">اطلب الحين</a></div>`).join('')}</div>
     <div class="panel narrow center" style="margin-top:20px"><h3>عندك كود تفعيل؟</h3><p class="muted">إذا اشتريت، اكتب الكود وجهّز مسابقتك.</p><button class="btn teal" id="evGo">جهّز مسابقتي</button></div>`;
   $('#evGo').onclick = () => customPage();
 }
