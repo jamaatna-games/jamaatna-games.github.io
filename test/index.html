@@ -205,7 +205,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
     <button class="btn ghost" data-go="join">دخول غرفة</button>
     <a class="btn ghost" href="?p=azan">🕌 اغتنم</a>
     <a class="btn ghost" href="?p=events">🎉 مسابقة لمناسبتك</a>
-    <a class="btn ghost" href="?p=packs">💎 الباقات</a>
+    <a class="btn ghost" href="?p=packs">💎 اطلب باقة أسئلة</a>
   </nav>
 </header>
 
@@ -1317,15 +1317,18 @@ const packMap = () => { try { return JSON.parse(ls.get('jm_packs2')) || {}; } ca
 const myPacks = () => { const m = packMap(), t = Date.now(); return Object.keys(m).filter(k => PACKS[k] && m[k] > t); };
 const packLeft = k => Math.max(0, Math.ceil(((packMap()[k] || 0) - Date.now()) / 864e5));
 function packsPage(){
-  show('packs'); history.replaceState(null, '', '?p=packs'); const mine = myPacks();
-  $('#v-packs').innerHTML = `<div class="panel narrow"><h2 class="center">💎 باقات الأسئلة</h2><p class="muted center">باقات أسئلة إضافية تنضاف كمواضيع في سين جيم وسؤال سريع. اشترِ الباقة، ويوصلك كود يفتحها لك أسبوع كامل.</p>
-    ${Object.entries(PACKS).map(([k, p]) => `<div class="panel" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:20px">${p.n}</b><div class="muted">${p.qs.length} سؤال · لمدة أسبوع</div></div>${mine.includes(k) ? `<span class="chip" style="background:var(--teal);color:#062b25">✓ مفتوحة عندك · باقي ${packLeft(k)} يوم</span>` : `<a class="btn sm" target="_blank" rel="noopener" href="${waOrder('أبي أشتري باقة ' + p.n + ' لمدة أسبوع في جمعتنا (' + p.price + ' ريال)')}">اشترِ بـ ${p.price} ريال / أسبوع</a>`}</div>`).join('')}
-    <div class="panel" style="margin-top:16px"><h3>عندك كود؟</h3><form id="pkF" style="display:flex;gap:8px;margin-top:8px"><input id="pkIn" placeholder="اكتب الكود" style="flex:1;font:inherit;padding:10px;border-radius:12px;border:0;direction:ltr;text-transform:uppercase"><button class="btn teal">افتح</button></form><p id="pkMsg" class="muted"></p></div></div>`;
-  $('#pkF').onsubmit = async e => { e.preventDefault(); const c = $('#pkIn').value.trim().toUpperCase(); if (!c) return; const m = $('#pkMsg');
-    try { const s = (await db.ref('pcodes/' + c).get()).val(); if (!s || !PACKS[s.pack]) { m.textContent = 'الكود غلط'; return; } let used = s.used; if (!used) { used = pid + '|' + (Date.now() + PACK_DAYS * 864e5); await db.ref('pcodes/' + c + '/used').set(used); }
-      const [who, until] = String(used).split('|'); if (who !== pid) { m.textContent = 'هالكود مستخدم من قبل'; return; } if (+until < Date.now()) { m.textContent = 'انتهت مدة هالكود (أسبوع)'; return; }
-      const pm = packMap(); pm[s.pack] = +until; ls.set('jm_packs2', JSON.stringify(pm)); packsPage(); setTimeout(() => alert('تم فتح باقة ' + PACKS[s.pack].n + ' لمدة أسبوع 🎉 بتلقاها كموضوع في سين جيم وسؤال سريع.'), 100);
-    } catch(err){ m.textContent = 'صار خطأ، جرّب مرة ثانية'; } };
+  show('packs'); history.replaceState(null, '', '?p=packs');
+  const sel = (id, opts) => `<select id="${id}" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px">${opts.map(o => `<option>${o}</option>`).join('')}</select>`;
+  $('#v-packs').innerHTML = `<div class="panel narrow"><h2 class="center">💎 اطلب باقة أسئلة على كيفك</h2><p class="muted center">قل لنا وش الموضوع اللي تبيه، ونجهّز لك أسئلته وتلعبها مع ربعك في سين جيم وسؤال سريع. <b>السعر يتحدد حسب طلبك.</b></p>
+    <label class="field">الموضوع اللي تبيه<input id="pqT" maxlength="80" placeholder="مثال: أنمي، تاريخ السعودية، مسلسلات خليجية، عن عايلتنا…" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></label>
+    <label class="field" style="margin-top:10px">كم سؤال؟${sel('pqN', ['10 أسئلة', '20 سؤال', '30 سؤال', '50 سؤال'])}</label>
+    <label class="field" style="margin-top:10px">المدة${sel('pqD', ['يوم واحد', 'أسبوع', 'شهر', 'دائمة'])}</label>
+    <label class="field" style="margin-top:10px">ملاحظات (اختياري)<textarea id="pqM" maxlength="300" rows="3" placeholder="أي تفاصيل تبيها" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-top:6px"></textarea></label>
+    <button class="btn teal" id="pqGo" style="width:100%;margin-top:14px">📲 أرسل طلبي بالواتساب</button><p id="pqMsg" class="muted center"></p>
+    <p class="muted center" style="font-size:14px">نرد عليك بالسعر، وبعد الدفع نرسل لك رابط الباقة.</p></div>`;
+  $('#pqGo').onclick = () => { const t = $('#pqT').value.trim(); if (!t) { $('#pqMsg').textContent = 'اكتب الموضوع اللي تبيه'; $('#pqT').focus(); return; }
+    const msg = `السلام عليكم، أبي باقة أسئلة في جمعتنا:\n• الموضوع: ${t}\n• العدد: ${$('#pqN').value}\n• المدة: ${$('#pqD').value}${$('#pqM').value.trim() ? '\n• ملاحظات: ' + $('#pqM').value.trim() : ''}\nكم السعر؟`;
+    window.open(waOrder(msg), '_blank'); };
 }
 const EV_PLANS = [
   { n: 'الأساسية', p: 50, old: 100, f: ['سين جيم بـ ٦ مواضيع خاصة فيكم (١٨ سؤال)', 'شعاركم واسم المناسبة على الشاشة', 'تكتبون الأسئلة بأنفسكم من صفحة سهلة'] },
