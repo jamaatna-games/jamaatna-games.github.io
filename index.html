@@ -1104,7 +1104,7 @@ async function loadBoard(){
     const rows = Object.values(a.val() || {}).sort((x, y) => (y.w || 0) - (x.w || 0) || (y.g || 0) - (x.g || 0)).slice(0, 10);
     const solo = Object.values(b.val() || {}).sort((x, y) => (y.s || 0) - (x.s || 0)).slice(0, 5);
     const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
-    el.innerHTML = `<div class="panel"><h3 style="margin-bottom:10px">🏆 أكثر فوز مع الربع</h3>${rows.length ? `<div class="board">${rows.map((p, i) => `<div class="row"><span class="n">${medal(i)}</span><span class="nm">${esc(p.n)}</span><span class="sc">${p.w || 0} فوز · ${p.g || 0} لعبة</span></div>`).join('')}</div>` : '<p class="muted">للحين ما أحد فاز هالأسبوع، كن أول واحد!</p>'}</div>
+    el.innerHTML = `<div class="panel"><h3 style="margin-bottom:10px">🏆 أكثر الأشخاص فوزاً</h3>${rows.length ? `<div class="board">${rows.map((p, i) => `<div class="row"><span class="n">${medal(i)}</span><span class="nm">${esc(p.n)}</span><span class="sc">${p.w || 0} فوز · ${p.g || 0} لعبة</span></div>`).join('')}</div>` : '<p class="muted">للحين ما أحد فاز هالأسبوع، كن أول واحد!</p>'}</div>
       <div class="panel"><h3 style="margin-bottom:10px">🎯 أعلى نتيجة لحالك</h3>${solo.length ? `<div class="board">${solo.map((p, i) => `<div class="row"><span class="n">${medal(i)}</span><span class="nm">${esc(p.n)}</span><span class="sc">${p.s}</span></div>`).join('')}</div>` : '<p class="muted">جرّب اللعب لحالك وسجّل أول نتيجة.</p>'}</div>`;
   } catch(e){ el.innerHTML = ''; }
 }
@@ -2127,7 +2127,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '34';
+const APP_V = '35';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
