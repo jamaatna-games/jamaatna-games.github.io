@@ -897,7 +897,12 @@ const now = () => Date.now() + offset;
 const R = code => db.ref('rooms/' + code);
 
 // ====== الرئيسية ======
-$('#gameGrid').innerHTML = GAMES.filter(g => !g.priv).map(g => `
+$('#gameGrid').innerHTML = GAMES.filter(g => g.priv).map(g => `
+  <a class="game ${g.cls}" href="?p=ffsub" style="text-decoration:none;color:inherit;box-shadow:inset 0 0 0 3px var(--gold)">
+    <span class="ico">${ICON[g.id]}</span>
+    <span class="tag" style="background:var(--gold);color:#2a1600">💎 ٣ ريال / أسبوع</span>
+    <h3>${g.name}</h3><p>${g.desc} سوّ جولاتك بالـAI عن أي موضوع.</p>
+  </a>`).join('') + GAMES.filter(g => !g.priv).map(g => `
   <button class="game ${g.cls}" data-new="${g.id}">
     <span class="ico">${ICON[g.id]}</span>
     <span class="tag">${g.min > 1 ? g.min + '+ لاعبين' : 'لاعب أو أكثر'}</span>
@@ -1356,9 +1361,18 @@ function eventsPage(){
   $('#evOrder').onclick = () => { const msg = `السلام عليكم، أبي مسابقة خاصة في جمعتنا:\n• عدد المواضيع: ${$('#evN').value}\n• الأسئلة: ${$('#evW').value}\n• المدة: ${$('#evD').value}${$('#evM').value.trim() ? '\n• ملاحظات: ' + $('#evM').value.trim() : ''}\nكم السعر؟`; window.open(waOrder(msg), '_blank'); };
   $('#evGo').onclick = () => customPage();
 }
+function ffSubPage(){
+  show('events'); history.replaceState(null, '', '?p=ffsub');
+  $('#v-events').innerHTML = `<div class="panel narrow center"><h2>📊 سألنا ١٠٠ شخص</h2><p class="lead" style="margin-inline:auto">فريقين يخمّنون أشهر الأجوبة، و٣ أغلاط والفريق الثاني يسرق النقاط ⚡</p>
+    <div class="big" style="margin:10px 0">٣ <small style="font-size:20px">ريال / أسبوع</small></div>
+    <ul style="text-align:right;line-height:2;padding-inline-start:20px;max-width:420px;margin:0 auto"><li>✨ الـAI يسوّي لك الجولات عن أي موضوع تبيه</li><li>🔁 تسوي جولات جديدة كل ما تبي طول الأسبوع</li><li>📲 ترسل الرابط لربعك وتلعبون من الجوال</li><li>✏️ تعدّل الأسئلة والأجوبة على كيفك</li></ul>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><a class="btn teal" target="_blank" rel="noopener" href="${waOrder('السلام عليكم، أبي أشترك في لعبة سألنا ١٠٠ شخص لمدة أسبوع (٣ ريال)')}">📲 اشترك بالواتساب</a><a class="btn ghost" href="?p=custom">🔑 عندي كود</a></div>
+    <p class="muted" style="font-size:14px;margin-top:12px">بعد الدفع يوصلك كود، تدخله من "🔑 عندي كود" وتبدأ.</p></div>`;
+}
+
 let CE = null;
 async function aiWrite(desc, nCats){
-  const sys = 'أنت تكتب أسئلة مسابقة سين جيم باللهجة السعودية البسيطة. ترد بـ JSON فقط بدون أي كلام ثاني.';
+  const sys = 'أنت تكتب أسئلة مسابقة سين جيم باللهجة السعودية البسيطة. ترد بـ JSON فقط بدون أي كلام ثاني ممنوع أي شي عن الموسيقى أو الأغاني أو المغنين أو الممثلين أو الممثلات أو المسلسلات أو الأفلام. خلها محتشمة ومناسبة للعائلة السعودية.';
   const usr = `اكتب ${nCats} مواضيع لمسابقة، كل موضوع فيه ٣ أسئلة اختيار من متعدد (سهل ثم متوسط ثم صعب). لكل سؤال جواب صحيح واحد و٣ أجوبة غلط معقولة ومختلفة. الأجوبة قصيرة. لا تكرر الأسئلة. إذا الوصف فيه معلومات عن أشخاص، استخدمها بالضبط ولا تخترع معلومات عنهم.
 وصف المسابقة: ${desc}
 الشكل بالضبط: {"cats":[{"n":"اسم الموضوع","qs":[{"q":"السؤال","a":"الجواب الصح","w":["غلط","غلط","غلط"]}]}]}`;
@@ -1373,7 +1387,7 @@ function customPage(){
   $('#ccF').onsubmit = async e => { e.preventDefault(); const c = $('#ccIn').value.trim().toUpperCase(); const m = $('#ccMsg');
     try { const s = (await db.ref('ccodes/' + c).get()).val(); if (!s) { m.textContent = 'الكود غلط'; return; }
       let data = null; if (s.used) data = (await db.ref('custom/' + s.used).get()).val();
-      CE = { code: c, days: s.days || 0, exp: data?.exp || 0, id: s.used || ('c' + Math.random().toString(36).slice(2, 9)), name: data?.name || '', logo: data?.logo || '', cats: data?.cats || [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: data?.type || (data ? 'sj' : ''), ff: data?.ff || null }; if (!CE.type) customChooseType(); else if (CE.type === 'ff') ffEdit(); else customEdit();
+      CE = { code: c, days: s.days || 0, exp: data?.exp || 0, id: s.used || ('c' + Math.random().toString(36).slice(2, 9)), name: data?.name || '', logo: data?.logo || '', cats: data?.cats || [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: data?.type || (data ? 'sj' : ''), ff: data?.ff || null, codeType: s.type || '' }; if (!CE.type) customChooseType(); else if (CE.type === 'ff') ffEdit(); else customEdit();
     } catch(err){ m.textContent = 'صار خطأ، جرّب مرة ثانية'; } };
 }
 function customEdit(){
@@ -1414,8 +1428,9 @@ function custBoard(cats){ return cats.map(c => ({ n: c.n, qs: c.qs.map((q, i) =>
 function custBanner(r){ return r.cust ? `<div class="panel center" style="padding:10px;margin-bottom:10px;display:flex;gap:12px;align-items:center;justify-content:center">${r.cust.logo ? `<img src="${r.cust.logo}" style="width:56px;height:56px;object-fit:contain;border-radius:10px;background:#fff">` : ''}<b style="font-size:20px">🎉 ${esc(r.cust.name)}</b></div>` : ''; }
 function genCode(n = 6){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < n; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
 const CDUR = [[1, 'يوم'], [7, 'أسبوع'], [30, 'شهر'], [0, 'دائم']];
-function ownCodesHtml(){ return `<div class="panel" style="margin-top:16px"><h3>🔑 أكواد البيع</h3><p class="muted">لما أحد يدفع لك، اختر المدة وسوّ له كود وأرسله له. المدة تبدأ من أول ما يحفظ أسئلته.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${CDUR.map(([d, n]) => `<button class="btn ${d === 7 ? '' : 'ghost'} sm" data-gend="${d}">كود ${n}</button>`).join('')}</div><p id="genOut" style="font-size:22px;font-weight:900;margin-top:10px"></p></div>`; }
+function ownCodesHtml(){ return `<div class="panel" style="margin-top:16px"><h3>🔑 أكواد البيع</h3><p class="muted">لما أحد يدفع لك، اختر المدة وسوّ له كود وأرسله له. المدة تبدأ من أول ما يحفظ أسئلته.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${CDUR.map(([d, n]) => `<button class="btn ${d === 7 ? '' : 'ghost'} sm" data-gend="${d}">كود ${n}</button>`).join('')}</div><div style="margin-top:10px"><button class="btn teal sm" id="genFF">📊 كود سألنا ١٠٠ شخص (أسبوع · ٣ ريال)</button></div><p id="genOut" style="font-size:22px;font-weight:900;margin-top:10px"></p></div>`; }
 function ownCodesBind(){
+  const gf = $('#genFF'); if (gf) gf.onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 7, type: 'ff' }); $('#genOut').innerHTML = `<span style="direction:ltr;display:inline-block">${c}</span> <small class="muted">(سألنا ١٠٠ شخص · أسبوع)</small>`; } catch(e){ $('#genOut').textContent = 'خطأ: ' + e.message; } };
   document.querySelectorAll('[data-gend]').forEach(b => b.onclick = async () => { const c = genCode(), d = +b.dataset.gend; try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: d }); $('#genOut').innerHTML = `<span style="direction:ltr;display:inline-block">${c}</span> <small class="muted">(${(CDUR.find(x => x[0] === d) || [0, ''])[1]})</small>`; } catch(e){ $('#genOut').textContent = 'خطأ: ' + e.message; } });
 }
 
@@ -1524,7 +1539,7 @@ function ffBots(r, bots, K){
 function ffEndHtml(r){ const f = r.ff; if (!f) return ''; const w = f.pts[0] === f.pts[1] ? -1 : f.pts[0] > f.pts[1] ? 0 : 1; return `<p class="big center">${w < 0 ? 'تعادل! 🤝' : 'فاز ' + SJ_T[w] + ' 🏆'}</p>` + ffScores(r); }
 
 async function aiWriteFF(desc, n){
-  const sys = 'أنت تكتب جولات لعبة "سألنا ١٠٠ شخص" (على طريقة فاملي فيود) باللهجة السعودية. ترد بـ JSON فقط.';
+  const sys = 'أنت تكتب جولات لعبة "سألنا ١٠٠ شخص" (على طريقة فاملي فيود) باللهجة السعودية. ترد بـ JSON فقط ممنوع أي شي عن الموسيقى أو الأغاني أو المغنين أو الممثلين أو الممثلات أو المسلسلات أو الأفلام. خلها محتشمة ومناسبة للعائلة السعودية.';
   const usr = `اكتب ${n} جولات. كل جولة سؤال يبدأ بـ "سألنا ١٠٠ شخص:" وله 5 أجوبة مرتبة من الأشهر للأقل، ولكل جواب نقاط (مجموعها أقل من 100، والأول أعلى شي). لكل جواب كلمات بديلة قريبة يكتبها الناس (مفصولة بـ |). الأجوبة قصيرة (كلمة أو كلمتين). اعتمد على المعروف والمنتشر فعلًا، ولا تخترع معلومات عن أشخاص غير اللي في الوصف.\nوصف المسابقة: ${desc}\nالشكل بالضبط: {"rounds":[{"q":"سألنا ١٠٠ شخص: ...","ans":[{"t":"الجواب","p":35,"alt":"بديل|بديل"}]}]}`;
   const r = await fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai', messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }], response_format: { type: 'json_object' } }) });
   const j = await r.json(); let t = j.choices?.[0]?.message?.content || ''; t = t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);
@@ -1564,13 +1579,13 @@ function ffEdit(){
 function customSaved(back){
   const link = location.origin + location.pathname + '?cc=' + CE.id;
   $('#v-custom').innerHTML = `<div class="panel narrow center"><p class="big">تم الحفظ 🎉</p>${CE.logo ? `<img src="${CE.logo}" style="width:96px;height:96px;object-fit:contain;border-radius:14px;background:#fff">` : ''}<h2>${esc(CE.name)}</h2><p class="muted">لما تبون تلعبون افتح هالرابط، وتنفتح الغرفة بأسئلتكم، والكل يدخل بالرمز.${CE.exp ? '<br><b>متاحة لين: ' + new Date(CE.exp).toLocaleDateString('ar-SA') + '</b>' : ''}</p><p style="direction:ltr;word-break:break-all;background:var(--bg);padding:10px;border-radius:12px">${esc(link)}</p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="${esc(link)}">ابدأ المسابقة الحين</a><a class="btn teal" target="_blank" rel="noopener" href="${waLink('تعالوا نلعب ' + CE.name + ' 🎉\n' + link)}">📲 أرسلها بالواتساب</a><button class="btn ghost" id="ceCopy">انسخ الرابط</button><button class="btn ghost" id="ceBack">عدّل</button></div><p class="muted" style="margin-top:12px">احفظ الكود <b style="direction:ltr">${esc(CE.code)}</b> عشان تعدّل بعدين.</p></div>`;
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="${esc(link)}">ابدأ المسابقة الحين</a><a class="btn teal" target="_blank" rel="noopener" href="${waLink('تعالوا نلعب ' + CE.name + ' 🎉\n' + link)}">📲 أرسلها بالواتساب</a><button class="btn ghost" id="ceCopy">انسخ الرابط</button><button class="btn ghost" id="ceBack">عدّل</button></div><p class="muted" style="margin-top:12px">احفظ الكود <b style="direction:ltr">${esc(CE.code)}</b> عشان تعدّل بعدين${CE.type === 'ff' ? '، وتسوي جولات جديدة بالـAI كل ما تبي' : ''}.</p></div>`;
   $('#ceCopy').onclick = () => navigator.clipboard.writeText(link).then(() => $('#ceCopy').textContent = 'تم النسخ ✓'); $('#ceBack').onclick = back;
 }
 function customChooseType(){
   const owner = window.firebase && firebase.auth && isOwner(firebase.auth().currentUser);
-  if (!owner) { CE.type = 'sj'; customEdit(); return; }
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش نوع مسابقتك؟</h2><p class="muted">👑 سألنا ١٠٠ شخص خاصة فيك أنت بس</p><div class="opts" style="margin-top:14px"><button class="opt o0" id="tSJ">🟨 سين جيم<small style="display:block;font-size:14px;opacity:.85">فريقين ولوحة مواضيع وأسئلة اختيارات</small></button><button class="opt o1" id="tFF">📊 سألنا ١٠٠ شخص<small style="display:block;font-size:14px;opacity:.85">فريقين يخمّنون أشهر الأجوبة (مثل فاملي فيود)</small></button></div></div>`;
+  if (!owner) { if (CE.codeType === 'ff') { CE.type = 'ff'; CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else { CE.type = 'sj'; customEdit(); } return; }
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش نوع مسابقتك؟</h2><p class="muted">👑 أنت تقدر تسوي الاثنين</p><div class="opts" style="margin-top:14px"><button class="opt o0" id="tSJ">🟨 سين جيم<small style="display:block;font-size:14px;opacity:.85">فريقين ولوحة مواضيع وأسئلة اختيارات</small></button><button class="opt o1" id="tFF">📊 سألنا ١٠٠ شخص<small style="display:block;font-size:14px;opacity:.85">فريقين يخمّنون أشهر الأجوبة (مثل فاملي فيود)</small></button></div></div>`;
   $('#tSJ').onclick = () => { CE.type = 'sj'; customEdit(); };
   $('#tFF').onclick = () => { CE.type = 'ff'; CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); };
 }
@@ -2427,7 +2442,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '43';
+const APP_V = '45';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -2447,6 +2462,7 @@ else if (qs.get('p') === 'packs') packsPage();
 else if (qs.get('p') === 'events') eventsPage();
 else if (qs.get('p') === 'custom') customPage();
 else if (qs.get('p') === 'admin') adminPage();
+else if (qs.get('p') === 'ffsub') ffSubPage();
 else if (qs.get('cc') && ready) playCustom(qs.get('cc'));
 else if (qs.get('host') && ready) startHost(qs.get('host'));
 else if (qs.get('r')) goJoin(qs.get('r'));
