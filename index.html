@@ -1339,15 +1339,16 @@ function packsPage(){
   $('#v-packs').innerHTML = `<div class="panel narrow center"><h2>💎 الباقات</h2><p class="lead" style="margin-inline:auto">كل الباقات <b>مجانية</b> 🎉 وتلقاها مفتوحة لك في سين جيم وسؤال سريع.</p>
     <div class="chips" style="justify-content:center;margin:12px 0">${Object.keys(PACKS).map(k => `<span class="chip">${PACKS[k].n} ✓</span>`).join('')}</div>
     <a class="btn" href="./">العب الحين</a>
-    <div class="panel" style="background:var(--bg);margin-top:16px"><b>تبي موضوع جديد؟</b><p class="muted" style="font-size:14px">اقترحه علينا ونضيفه مجاناً.</p><input id="pqT" maxlength="80" placeholder="اكتب الموضوع" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0"><button class="btn teal" id="pqGo" style="width:100%;margin-top:10px">📲 أرسل الاقتراح بالواتساب</button><p id="pqMsg" class="muted"></p></div></div>`;
-  $('#pqGo').onclick = () => { const t = $('#pqT').value.trim(); if (!t) { $('#pqMsg').textContent = 'اكتب الموضوع'; $('#pqT').focus(); return; } window.open(waOrder('السلام عليكم، أقترح موضوع أسئلة في جمعتنا: ' + t), '_blank'); };
+    <div class="panel" style="background:var(--bg);margin-top:16px"><b>✨ تبي باقة بموضوع ثاني؟</b><p class="muted" style="font-size:14px">اكتب الموضوع والـAI يجهّز لك أسئلته الحين وتلعبون.</p><input id="pqT" maxlength="80" placeholder="مثلاً: الدوري السعودي، الطبخ، الهلال..." style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0"><button class="btn teal" id="pqGo" style="width:100%;margin-top:10px">✨ جهّز الباقة</button><p id="pqMsg" class="muted"></p></div></div>`;
+  $('#pqGo').onclick = e => { const t = $('#pqT').value.trim(); if (!t) { $('#pqMsg').textContent = 'اكتب الموضوع'; $('#pqT').focus(); return; } newFreeComp(e.target, { type: 'sj', topics: [t] }); };
 }
-async function newFreeComp(btn){
-  if (btn) { btn.disabled = true; btn.textContent = 'لحظة...'; }
+async function newFreeComp(btn, pre){
+  if (btn) { btn.disabled = true; btn.textContent = pre ? '✨ نجهّزها... (١٠-٣٠ ثانية)' : 'لحظة...'; }
   try { const c = genCode(8); await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, free: true });
     CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '', ff: null, codeType: '' };
+    if (pre) { CE.type = pre.type; await quickGen(pre.topics); show('custom'); history.replaceState(null, '', '?p=custom'); return; }
     show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType();
-  } catch(e){ if (btn) { btn.disabled = false; btn.textContent = 'صار خطأ، جرّب مرة ثانية'; } } }
+  } catch(e){ if (btn) { btn.disabled = false; btn.textContent = 'ما ضبط، اضغط مرة ثانية'; } } }
 function eventsPage(){
   show('events'); history.replaceState(null, '', '?p=events');
   $('#v-events').innerHTML = `<div class="panel narrow center"><h2>🎉 مسابقة خاصة لك ولربعك</h2><p class="lead" style="margin-inline:auto">مسابقة سين جيم بأسئلتكم أنتم وشعاركم، والكل يلعب من جواله. <b>مجاناً</b> 🎁</p>
@@ -1585,14 +1586,25 @@ function customSaved(back){
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="${esc(link)}">ابدأ المسابقة الحين</a><a class="btn teal" target="_blank" rel="noopener" href="${waLink('تعالوا نلعب ' + CE.name + ' 🎉\n' + link)}">📲 أرسلها بالواتساب</a><button class="btn ghost" id="ceCopy">انسخ الرابط</button><button class="btn ghost" id="ceBack">عدّل</button></div><p class="muted" style="margin-top:12px">احفظ الكود <b style="direction:ltr">${esc(CE.code)}</b> عشان تعدّل بعدين${CE.type === 'ff' ? '، وتسوي جولات جديدة بالـAI كل ما تبي' : ''}.</p></div>`;
   $('#ceCopy').onclick = () => navigator.clipboard.writeText(link).then(() => $('#ceCopy').textContent = 'تم النسخ ✓'); $('#ceBack').onclick = back;
 }
+const COMP_TYPES = [
+  { id: 'sj', name: '🟨 سين جيم', desc: 'فريقين ولوحة مواضيع وأسئلة اختيارات', ok: () => true },
+  { id: 'ff', name: '📊 سألنا ١٠٠ شخص', desc: 'فريقين يخمّنون أشهر الأجوبة', ok: () => (window.firebase && firebase.auth && isOwner(firebase.auth().currentUser)) || FF_PUBLIC || CE.codeType === 'ff' }
+];
 function customChooseType(){
-  const owner = window.firebase && firebase.auth && isOwner(firebase.auth().currentUser), ffOk = owner || FF_PUBLIC || CE.codeType === 'ff';
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش المسابقة اللي تبيها؟</h2><div class="opts" style="margin-top:14px"><button class="opt o0" id="tSJ">🟨 سين جيم<small style="display:block;font-size:14px;opacity:.85">فريقين ولوحة مواضيع وأسئلة اختيارات</small></button>${ffOk ? '<button class="opt o1" id="tFF">📊 سألنا ١٠٠ شخص<small style="display:block;font-size:14px;opacity:.85">فريقين يخمّنون أشهر الأجوبة</small></button>' : ''}</div></div>`;
-  $('#tSJ').onclick = () => { CE.type = 'sj'; quickTopic(); };
-  if (ffOk) $('#tFF').onclick = () => { CE.type = 'ff'; quickTopic(); };
+  const list = COMP_TYPES.filter(t => t.ok());
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش المسابقة اللي تبيها؟</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${list.map((t, i) => `<button class="opt o${i % 4}" data-ct="${t.id}" style="width:100%">${t.name}<small style="display:block;font-size:14px;opacity:.85">${t.desc}</small></button>`).join('')}</div></div>`;
+  document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { CE.type = b.dataset.ct; quickTopic(); });
 }
 const QT_TOPICS = ['🇸🇦 السعودية', '🍽️ أكل ومطاعم', '⚽ رياضة', '🧠 معلومات عامة', '🕌 تاريخ إسلامي', '✈️ سفر وبلدان', '🚗 سيارات', '🏠 الحياة اليومية', '🌙 رمضان والعيد', '🐪 البر والكشتات', '🧩 ألغاز وذكاء', '🐾 حيوانات'];
 async function aiRetry(fn, ok){ for (let i = 0; i < 4; i++) { try { const r = await fn(); if (ok(r)) return r; } catch(e){} await new Promise(s => setTimeout(s, 4000 + i * 3000)); } throw new Error('ai'); }
+async function quickGen(picked){
+  const ff = CE.type === 'ff', topic = picked.join('، ');
+  CE.name = CE.name || ('مسابقة ' + picked.slice(0, 2).join(' و')); await db.ref('ccodes/' + CE.code + '/used').transaction(v => v || CE.id); CE.id = (await db.ref('ccodes/' + CE.code + '/used').get()).val();
+  if (ff) { const rs = await aiRetry(() => aiWriteFF('أسئلة عن: ' + topic, 5), x => x.length >= 3); CE.ff = rs.map(r => ({ q: r.q, ans: r.ans.sort((x, y) => y.p - x.p) }));
+    await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, type: 'ff', name: CE.name, logo: CE.logo || '', ff: CE.ff, t: Date.now() }); customSaved(ffEdit); }
+  else { const n = Math.min(6, Math.max(4, picked.length)); const cats = await aiRetry(() => aiWrite('أسئلة عن: ' + topic + '. وزّع المواضيع على اللي اختاره.', n), x => x.length >= 2); CE.cats = cats;
+    await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, name: CE.name, logo: CE.logo || '', cats, t: Date.now() }); customSaved(customEdit); }
+}
 function quickTopic(){
   const ff = CE.type === 'ff';
   $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش تبينا نسألكم عنه؟</h2><p class="muted">اختر موضوع، أو أكثر من موضوع</p>
@@ -1605,12 +1617,8 @@ function quickTopic(){
   $('#qtManual').onclick = () => { if (ff) { CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else customEdit(); };
   $('#qtGo').onclick = async () => { const m = $('#qtMsg'), b = $('#qtGo'); const picked = [...sel].map(k => QT_TOPICS[k].replace(/^\S+\s/, '')), own = $('#qtOwn').value.trim(); if (own) picked.push(own);
     if (!picked.length) { m.textContent = 'اختر موضوع واحد على الأقل'; return; }
-    const topic = picked.join('، '); b.disabled = true; b.textContent = '✨ نجهّز أسئلتكم... (١٠-٣٠ ثانية)'; m.textContent = '';
-    try { CE.name = CE.name || ('مسابقة ' + picked.slice(0, 2).join(' و')); await db.ref('ccodes/' + CE.code + '/used').transaction(v => v || CE.id); CE.id = (await db.ref('ccodes/' + CE.code + '/used').get()).val();
-      if (ff) { const rs = await aiRetry(() => aiWriteFF('أسئلة عن: ' + topic, 5), x => x.length >= 3); CE.ff = rs.map(r => ({ q: r.q, ans: r.ans.sort((x, y) => y.p - x.p) }));
-        await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, type: 'ff', name: CE.name, logo: CE.logo || '', ff: CE.ff, t: Date.now() }); customSaved(ffEdit); }
-      else { const n = Math.min(6, Math.max(4, picked.length)); const cats = await aiRetry(() => aiWrite('أسئلة عن: ' + topic + '. وزّع المواضيع على اللي اختاره.', n), x => x.length >= 2); CE.cats = cats;
-        await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, name: CE.name, logo: CE.logo || '', cats, t: Date.now() }); customSaved(customEdit); }
+    b.disabled = true; b.textContent = '✨ نجهّز أسئلتكم... (١٠-٣٠ ثانية)'; m.textContent = '';
+    try { await quickGen(picked);
     } catch(e){ b.disabled = false; b.textContent = '✨ يلا نلعب'; m.textContent = 'ما ضبط، اضغط مرة ثانية'; } };
 }
 
@@ -2466,7 +2474,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '49';
+const APP_V = '50';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
