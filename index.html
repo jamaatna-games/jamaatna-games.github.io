@@ -419,7 +419,7 @@ const ICON = {
 const GAMES = [
   {id:'ff', name:'سألنا ١٠٠ شخص', desc:'فريقين يخمّنون أشهر الأجوبة، و٣ أغلاط والفريق الثاني يسرق النقاط.', cls:'g3', min:2, priv:true},
   {id:'t10', name:'التوب ١٠', desc:'فريقين وسؤال له ١٠ أجوبة مرتبة، مثل أكبر ١٠ مدن. كل فريق يجاوب جواب بدوره، والجواب ياخذ نقاط بمركزه: العاشر بـ ١٠ والأول بنقطة.', cls:'g2', min:1},
-  {id:'pic', name:'تحدي الصور', desc:'تطلع صور ورموز، ركّبها مع بعض وطلّع الكلمة. مثل 🐱 + ر = قطر. الجواب بدون تلميح بـ ١٠ نقاط، وبعد التلميح بـ ٥.', cls:'g4', min:1},
+  {id:'pic', name:'تحدي الصور', desc:'فريقين. تطلع صور ورموز، ركّبها وطلّع الكلمة، مثل 🐱 + ر = قطر. كل فريق عنده ٣٠ ثانية، وإذا ما جابها تروح للفريق الثاني مع تلميح.', cls:'g4', min:1},
   {id:'sj', name:'سين جيم', desc:'فريقين، و٢٢ موضوع يختار منها كل فريق ٣. كل سؤال بـ ٢٠٠ أو ٤٠٠ أو ٦٠٠ نقطة، ولو غلط فريق الثاني يقدر يسرق النقاط!', cls:'g1', min:2},
   {id:'quiz', name:'سؤال سريع', desc:'أسئلة معلومات عامة، الأسرع والأصح ياخذ نقاط أكثر.', cls:'g1', min:1},
   {id:'flags', name:'خمّن العلم', desc:'يطلع علم دولة وأنت تختار اسمها قبل الوقت.', cls:'g2', min:1},
@@ -1603,7 +1603,7 @@ function ffEndHtml(r){ const f = r.ff; if (!f) return ''; const w = f.pts[0] ===
 
 
 // ====== تحدي الصور ======
-const PIC_N = 10, PIC_TIME = 60000, PIC_HINT = 30000;
+const PIC_N = 10, PIC_TURN = 30000;
 const PIC_BANK = [
   [['🌊', 'ين'], 'البحرين', 'بحرين', 'دولة'], [['🥛', 'ان'], 'لبنان', '', 'دولة'], [['🐱', 'ر'], 'قطر', '', 'دولة'], [['🥕', 'ائر'], 'الجزائر', 'جزائر', 'دولة'],
   [['ع', '👨 (Man)'], 'عمان', 'عُمان', 'دولة'], [['💰', 'ي'], 'مالي', '', 'دولة في أفريقيا'], [['🌹 (Rose)', 'يا'], 'روسيا', '', 'دولة'], [['⚫ (أسود)', 'ان'], 'السودان', 'سودان', 'دولة'],
@@ -1624,10 +1624,11 @@ function picParts(it){ return `<div style="display:flex;gap:12px;justify-content
 function picView(r, me){
   const c = r.pic; if (!c) return ''; const it = c.items[c.round], rev = r.phase === 'picrev', hint = c.hint || rev;
   const scores = `<div style="display:flex;gap:10px;justify-content:center;margin:8px 0">${[0, 1].map(k => `<div class="panel center" style="flex:1;max-width:260px;padding:10px"><div style="font-weight:900">${SJ_T[k]}</div><div class="big" style="margin:2px 0">${(c.pts || [0, 0])[k]}</div><div class="muted" style="font-size:13px">${picMembers(r, k).map(p => esc(p.name)).join('، ')}</div></div>`).join('')}</div>`;
-  const head = `<p class="muted center" style="margin:0">صورة ${c.round + 1} من ${c.items.length}</p>${scores}<p class="center" style="font-weight:900;margin:6px 0">ركّب الصور وطلّع الكلمة 👇</p>${picParts(it)}${hint ? `<p class="center" style="margin:4px 0">💡 التلميح: <b>${esc(it.hint)}</b> <span class="muted">(الجواب الحين بـ ٥ نقاط)</span></p>` : `<p class="center muted" style="margin:4px 0">بدون تلميح = ١٠ نقاط</p>`}`;
+  const head = `<p class="muted center" style="margin:0">صورة ${c.round + 1} من ${c.items.length}</p>${scores}<p class="center" style="font-weight:900;margin:6px 0">ركّب الصور وطلّع الكلمة 👇</p>${picParts(it)}${hint ? `<p class="center" style="margin:4px 0">💡 التلميح: <b>${esc(it.hint)}</b> <span class="muted">(الجواب الحين بـ ٥ نقاط)</span></p>` : `<p class="center muted" style="margin:4px 0">الجواب الحين بـ ١٠ نقاط</p>`}`;
   if (rev) { const w = c.win; return head + `<div class="panel center" style="margin-top:8px"><p class="big" style="margin:0">${esc(it.a)}</p><p style="margin:6px 0 0">${w ? `✅ ${esc(w.name)} جابها لـ ${SJ_T[w.team]} (+${w.pts})` : '⏰ محد جابها'}</p></div>`; }
-  const box = me != null ? `<form id="picF" style="display:flex;gap:8px;max-width:560px;margin:12px auto 0"><input id="picIn" autocomplete="off" maxlength="40" placeholder="وش الكلمة؟" style="flex:1;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:0"><button class="btn teal">جاوب</button></form>` : '';
-  return head + `${(c.wrong || []).length ? `<div class="chips" style="justify-content:center;margin-top:6px">${c.wrong.slice(-5).map(w => `<span class="chip off">✗ ${esc(w)}</span>`).join('')}</div>` : ''}` + box;
+  const turnTxt = `<p class="center" style="font-weight:900;margin:6px 0">⏳ دور ${SJ_T[c.turn || 0]} (٣٠ ثانية)${c.stage ? ' — فرصة الفريق الثاني!' : ''}</p>`, myT = me != null ? picTeam(r, me) : null;
+  const box = me != null && myT === (c.turn || 0) ? `<form id="picF" style="display:flex;gap:8px;max-width:560px;margin:12px auto 0"><input id="picIn" autocomplete="off" maxlength="40" placeholder="وش الكلمة؟" style="flex:1;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:0"><button class="btn teal">جاوب</button></form>` : me != null ? '<p class="muted center" style="margin-top:10px">انتظر، الدور على الفريق الثاني...</p>' : '';
+  return head + turnTxt + `${(c.wrong || []).length ? `<div class="chips" style="justify-content:center;margin-top:6px">${c.wrong.slice(-5).map(w => `<span class="chip off">✗ ${esc(w)}</span>`).join('')}</div>` : ''}` + box;
 }
 function picBind(r){ const fm = $('#picF'); if (!fm || !P) return; const inp = $('#picIn'); inp.focus(); fm.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.value = ''; R(P.code).child('pic/g').transaction(x => x || { t: v.slice(0, 40), by: pid }); }; }
 let picBusy = false;
@@ -1635,17 +1636,18 @@ async function picHost(r){
   const c = r.pic; if (!c || picBusy) return; const exp = r.deadline && now() >= r.deadline, ref = R(H.code); picBusy = true;
   try {
     if (r.phase === 'picq') { const it = c.items[c.round];
-      if (c.g) { const ok = ffMatch(c.g.t, [{ t: it.a, alt: it.alt }]) === 0, by = (r.players || {})[c.g.by];
+      if (c.g && picTeam(r, c.g.by) !== (c.turn || 0)) await ref.update({ 'pic/g': null });
+      else if (c.g) { const ok = ffMatch(c.g.t, [{ t: it.a, alt: it.alt }]) === 0, by = (r.players || {})[c.g.by];
         if (ok && by) { const team = picTeam(r, c.g.by), pts = c.hint ? 5 : 10, up = { 'pic/g': null, 'pic/win': { name: by.name, team: team ?? 0, pts }, phase: 'picrev', deadline: now() + 7000 }; up['pic/pts/' + (team ?? 0)] = ((c.pts || [0, 0])[team ?? 0] || 0) + pts; up['players/' + c.g.by + '/score'] = (by.score || 0) + pts; await ref.update(up); }
         else await ref.update({ 'pic/g': null, 'pic/wrong': (c.wrong || []).concat(c.g.t) }); }
-      else if (exp) await ref.update({ phase: 'picrev', 'pic/win': null, deadline: now() + 7000 });
-      else if (!c.hint && now() >= (c.hintAt || 0)) await ref.update({ 'pic/hint': true }); }
+      else if (exp && !c.stage && picMembers(r, 1 - (c.turn || 0)).length) await ref.update({ 'pic/stage': 1, 'pic/turn': 1 - (c.turn || 0), 'pic/hint': true, deadline: now() + PIC_TURN });
+      else if (exp) await ref.update({ phase: 'picrev', 'pic/win': null, deadline: now() + 7000 }); }
     else if (r.phase === 'picrev' && exp) await picNext(r);
   } finally { picBusy = false; }
 }
-function picNext(r){ r = r || H.room; const n = r.pic.round + 1; if (n >= r.pic.items.length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update({ 'pic/round': n, 'pic/g': null, 'pic/win': null, 'pic/wrong': null, 'pic/hint': false, 'pic/hintAt': now() + PIC_HINT, phase: 'picq', deadline: now() + PIC_TIME }); }
+function picNext(r){ r = r || H.room; const n = r.pic.round + 1; if (n >= r.pic.items.length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update({ 'pic/round': n, 'pic/g': null, 'pic/win': null, 'pic/wrong': null, 'pic/hint': false, 'pic/stage': 0, 'pic/turn': n % 2, phase: 'picq', deadline: now() + PIC_TURN }); }
 function picBots(r, bots, K){ const c = r.pic; if (!c || r.phase !== 'picq' || c.g) return; const it = c.items[c.round];
-  bots.forEach(b => botDo(K + 'pic' + c.round + b.id, 15000, 55000, () => R(H.code).child('pic/g').transaction(x => x || { t: Math.random() < .5 ? it.a : rnd(['قلب', 'بيت', 'سيارة', 'مدري']), by: b.id }))); }
+  bots.filter(b => picTeam(r, b.id) === (c.turn || 0)).forEach(b => botDo(K + 'pic' + c.round + '-' + (c.stage || 0) + b.id, 6000, 26000, () => R(H.code).child('pic/g').transaction(x => x || { t: Math.random() < .5 ? it.a : rnd(['قلب', 'بيت', 'سيارة', 'مدري']), by: b.id }))); }
 function picEndHtml(r){ const c = r.pic; if (!c) return ''; const p = c.pts || [0, 0], w = p[0] === p[1] ? -1 : p[0] > p[1] ? 0 : 1; return `<p class="big center">${w < 0 ? 'تعادل! 🤝' : 'فاز ' + SJ_T[w] + ' 🏆'}</p><div style="display:flex;gap:10px;justify-content:center;margin:8px 0">${[0, 1].map(k => `<div class="panel center" style="flex:1;max-width:260px;padding:10px"><div style="font-weight:900">${SJ_T[k]}</div><div class="big">${p[k]}</div></div>`).join('')}</div>`; }
 
 // ====== التوب ١٠ ======
@@ -1935,7 +1937,7 @@ async function startGame(){
   logE({ k: 'game', g: H.room.game, code: H.code, n: players(H.room).length, names: players(H.room).map(p => p.name).join('، ') });
   { const ps = players(H.room); notifyOwner('بدأت لعبة 🎮', `${gameOf(H.room.game).name} · غرفة ${H.code}\n👥 ${ps.length} لاعبين: ${ps.map(p => p.name).join('، ')}\n🕒 ${nowTxt()}`, 'video_game'); }
   const r = H.room, up = { round: 0, answers: null, votes: null, race: null, spy: null, deadline: null, gid: now() };
-  if (r.game === 'pic') { const items = await pickFresh('pic', PIC_BANK, x => hId(x.a), Math.min(PIC_N, PIC_BANK.length)); const team = {}; players(r).forEach((p, i) => team[p.id] = i % 2); up.pic = { items, round: 0, team, pts: [0, 0], g: null, win: null, wrong: null, hint: false, hintAt: now() + PIC_HINT }; up.phase = 'picq'; up.deadline = now() + PIC_TIME; }
+  if (r.game === 'pic') { const items = await pickFresh('pic', PIC_BANK, x => hId(x.a), Math.min(PIC_N, PIC_BANK.length)); const team = {}; players(r).forEach((p, i) => team[p.id] = i % 2); up.pic = { items, round: 0, team, pts: [0, 0], g: null, win: null, wrong: null, hint: false, stage: 0, turn: 0 }; up.phase = 'picq'; up.deadline = now() + PIC_TURN; }
   if (r.game === 't10') { let items = r.ct10; if (!items) { let bank = T10_BANK; try { const b = (await db.ref('t10bank').get()).val(); if (b) bank = Object.values(b).length >= 20 ? Object.values(b) : Object.values(b).concat(T10_BANK); } catch(e){} items = await pickFresh('t10', bank, x => hId(x.q), T10_ROUNDS); } const team = {}; players(r).forEach((p, i) => team[p.id] = i % 2); up.t10 = { items, round: 0, team, turn: 0, pts: [0, 0], open: null, g: null, wrong: null, last: null, rEnd: now() + T10_RTIME }; up.phase = 't10q'; up.deadline = now() + T10_TURN; }
   if (r.game === 'ff' && !r.cffq) { let bank = FF_BANK; try { const b = (await db.ref('ffbank').get()).val(); if (b) bank = Object.values(b); } catch(e){} up.ff = ffStart(r, await pickFresh('ffbank', bank, x => hId(x.q), FF_ROUNDS)); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
   else if (r.game === 'ff') { const rounds = r.cffq; up.ff = ffStart(r, rounds); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
@@ -2253,7 +2255,7 @@ function renderPlayer(){
   if (r.game === 'hhn' && r.phase === 'write' && $('#hForm') && P.hKey === r.started + '-' + r.round) { const hs = $('#hStatus'); if (hs && r.hstop) hs.textContent = '✋ ' + ((players(r).find(p => p.id === r.hstop) || {}).name || '') + ' قال ستوب!'; return; }
   if (r.game === 'wordle' && r.phase === 'play' && $('#wIn') && !wDone(r, pid) && P.wordKey === r.started) { wSync(); const sc = el.querySelector('.bar .chip:last-child'); if (sc) sc.textContent = (me?.name || '') + ' · ' + (me?.score || 0); return; }
   playerFx(r);
-  if (r.game === 'pic' && r.phase === 'picq' && r.pic) { const c = r.pic, k = [c.round, !!c.hint].join('-'); if (P.picKey === k && $('#picIn')) return; P.picKey = k; }
+  if (r.game === 'pic' && r.phase === 'picq' && r.pic) { const c = r.pic, k = [c.round, !!c.hint, c.turn || 0].join('-'); if (P.picKey === k && $('#picIn')) return; P.picKey = k; }
   if (r.game === 't10' && r.phase === 't10q' && r.t10) { const t = r.t10, k = [t.round, t.turn, t10OpenN(t.open), (t.wrong || []).length, !!t.g].join('-'); if (P.t10Key === k && $('#t10In')) return; P.t10Key = k; }
   if (r.game === 'ff' && ['ffq', 'ffsteal'].includes(r.phase) && r.ff) { const f = r.ff, k = [r.phase, f.round, f.strikes || 0, ffOpenN(f.open), !!f.g].join('-'); if (P.ffKey === k && $('#ffIn')) return; P.ffKey = k; }
   if (r.game === 'draw' && r.phase === 'draw' && $('#dCv') && P.dKey === r.started + '-' + r.round && !!$('#dForm') === (r.drawer !== pid && !(r.dg || {})[pid])) { drawPaint($('#dCv'), r.ds); const gl = $('#dGl'); if (gl) gl.innerHTML = drawGuessList(r); return; }
@@ -2682,7 +2684,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '70';
+const APP_V = '71';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
