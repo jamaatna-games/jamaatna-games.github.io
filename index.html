@@ -1448,8 +1448,9 @@ function adminPage(){
       $('#adF').onsubmit = e => { e.preventDefault(); const c = $('#adCode').value; if (!c) return; $('#adMsg').textContent = '...'; au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
+      <div class="panel" style="margin-top:14px"><h3>📊 الإحصائيات</h3><div id="adSt" class="stgrid"><span class="muted">نحمّل...</span></div><p class="center" style="margin:10px 0 0"><a href="?p=stats">التفاصيل بالساعة والأيام ←</a></p></div>
       <div class="panel" style="margin-top:14px"><h3>🎉 كل المسابقات</h3><div id="adList" class="muted">نحمّل...</div></div>${ownCodesHtml()}</div>`;
-    $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminStats(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -2459,6 +2460,14 @@ async function ownLoad(){
     <div class="scroll"><table class="htab"><thead><tr><th>الوقت</th><th>الاسم</th><th>وش سوّى</th><th>التفاصيل</th></tr></thead><tbody>${E.filter(e => e.k !== 'view').slice(0, 150).map(e => `<tr><td>${fmt(e.t)}</td><td>${esc(e.name || '—')}</td><td>${esc(act(e))}</td><td>${esc(e.names || '')}</td></tr>`).join('') || '<tr><td colspan="4">لا يوجد</td></tr>'}</tbody></table></div>
     <p class="muted" style="font-size:13px">آخر 30 يوم. الأسماء هي اللي كتبها كل واحد لما دخل غرفة.</p>`;
 }
+async function adminStats(){
+  try { const nowD = new Date(), cur = rKey(nowD), yest = rKey(new Date(nowD - 864e5)).day;
+    const [ut, uy, vt, ev] = await Promise.all([db.ref('stats/u/' + cur.day).get(), db.ref('stats/u/' + yest).get(), db.ref('stats/v/' + cur.day).get(), db.ref('stats/e').orderByChild('t').startAt(Date.now() - 864e5).get()]);
+    const U = ut.val() || {}, UY = uy.val() || {}, V = vt.val() || {}, E = Object.values(ev.val() || {});
+    const uniq = o => new Set(Object.values(o).flatMap(x => Object.keys(x))).size;
+    const tiles = [['الحين (هالساعة)', Object.keys(U[cur.hour] || {}).length], ['زوار اليوم', uniq(U)], ['زوار أمس', uniq(UY)], ['زيارات اليوم', Object.values(V).reduce((a, b) => a + b, 0)], ['غرف آخر ٢٤ ساعة', E.filter(e => e.k === 'room').length], ['ألعاب آخر ٢٤ ساعة', E.filter(e => e.k === 'game' || e.k === 'solo').length]];
+    $('#adSt').innerHTML = tiles.map(([t, n]) => `<div class="stc"><span class="muted">${t}</span><b>${n}</b></div>`).join('');
+  } catch(e){ const el = $('#adSt'); if (el) el.textContent = 'ما قدرت أحمّل الإحصائيات'; } }
 async function showStats(){
   show('stats'); if (!db) return; ownInit();
   const draw = async () => {
@@ -2479,7 +2488,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '54';
+const APP_V = '55';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
