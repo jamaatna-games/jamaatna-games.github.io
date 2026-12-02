@@ -368,7 +368,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
     <button class="btn" id="ownLogin">سجّل دخول بـ Google</button>
     <div id="ownData"></div>
   </div>
-  <p class="muted" style="font-size:14px">الزائر يعني جهاز واحد فتح الموقع. لو نفس الشخص فتحه أكثر من مرة في نفس الساعة ينحسب مرة وحدة، والزيارات تحسب كل فتحة. التوقيت بتوقيت السعودية. الصفحة تتحدث تلقائي.</p>
+  <p class="muted" style="font-size:14px">كل شخص (جهاز) ينحسب مرة وحدة بس، حتى لو فتح الموقع أكثر من مرة. التوقيت بتوقيت السعودية. الصفحة تتحدث تلقائي.</p>
 </main>
 
 <!-- شاشة المضيف -->
@@ -2465,7 +2465,7 @@ async function adminStats(){
     const [ut, uy, vt, ev] = await Promise.all([db.ref('stats/u/' + cur.day).get(), db.ref('stats/u/' + yest).get(), db.ref('stats/v/' + cur.day).get(), db.ref('stats/e').orderByChild('t').startAt(Date.now() - 864e5).get()]);
     const U = ut.val() || {}, UY = uy.val() || {}, V = vt.val() || {}, E = Object.values(ev.val() || {});
     const uniq = o => new Set(Object.values(o).flatMap(x => Object.keys(x))).size;
-    const tiles = [['الحين (هالساعة)', Object.keys(U[cur.hour] || {}).length], ['زوار اليوم', uniq(U)], ['زوار أمس', uniq(UY)], ['زيارات اليوم', Object.values(V).reduce((a, b) => a + b, 0)], ['غرف آخر ٢٤ ساعة', E.filter(e => e.k === 'room').length], ['ألعاب آخر ٢٤ ساعة', E.filter(e => e.k === 'game' || e.k === 'solo').length]];
+    const tiles = [['الحين (هالساعة)', Object.keys(U[cur.hour] || {}).length], ['زوار اليوم', uniq(U)], ['زوار أمس', uniq(UY)], ['غرف آخر ٢٤ ساعة', E.filter(e => e.k === 'room').length], ['ألعاب آخر ٢٤ ساعة', E.filter(e => e.k === 'game' || e.k === 'solo').length]];
     $('#adSt').innerHTML = tiles.map(([t, n]) => `<div class="stc"><span class="muted">${t}</span><b>${n}</b></div>`).join('');
   } catch(e){ const el = $('#adSt'); if (el) el.textContent = 'ما قدرت أحمّل الإحصائيات'; } }
 async function showStats(){
@@ -2477,18 +2477,18 @@ async function showStats(){
     const U = {}, V = {};
     await Promise.all(days.map(async d => { const [u, v] = await Promise.all([db.ref('stats/u/' + d).get(), db.ref('stats/v/' + d).get()]); U[d] = u.val() || {}; V[d] = v.val() || {}; }));
     const uh = k => Object.keys((U[k.day] || {})[k.hour] || {}).length, vh = k => ((V[k.day] || {})[k.hour]) || 0;
-    const dayU = d => new Set(Object.values(U[d] || {}).flatMap(o => Object.keys(o))).size, dayV = d => Object.values(V[d] || {}).reduce((a, b) => a + b, 0);
+    const dayU = d => new Set(Object.values(U[d] || {}).flatMap(o => Object.keys(o))).size, dayV = d => Object.values(U[d] || {}).reduce((a, o) => a + Object.keys(o).length, 0);
     const cur = hours[hours.length - 1], today = cur.day, yest = days[1];
-    $('#stTop').innerHTML = [['هالساعة', uh(cur)], ['اليوم', dayU(today)], ['أمس', dayU(yest)], ['زيارات اليوم', dayV(today)]].map(([t, n]) => `<div class="stc"><span class="muted">${t}</span><b>${n}</b>${t.startsWith('زيارات') ? '' : '<small class="muted">زائر</small>'}</div>`).join('');
+    $('#stTop').innerHTML = [['هالساعة', uh(cur)], ['اليوم', dayU(today)], ['أمس', dayU(yest)], ['آخر ٧ أيام', new Set(days.flatMap(d => Object.values(U[d] || {}).flatMap(o => Object.keys(o)))).size]].map(([t, n]) => `<div class="stc"><span class="muted">${t}</span><b>${n}</b><small class="muted">شخص</small></div>`).join('');
     const mx = Math.max(1, ...hours.map(uh));
-    $('#stHours').innerHTML = hours.slice().reverse().map(k => { const n = uh(k), h = +k.hour, lbl = (h % 12 || 12) + (h < 12 ? ' ص' : ' م'); return `<div class="strow"><span>${lbl}${k.day !== today ? ' <small class="muted">أمس</small>' : ''}</span><div><div class="sb" style="width:${n / mx * 100}%"></div></div><span class="sn">${n} <small class="muted">(${vh(k)})</small></span></div>`; }).join('');
+    $('#stHours').innerHTML = hours.slice().reverse().map(k => { const n = uh(k), h = +k.hour, lbl = (h % 12 || 12) + (h < 12 ? ' ص' : ' م'); return `<div class="strow"><span>${lbl}${k.day !== today ? ' <small class="muted">أمس</small>' : ''}</span><div><div class="sb" style="width:${n / mx * 100}%"></div></div><span class="sn">${n}</span></div>`; }).join('');
     const mxd = Math.max(1, ...days.map(dayU));
     $('#stDays').innerHTML = days.map(d => `<div class="strow"><span>${new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { weekday: 'short', day: 'numeric', month: 'numeric' }).format(new Date(d + 'T12:00:00'))}</span><div><div class="sb" style="width:${dayU(d) / mxd * 100}%"></div></div><span class="sn">${dayU(d)}</span></div>`).join('');
   };
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '55';
+const APP_V = '56';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
