@@ -1592,6 +1592,7 @@ function customChooseType(){
   if (ffOk) $('#tFF').onclick = () => { CE.type = 'ff'; quickTopic(); };
 }
 const QT_TOPICS = ['🇸🇦 السعودية', '🍽️ أكل ومطاعم', '⚽ رياضة', '🧠 معلومات عامة', '🕌 تاريخ إسلامي', '✈️ سفر وبلدان', '🚗 سيارات', '🏠 الحياة اليومية', '🌙 رمضان والعيد', '🐪 البر والكشتات', '🧩 ألغاز وذكاء', '🐾 حيوانات'];
+async function aiRetry(fn, ok){ for (let i = 0; i < 4; i++) { try { const r = await fn(); if (ok(r)) return r; } catch(e){} await new Promise(s => setTimeout(s, 4000 + i * 3000)); } throw new Error('ai'); }
 function quickTopic(){
   const ff = CE.type === 'ff';
   $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش تبينا نسألكم عنه؟</h2><p class="muted">اختر موضوع، أو أكثر من موضوع</p>
@@ -1606,9 +1607,9 @@ function quickTopic(){
     if (!picked.length) { m.textContent = 'اختر موضوع واحد على الأقل'; return; }
     const topic = picked.join('، '); b.disabled = true; b.textContent = '✨ نجهّز أسئلتكم... (١٠-٣٠ ثانية)'; m.textContent = '';
     try { CE.name = CE.name || ('مسابقة ' + picked.slice(0, 2).join(' و')); await db.ref('ccodes/' + CE.code + '/used').transaction(v => v || CE.id); CE.id = (await db.ref('ccodes/' + CE.code + '/used').get()).val();
-      if (ff) { const rs = await aiWriteFF('أسئلة عن: ' + topic, 5); if (rs.length < 3) throw 0; CE.ff = rs.map(r => ({ q: r.q, ans: r.ans.sort((x, y) => y.p - x.p) }));
+      if (ff) { const rs = await aiRetry(() => aiWriteFF('أسئلة عن: ' + topic, 5), x => x.length >= 3); CE.ff = rs.map(r => ({ q: r.q, ans: r.ans.sort((x, y) => y.p - x.p) }));
         await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, type: 'ff', name: CE.name, logo: CE.logo || '', ff: CE.ff, t: Date.now() }); customSaved(ffEdit); }
-      else { const n = Math.min(6, Math.max(4, picked.length)); const cats = await aiWrite('أسئلة عن: ' + topic + '. وزّع المواضيع على اللي اختاره.', n); if (cats.length < 2) throw 0; CE.cats = cats;
+      else { const n = Math.min(6, Math.max(4, picked.length)); const cats = await aiRetry(() => aiWrite('أسئلة عن: ' + topic + '. وزّع المواضيع على اللي اختاره.', n), x => x.length >= 2); CE.cats = cats;
         await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, name: CE.name, logo: CE.logo || '', cats, t: Date.now() }); customSaved(customEdit); }
     } catch(e){ b.disabled = false; b.textContent = '✨ يلا نلعب'; m.textContent = 'ما ضبط، اضغط مرة ثانية'; } };
 }
@@ -2465,7 +2466,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '48';
+const APP_V = '49';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
