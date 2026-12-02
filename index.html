@@ -210,7 +210,6 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
   <nav class="chips" id="topnav">
     <button class="btn" data-new="">+ إنشاء غرفة</button>
     <button class="btn ghost" data-go="join">دخول غرفة</button>
-    <a class="btn ghost" href="?p=azan">🕌 اغتنم</a>
     <a class="btn ghost" href="?p=events">🎉 مسابقة لك ولربعك</a>
     <a class="btn ghost" href="?p=packs">💎 الباقات</a>
     <a class="btn ghost" href="?p=custom">🔑 عندي كود</a>
@@ -260,13 +259,6 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
     <div class="grid" id="gameGrid"></div>
   </section>
 
-  <section class="section">
-    <h2>أدوات</h2>
-    <a class="panel" href="?p=azan" style="display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit">
-      <span style="font-size:44px">🕌</span>
-      <span><b style="font-size:22px">اغتنم</b><br><span class="muted">مواقيت الصلاة والأذان، وتلاوات القرآن بأصوات كبار القرّاء.</span></span>
-    </a>
-  </section>
 
   <section class="section">
     <h2>كيف تلعبون؟</h2>
@@ -2488,7 +2480,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '56';
+const APP_V = '57';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -2501,7 +2493,7 @@ function alertBox(msg){ const w = $('#cfgWarn'); w.textContent = msg; w.classLis
 // ====== التوجيه ======
 const qs = new URLSearchParams(location.search);
 trackVisit(); loadWikiNames(); checkVersion(); loadBoard();
-if (qs.get('p') === 'azan') initAzan();
+if (qs.get('p') === 'azan') location.replace('./');
 else if (qs.get('p') === 'stats') showStats();
 else if (qs.get('p') === 'solo') soloMenu();
 else if (qs.get('p') === 'packs') packsPage();
