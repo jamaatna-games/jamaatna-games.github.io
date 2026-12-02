@@ -897,7 +897,7 @@ const now = () => Date.now() + offset;
 const R = code => db.ref('rooms/' + code);
 
 // ====== الرئيسية ======
-const FF_PUBLIC = false; // لما صاحب الموقع يقول "نزلها" تصير true
+const FF_PUBLIC = true; // لما صاحب الموقع يقول "نزلها" تصير true
 $('#gameGrid').innerHTML = GAMES.filter(g => g.priv && FF_PUBLIC).map(g => `
   <a class="game ${g.cls}" href="?p=ffsub" style="text-decoration:none;color:inherit;box-shadow:inset 0 0 0 3px var(--gold)">
     <span class="ico">${ICON[g.id]}</span>
@@ -1351,7 +1351,7 @@ async function newFreeComp(btn, pre){
   } catch(e){ if (btn) { btn.disabled = false; btn.textContent = 'ما ضبط، اضغط مرة ثانية'; } } }
 function eventsPage(){
   show('events'); history.replaceState(null, '', '?p=events');
-  $('#v-events').innerHTML = `<div class="panel narrow center"><h2>🎉 مسابقة خاصة لك ولربعك</h2><p class="lead" style="margin-inline:auto">مسابقة سين جيم بأسئلتكم أنتم وشعاركم، والكل يلعب من جواله. <b>مجاناً</b> 🎁</p>
+  $('#v-events').innerHTML = `<div class="panel narrow center"><h2>🎉 مسابقة خاصة لك ولربعك</h2><p class="lead" style="margin-inline:auto">سين جيم أو سألنا ١٠٠ شخص، بأسئلة عن الموضوع اللي تختارونه، والكل يلعب من جواله. <b>مجاناً</b> 🎁</p>
     <ul style="text-align:right;line-height:2;padding-inline-start:20px;max-width:420px;margin:0 auto"><li>✨ الـAI يكتب لك الأسئلة عن أي موضوع</li><li>✏️ تعدّلها على كيفك وترفع شعاركم</li><li>📲 ترسل الرابط لربعك وتلعبون</li></ul>
     <button class="btn teal" id="evNew" style="margin-top:16px">🎉 سوّ مسابقتك الحين</button>
     <p class="muted" style="margin-top:14px">سويت مسابقة قبل وتبي تعدّلها؟ <a href="?p=custom">ادخل بالكود</a></p></div>`;
@@ -1609,7 +1609,7 @@ function quickTopic(){
   const ff = CE.type === 'ff';
   $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش تبينا نسألكم عنه؟</h2><p class="muted">اختر موضوع، أو أكثر من موضوع</p>
     <div class="chips" style="justify-content:center;margin:12px 0">${QT_TOPICS.map((t, i) => `<button class="chip" data-qt="${i}">${t}</button>`).join('')}</div>
-    <input id="qtOwn" maxlength="80" placeholder="أو اكتب موضوعك (اختياري)" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0">
+    <label class="field" style="text-align:right">✍️ أو اكتب الموضوع اللي تبيه<input id="qtOwn" maxlength="80" placeholder="مثلاً: الهلال، الطبخ، تاريخ الرياض..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;margin-top:6px"></label>
     <button class="btn teal" id="qtGo" style="width:100%;margin-top:14px">✨ يلا نلعب</button><p id="qtMsg" class="muted"></p>
     <p style="margin-top:6px"><button class="btn ghost sm" id="qtManual">✏️ أبي أكتب الأسئلة بنفسي</button></p></div>`;
   const sel = new Set();
@@ -2474,7 +2474,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '50';
+const APP_V = '51';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
