@@ -1460,6 +1460,14 @@ function applyCfg(c){
 }
 try { if (db) db.ref('cfg').on('value', s => applyCfg(s.val())); } catch(e){}
 if (window.firebase && firebase.auth) firebase.auth().onAuthStateChanged(() => applyCfg(CFG));
+async function adminComps(){
+  const el = $('#adComps'); if (!el) return;
+  try { const c = (await db.ref('custom').get()).val() || {}; const L = Object.entries(c).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+    el.innerHTML = L.length ? L.map(([id, v]) => `<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span style="flex:1"><b>${esc(v.name || 'بدون اسم')}</b> <small class="muted">${v.type === 'ff' ? 'سألنا ١٠٠ شخص' : 'سين جيم'}</small></span><button class="btn sm teal" data-cplay="${id}">▶️ العب</button><button class="btn sm ghost" data-cdel="${id}">🗑️ احذف</button></div>`).join('') : '<p class="muted">ما فيه مسابقات محفوظة.</p>';
+    el.querySelectorAll('[data-cplay]').forEach(b => b.onclick = () => playCustom(b.dataset.cplay));
+    el.querySelectorAll('[data-cdel]').forEach(b => b.onclick = async () => { const v = c[b.dataset.cdel] || {}; if (!confirm('تبي تحذف "' + (v.name || '') + '" نهائياً؟ ما ترجع بعد الحذف.')) return;
+      try { await db.ref('custom/' + b.dataset.cdel).remove(); if (v.code) await db.ref('ccodes/' + v.code).remove(); } catch(e){ alertBox('ما انحذفت: ' + e.message); } adminComps(); });
+  } catch(e){ el.textContent = 'ما قدرت أحمّل المسابقات'; } }
 async function adminCtl(){
   try { CFG = (await db.ref('cfg').get()).val() || {}; } catch(e){}
   const c = CFG || {}, hid = c.hidden || {};
@@ -1491,10 +1499,11 @@ function adminPage(){
       $('#adF').onsubmit = e => { e.preventDefault(); const c = $('#adCode').value; if (!c) return; $('#adMsg').textContent = '...'; au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
+      <div class="panel" style="margin-top:14px"><h3>🗂️ المسابقات المحفوظة</h3><div id="adComps"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🛠️ تحكم كامل بالموقع</h3><div id="adCtl"></div></div>
       <div class="panel" style="margin-top:14px"><h3>📊 الإحصائيات</h3><div id="adSt" class="stgrid"><span class="muted">نحمّل...</span></div><p class="center" style="margin:10px 0 0"><a href="?p=stats">التفاصيل بالساعة والأيام ←</a></p></div>
       <div class="panel" style="margin-top:14px"><h3>🎉 كل المسابقات</h3><div id="adList" class="muted">نحمّل...</div></div>${ownCodesHtml()}</div>`;
-    adminStats(); adminCtl(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminStats(); adminCtl(); adminComps(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -2531,7 +2540,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '61';
+const APP_V = '62';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
