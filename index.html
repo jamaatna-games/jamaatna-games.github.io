@@ -1607,9 +1607,8 @@ async function quickGen(picked){
 }
 function quickTopic(){
   const ff = CE.type === 'ff';
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش تبينا نسألكم عنه؟</h2><p class="muted">اختر موضوع، أو أكثر من موضوع</p>
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش تبينا نسألكم عنه؟</h2><label class="field" style="text-align:right">✍️ اكتب الموضوع اللي تبيه<input id="qtOwn" maxlength="80" placeholder="مثلاً: الهلال، الطبخ، تاريخ الرياض..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;margin-top:6px"></label><p class="muted" style="margin-top:12px">أو اختر من هنا (تقدر تختار أكثر من موضوع)</p>
     <div class="chips" style="justify-content:center;margin:12px 0">${QT_TOPICS.map((t, i) => `<button class="chip" data-qt="${i}">${t}</button>`).join('')}</div>
-    <label class="field" style="text-align:right">✍️ أو اكتب الموضوع اللي تبيه<input id="qtOwn" maxlength="80" placeholder="مثلاً: الهلال، الطبخ، تاريخ الرياض..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;margin-top:6px"></label>
     <button class="btn teal" id="qtGo" style="width:100%;margin-top:14px">✨ يلا نلعب</button><p id="qtMsg" class="muted"></p>
     <p style="margin-top:6px"><button class="btn ghost sm" id="qtManual">✏️ أبي أكتب الأسئلة بنفسي</button></p></div>`;
   const sel = new Set();
@@ -2474,7 +2473,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '51';
+const APP_V = '52';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
