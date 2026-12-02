@@ -1725,8 +1725,12 @@ const COMP_TYPES = [
 ];
 function customChooseType(){
   const list = COMP_TYPES.filter(t => t.ok());
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش المسابقة اللي تبيها؟</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${list.map((t, i) => `<button class="opt o${i % 4}" data-ct="${t.id}" style="width:100%">${t.name}<small style="display:block;font-size:14px;opacity:.85">${t.desc}</small></button>`).join('')}</div></div>`;
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش المسابقة اللي تبيها؟</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${list.map((t, i) => `<button class="opt o${i % 4}" data-ct="${t.id}" style="width:100%">${t.name}<small style="display:block;font-size:14px;opacity:.85">${t.desc}</small></button>`).join('')}
+    <div class="panel" style="background:var(--bg);text-align:right"><b>✍️ أو اكتب المسابقة اللي تبيها</b><input id="ctOwn" maxlength="150" placeholder="مثلاً: توب ١٠ عن أكبر المدن، أو أسئلة عن الهلال..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;margin-top:8px"><p class="muted" style="font-size:14px;margin:8px 0 6px">وش نوعها؟</p><div style="display:flex;gap:8px;flex-wrap:wrap">${list.map(t => `<button class="btn sm teal" data-cto="${t.id}" style="flex:1">${t.name}</button>`).join('')}</div><p id="ctMsg" class="muted center"></p></div></div></div>`;
   document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { CE.type = b.dataset.ct; quickTopic(); });
+  document.querySelectorAll('[data-cto]').forEach(b => b.onclick = async () => { const t = $('#ctOwn').value.trim(), m = $('#ctMsg'); if (!t) { m.textContent = 'اكتب وش المسابقة اللي تبيها'; $('#ctOwn').focus(); return; }
+    document.querySelectorAll('[data-cto]').forEach(x => x.disabled = true); m.textContent = '✨ نجهّزها... (ممكن ياخذ لين دقيقة)'; CE.type = b.dataset.cto; CE.name = t.slice(0, 40);
+    try { await quickGen([t]); } catch(e){ document.querySelectorAll('[data-cto]').forEach(x => x.disabled = false); m.textContent = 'ما ضبط، اضغط مرة ثانية'; } });
 
 }
 const QT_TOPICS = ['🇸🇦 السعودية', '🍽️ أكل ومطاعم', '⚽ رياضة', '🧠 معلومات عامة', '🕌 تاريخ إسلامي', '✈️ سفر وبلدان', '🚗 سيارات', '🏠 الحياة اليومية', '🌙 رمضان والعيد', '🐪 البر والكشتات', '🧩 ألغاز وذكاء', '🐾 حيوانات'];
@@ -2623,7 +2627,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '67';
+const APP_V = '68';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
