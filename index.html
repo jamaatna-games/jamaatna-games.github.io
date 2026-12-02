@@ -370,6 +370,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
 <main id="v-events" class="hide"></main>
 <main id="v-custom" class="hide"></main>
 <main id="v-admin" class="hide"></main>
+<main id="v-info" class="hide"></main>
 <!-- شاشة اللاعب -->
 <main id="v-play" class="hide"></main>
 
@@ -377,6 +378,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
   <span style="width:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b style="font-size:16px">للتواصل والاستفسار</b><a class="btn teal sm" href="https://wa.me/966578217277?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D9%82%D8%B9%20%D8%AC%D9%85%D8%B9%D8%AA%D9%86%D8%A7" target="_blank" rel="noopener">📲 كلمنا واتساب</a></span>
   <span>جمعتنا — ألعاب جماعية للعائلة والأصدقاء</span>
   <span id="footGames"></span>
+  <span style="width:100%;display:flex;gap:14px;flex-wrap:wrap;font-size:14px"><a href="?p=about">من نحن</a><a href="?p=howto">طريقة اللعب</a><a href="?p=privacy">سياسة الخصوصية</a></span>
   <span style="width:100%;font-size:13px">نحفظ الأسماء اللي تكتبونها لما تدخلون الغرف والألعاب اللي تنلعب، عشان نطوّر الموقع.</span>
 </footer>
 </div>
@@ -874,7 +876,7 @@ const carSvg = c => `<svg viewBox="0 0 64 34"><path d="M6 22 12 10h34l10 12h4a2 
 const COLORS = ['#ff5d73','#ffc93c','#2ee6c5','#4da3ff','#b69bff','#9be15d','#ff9f43','#f368e0','#fff7ea','#54a0ff'];
 let pid = ls.get('jm_pid'); if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); ls.set('jm_pid', pid); }
 
-const views = ['home','join','host','play','azan','stats','solo','packs','events','custom','admin'];
+const views = ['home','join','host','play','azan','stats','solo','packs','events','custom','admin','info'];
 function show(v){ document.body.classList.toggle('azcalm', v === 'azan'); if (v !== 'azan') document.body.classList.remove('azbig', 'azday'); else if (typeof AZS !== 'undefined' && AZS.theme === 'day') document.body.classList.add('azday'); views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
 
 // ====== Firebase ======
@@ -963,6 +965,7 @@ const joinUrl = code => location.origin + location.pathname + '?r=' + code;
 function boardHtml(r, me){
   return `<div class="board">${ranked(r).map((p, i) => `<div class="row ${p.id === me ? 'me' : ''}"><span class="n">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="sc">${p.score || 0}</span></div>`).join('') || '<p class="muted center">ما فيه لاعبين</p>'}</div>`;
 }
+function inviteHtml(){ return `<div class="center" style="margin-top:16px"><p class="muted" style="margin:0 0 8px">عجبتكم؟ خلّ ربعك يجربونها 👇</p><a class="btn teal" target="_blank" rel="noopener" href="${waLink('لقيت موقع ألعاب جماعية حلو نلعب فيه مع بعض من الجوال 🎮\nسين جيم، سألنا ١٠٠ شخص، الجاسوس، المافيا وغيرها، ومجاني:\n' + location.origin + '/')}">📲 ادع ربعك يلعبون</a></div>`; }
 function podiumHtml(r){
   const t = ranked(r);
   const cell = (p, c) => p ? `<div class="${c}"><div style="font-size:22px">${esc(p.name)}</div><div>${p.score || 0}</div></div>` : '';
@@ -996,7 +999,7 @@ function renderHost(){
   else if (r.game === 'mafia') body = hostMafia(r);
   else if (r.game === 'hhn') body = hostHhn(r);
   else if (r.game === 'md') body = hostMd(r);
-  if (r.phase === 'end') body = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : ''}${podiumHtml(r)}${boardHtml(r)}<div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
+  if (r.phase === 'end') body = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : ''}${podiumHtml(r)}${boardHtml(r)}${inviteHtml()}<div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
   el.innerHTML = top + body;
   if (r.game === 'draw') drawPaint($('#dCv'), r.ds);
   if (r.phase === 'lobby' && window.QRCode) new QRCode($('#qr'), { text: joinUrl(H.code), width: 180, height: 180 });
@@ -2040,7 +2043,7 @@ function renderPlayer(){
   const head = `<div class="bar"><h3>${g.name}</h3><div class="chips">${showT ? `<span class="timer ptimer" style="font-size:30px">${Math.max(0, Math.ceil((r.deadline - now()) / 1000))}</span>` : ''}<button class="chip" id="sndT" style="border:0;cursor:pointer;font:inherit">${sndOn() ? '🔊' : '🔇'}</button><span class="chip">${esc(me?.name || '')} · ${me?.score || 0}</span></div></div>`;
   let b = '';
   if (r.phase === 'lobby' || r.phase === 'pick') b = lobbyHtml(r, isHost);
-  else if (r.phase === 'end') b = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : ''}${podiumHtml(r)}${boardHtml(r, pid)}</div>`;
+  else if (r.phase === 'end') b = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : ''}${podiumHtml(r)}${boardHtml(r, pid)}${inviteHtml()}</div>`;
   else if (r.game === 'quiz' || r.game === 'flags' || r.game === 'tf') b = playMcq(r);
   else if (r.game === 'draw') b = playDraw(r);
   else if (r.game === 'sj') b = sjView(r, pid);
@@ -2480,13 +2483,35 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '57';
+const APP_V = '58';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
     const m = h.match(/const APP_V = '(\d+)'/);
     if (m && m[1] !== APP_V) { const k = 'jm_rl_' + m[1]; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); location.reload(); } }
   } catch(e){}
+}
+
+function infoPage(k){
+  show('info'); window.scrollTo(0, 0);
+  const G = GAMES.filter(g => !g.priv || FF_PUBLIC);
+  const P = {
+    about: ['من نحن', `<p>جمعتنا موقع ألعاب جماعية عربي، مسوّى عشان يجمع العوايل والربع في السهرات والاستراحات والمناسبات. كل واحد يلعب من جواله، وما يحتاج أحد ينزّل تطبيق أو يسوي حساب.</p>
+      <p>فكرته بسيطة: واحد يفتح غرفة، والباقين يدخلون برمز من ٤ أرقام، ويبدأ اللعب. وتقدرون تعرضون اللعبة على التلفزيون عشان الكل يشوفها.</p>
+      <p>في الموقع ألعاب معلومات مثل سين جيم وسألنا ١٠٠ شخص وسؤال سريع، وألعاب جماعية مثل الجاسوس والمافيا، وألعاب كلمات ورسم مثل إنسان حيوان نبات ووردل وارسم وخمّن. وتقدرون تسوّون مسابقتكم الخاصة عن أي موضوع، والذكاء الاصطناعي يكتب أسئلتها لكم.</p>
+      <p>الموقع كله <b>مجاني</b>، ونحرص إن كل المحتوى يكون محترم ومناسب للعائلة.</p>
+      <p>تبي تقترح فكرة أو لعبة؟ تواصل معنا بالواتساب من الزر تحت الصفحة.</p>`],
+    privacy: ['سياسة الخصوصية', `<p>آخر تحديث: ديسمبر ٢٠٢٦</p>
+      <h3>وش البيانات اللي نحفظها؟</h3><ul><li>الاسم اللي تكتبه لما تدخل غرفة، عشان يطلع للاعبين ولوحة الفائزين.</li><li>إجاباتك ونقاطك داخل الغرفة وقت اللعب.</li><li>رقم عشوائي لجهازك عشان نعرف عدد الزوار بدون ما نعرف مين أنت.</li><li>أسماء الألعاب اللي تنلعب وأوقاتها، عشان نطوّر الموقع.</li><li>المسابقات اللي تسويها وأسئلتها وشعارها لو رفعته.</li></ul>
+      <h3>وش ما نحفظه؟</h3><p>ما نطلب رقم جوال ولا إيميل ولا موقع، وما نبيع أي بيانات لأحد.</p>
+      <h3>الذكاء الاصطناعي</h3><p>لما تطلب من الموقع يكتب أسئلة، الموضوع اللي تكتبه ينرسل لخدمة ذكاء اصطناعي خارجية عشان تكتب الأسئلة. لا تكتب فيه معلومات خاصة.</p>
+      <h3>الخدمات اللي نستخدمها</h3><p>نستخدم Firebase من Google عشان نحفظ الغرف والنتائج، وGitHub Pages لاستضافة الموقع. وممكن مستقبلاً نعرض إعلانات من Google، وGoogle ممكن تستخدم ملفات تعريف الارتباط (الكوكيز) عشان تعرض إعلانات مناسبة. تقدر تتحكم فيها من إعدادات إعلانات Google.</p>
+      <h3>التواصل</h3><p>لأي سؤال أو طلب حذف بياناتك، تواصل معنا بالواتساب من الزر تحت الصفحة.</p>`],
+    howto: ['طريقة اللعب', `<h3>كيف تبدأون؟</h3><ol><li>واحد يضغط "+ إنشاء غرفة" ويختار اللعبة.</li><li>الباقين يضغطون "دخول غرفة" ويكتبون الرمز، أو يفتحون الرابط اللي ينرسل لهم بالواتساب.</li><li>لما يكتمل العدد، صاحب الغرفة يضغط "ابدأ اللعب".</li><li>تقدرون تضيفون لاعبين كمبيوتر لو عددكم قليل.</li></ol>
+      <h3>الألعاب</h3>${G.map(g => `<p><b>${g.name}</b>: ${g.desc} <span class="muted">(أقل عدد: ${g.min})</span></p>`).join('')}`]
+  };
+  const p = P[k] || P.about; document.title = p[0] + ' | جمعتنا';
+  $('#v-info').innerHTML = `<div class="panel narrow" style="line-height:1.9"><h2>${p[0]}</h2>${p[1]}<p class="center" style="margin-top:18px"><a class="btn" href="./">ارجع للألعاب</a></p></div>`;
 }
 function alertBox(msg){ const w = $('#cfgWarn'); w.textContent = msg; w.classList.remove('hide'); }
 
@@ -2495,6 +2520,7 @@ const qs = new URLSearchParams(location.search);
 trackVisit(); loadWikiNames(); checkVersion(); loadBoard();
 if (qs.get('p') === 'azan') location.replace('./');
 else if (qs.get('p') === 'stats') showStats();
+else if (['about', 'privacy', 'howto'].includes(qs.get('p'))) infoPage(qs.get('p'));
 else if (qs.get('p') === 'solo') soloMenu();
 else if (qs.get('p') === 'packs') packsPage();
 else if (qs.get('p') === 'events') eventsPage();
