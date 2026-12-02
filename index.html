@@ -1020,6 +1020,7 @@ function bindHost(){
   on('hBot', () => addBot());
   on('hNoBot', () => clearBots());
   on('hSwitch', () => R(H.code).update({ phase: 'lobby', deadline: null }));
+  on('hEnd', () => { if (confirm('تبي تنهي اللعبة الحين وتطلع النتيجة؟')) R(H.code).update({ phase: 'end', deadline: null }); });
   on('hNext', () => H.room.game === 'sj' ? sjNext() : H.room.game === 'ff' ? ffNext() : nextRound());
   on('hVote', () => R(H.code).update({ phase: 'vote', deadline: now() + 60000 }));
   on('hReveal', () => H.room.game === 'hhn' ? hhnScore() : ['sj', 'ff'].includes(H.room.game) ? R(H.code).update({ deadline: now() }) : hostReveal());
@@ -2113,6 +2114,7 @@ function hostCtl(r){
   else if (gm === 'md') x = ph === 'mshow' ? B('hNext', (r.md || {}).round + 1 >= MD_ROUNDS ? 'النتيجة النهائية' : 'الجولة التالية') : '';
   else if (gm === 'wordle') x = ph === 'play' ? B('hReveal', 'إنهاء الجولة', 'ghost') : '';
   else if (gm === 'mafia') x = { night: B('mNow', 'أنهِ الليل الحين', 'ghost'), morning: B('mDay', 'ابدأ النقاش'), day: B('mVote', 'ابدأ التصويت', 'coral'), dvote: B('mNow', 'أنهِ التصويت', 'ghost'), dreveal: B('mNight', 'الليلة الجاية') }[ph] || '';
+  if (!['lobby', 'end', 'mend'].includes(ph)) x += B('hEnd', '⏹ إنهاء اللعبة', 'ghost');
   return x ? `<div class="panel" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px var(--gold)"><span class="muted" style="width:100%;text-align:center;font-size:14px">👑 أزرار المضيف</span>${x}</div>` : '';
 }
 setInterval(() => { const t = document.querySelector('.ptimer'); if (t && P && P.room && P.room.deadline) t.textContent = Math.max(0, Math.ceil((P.room.deadline - now()) / 1000)); }, 500);
@@ -2477,7 +2479,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '53';
+const APP_V = '54';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
