@@ -1352,7 +1352,7 @@ function packsPage(){
   $('#pqGo').onclick = e => { const t = $('#pqT').value.trim(); if (!t) { $('#pqMsg').textContent = 'اكتب الموضوع'; $('#pqT').focus(); return; } newFreeComp(e.target, { type: 'sj', topics: [t] }); };
 }
 async function newFreeComp(btn, pre){
-  if (btn) { btn.disabled = true; btn.textContent = pre ? '✨ نجهّزها... (١٠-٣٠ ثانية)' : 'لحظة...'; }
+  if (btn) { btn.disabled = true; btn.textContent = pre ? '✨ نجهّزها... (ممكن ياخذ لين دقيقة)' : 'لحظة...'; }
   try { const c = '';
     CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '', ff: null, codeType: '' };
     if (pre) { CE.type = pre.type; await quickGen(pre.topics); if (btn) { btn.disabled = false; btn.textContent = '✨ جهّز الباقة'; } return; }
@@ -1411,7 +1411,7 @@ function customEdit(){
     <button class="btn teal" id="ceSave" style="width:100%;margin-top:14px">احفظ المسابقة</button><p id="ceMsg" class="center muted"></p></div>`;
   const grab = () => document.querySelectorAll('[data-ce]').forEach(i => { const k = i.dataset.ce.split('.'), v = i.value; if (k[0] === 'name') CE.name = v; else if (k.length === 2) CE.cats[k[0]].n = v; else { const q = CE.cats[k[0]].qs[k[1]]; if (k[2] === 'q') q.q = v; else if (k[2] === 'a') q.a = v; else { q.w = q.w || []; q.w[+k[2].slice(1)] = v; } } });
   $('#ceLogo').onchange = e => { const f = e.target.files[0]; if (!f) return; grab(); const img = new Image(); img.onload = () => { const s = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); CE.logo = c.toDataURL('image/png'); if (CE.logo.length > 150000) CE.logo = c.toDataURL('image/jpeg', .8); customEdit(); }; img.src = URL.createObjectURL(f); };
-  $('#aiGo').onclick = async () => { grab(); const d = $('#aiDesc').value.trim(), n = +$('#aiN').value, m = $('#aiMsg'); CE.aiDesc = d; CE.aiN = n; if (d.length < 5) { m.textContent = 'اكتب وصف أكثر شوي'; return; } const b = $('#aiGo'); b.disabled = true; b.textContent = '✨ يكتب الحين... (١٠-٣٠ ثانية)';
+  $('#aiGo').onclick = async () => { grab(); const d = $('#aiDesc').value.trim(), n = +$('#aiN').value, m = $('#aiMsg'); CE.aiDesc = d; CE.aiN = n; if (d.length < 5) { m.textContent = 'اكتب وصف أكثر شوي'; return; } const b = $('#aiGo'); b.disabled = true; b.textContent = '✨ يكتب الحين... (ممكن ياخذ لين دقيقة)';
     try { const cats = await aiWrite(d, n); if (!cats.length) throw new Error('empty'); CE.cats = cats; customEdit(); setTimeout(() => { const mm = $('#aiMsg'); if (mm) mm.textContent = '✅ تمت كتابة الأسئلة، راجعها تحت وعدّل اللي تبيه ثم احفظ.'; }, 50); }
     catch(e){ b.disabled = false; b.textContent = '✨ اكتب الأسئلة'; m.textContent = 'ما ضبط، جرّب مرة ثانية أو غيّر الوصف.'; } };
   const add = $('#ceAdd'); if (add) add.onclick = () => { grab(); CE.cats.push({ n: '', qs: [{}, {}, {}] }); customEdit(); };
@@ -1643,15 +1643,15 @@ async function aiWriteT10(desc, n){
 }
 // يكمّل يجيب أسئلة جديدة للغرفة وهي شغّالة عشان ما توقف
 async function bgFill(code, kind, topic, target){
-  const gen = kind === 'ff' ? (() => aiWriteFF('أسئلة عن: ' + topic, 8)) : (() => aiWriteT10(topic, 5));
-  for (let tries = 0; tries < 40; tries++) {
+  const gen = kind === 'ff' ? (() => aiWriteFF('أسئلة عن: ' + topic, 10)) : (() => aiWriteT10(topic, 5));
+  for (let tries = 0; tries < 60; tries++) {
     let r; try { r = (await R(code).get()).val(); } catch(e){ return; } if (!r || r.phase === 'end') return;
     const list = kind === 'ff' ? ((r.ff || {}).rounds || r.cffq || []) : ((r.t10 || {}).items || r.ct10 || []); if (list.length >= target) return;
-    let add = []; try { add = await gen(); } catch(e){ await new Promise(s => setTimeout(s, 5000)); continue; }
+    await new Promise(s => setTimeout(s, 46000));
+    let add = []; try { add = await gen(); } catch(e){ continue; }
     const have = new Set(list.map(x => ffNorm(x.q))); add = add.filter(x => !have.has(ffNorm(x.q))); if (!add.length) continue;
     const path = kind === 'ff' ? (r.ff ? 'ff/rounds' : 'cffq') : (r.t10 ? 't10/items' : 'ct10');
     try { await R(code).child(path).transaction(a => (a || []).concat(add).slice(0, target)); } catch(e){}
-    await new Promise(s => setTimeout(s, 4000));
   }
 }
 
@@ -1677,7 +1677,7 @@ function ffEdit(){
     <button class="btn teal" id="ceSave" style="width:100%;margin-top:14px">احفظ المسابقة</button><p id="ceMsg" class="center muted"></p></div>`;
   const grab = () => document.querySelectorAll('[data-fe]').forEach(i => { const k = i.dataset.fe.split('.'), v = i.value; if (k[0] === 'name') CE.name = v; else if (k.length === 2) CE.ff[k[0]].q = v; else CE.ff[k[0]].ans[k[1]][k[2]] = k[2] === 'p' ? (parseInt(v) || 0) : v; });
   $('#ceLogo').onchange = e => { const f = e.target.files[0]; if (!f) return; grab(); const img = new Image(); img.onload = () => { const s = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); CE.logo = c.toDataURL('image/png'); if (CE.logo.length > 150000) CE.logo = c.toDataURL('image/jpeg', .8); ffEdit(); }; img.src = URL.createObjectURL(f); };
-  $('#aiGo').onclick = async () => { grab(); const d = $('#aiDesc').value.trim(), n = +$('#aiN').value, m = $('#aiMsg'); CE.aiDesc = d; CE.aiN = n; if (d.length < 3) { m.textContent = 'اكتب عن وش تبي المسابقة'; return; } const b = $('#aiGo'); b.disabled = true; b.textContent = '✨ يكتب الحين... (١٠-٣٠ ثانية)';
+  $('#aiGo').onclick = async () => { grab(); const d = $('#aiDesc').value.trim(), n = +$('#aiN').value, m = $('#aiMsg'); CE.aiDesc = d; CE.aiN = n; if (d.length < 3) { m.textContent = 'اكتب عن وش تبي المسابقة'; return; } const b = $('#aiGo'); b.disabled = true; b.textContent = '✨ يكتب الحين... (ممكن ياخذ لين دقيقة)';
     try { const rs = await aiWriteFF(d, n); if (!rs.length) throw 0; CE.ff = rs; if (!CE.name.trim()) CE.name = d.slice(0, 40); ffEdit(); setTimeout(() => { const mm = $('#aiMsg'); if (mm) mm.textContent = '✅ تمت كتابة الجولات، راجعها وعدّل اللي تبيه ثم احفظ.'; }, 50); }
     catch(e){ b.disabled = false; b.textContent = '✨ سوّ الجولات'; m.textContent = 'ما ضبط، جرّب مرة ثانية أو غيّر الوصف.'; } };
   const add = $('#feAdd'); if (add) add.onclick = () => { grab(); CE.ff.push({ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }); ffEdit(); };
@@ -1717,7 +1717,7 @@ function customChooseType(){
 
 }
 const QT_TOPICS = ['🇸🇦 السعودية', '🍽️ أكل ومطاعم', '⚽ رياضة', '🧠 معلومات عامة', '🕌 تاريخ إسلامي', '✈️ سفر وبلدان', '🚗 سيارات', '🏠 الحياة اليومية', '🌙 رمضان والعيد', '🐪 البر والكشتات', '🧩 ألغاز وذكاء', '🐾 حيوانات'];
-async function aiRetry(fn, ok){ for (let i = 0; i < 4; i++) { try { const r = await fn(); if (ok(r)) return r; } catch(e){} await new Promise(s => setTimeout(s, 4000 + i * 3000)); } throw new Error('ai'); }
+async function aiRetry(fn, ok){ for (let i = 0; i < 4; i++) { try { const r = await fn(); if (ok(r)) return r; } catch(e){} await new Promise(s => setTimeout(s, [12000, 25000, 46000][i] || 46000)); } throw new Error('ai'); }
 async function quickGen(picked){
   const topic = picked.join('، '), name = CE.name || ('مسابقة ' + picked.slice(0, 2).join(' و'));
   if (CE.type === 'ff') { const rs = await aiRetry(() => aiWriteFF('أسئلة عن: ' + topic, 8), x => x.length >= 3);
@@ -1738,7 +1738,7 @@ function quickTopic(){
   if ($('#qtManual')) $('#qtManual').onclick = async () => { if (!CE.code) { const c = genCode(8); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, free: true }); CE.code = c; } catch(e){ return; } } if (ff) { CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else customEdit(); };
   $('#qtGo').onclick = async () => { const m = $('#qtMsg'), b = $('#qtGo'); const picked = [...sel].map(k => QT_TOPICS[k].replace(/^\S+\s/, '')), own = $('#qtOwn').value.trim(); if (own) picked.push(own);
     if (!picked.length) { m.textContent = 'اختر موضوع واحد على الأقل'; return; }
-    b.disabled = true; b.textContent = '✨ نجهّز أسئلتكم... (١٠-٣٠ ثانية)'; m.textContent = '';
+    b.disabled = true; b.textContent = '✨ نجهّز أسئلتكم... (ممكن ياخذ لين دقيقة)'; m.textContent = '';
     try { await quickGen(picked);
     } catch(e){ b.disabled = false; b.textContent = '✨ يلا نلعب'; m.textContent = 'ما ضبط، اضغط مرة ثانية'; } };
 }
@@ -2610,7 +2610,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '65';
+const APP_V = '66';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
