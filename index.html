@@ -1592,8 +1592,12 @@ const COMP_TYPES = [
 ];
 function customChooseType(){
   const list = COMP_TYPES.filter(t => t.ok());
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش المسابقة اللي تبيها؟</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${list.map((t, i) => `<button class="opt o${i % 4}" data-ct="${t.id}" style="width:100%">${t.name}<small style="display:block;font-size:14px;opacity:.85">${t.desc}</small></button>`).join('')}</div></div>`;
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش المسابقة اللي تبيها؟</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${list.map((t, i) => `<button class="opt o${i % 4}" data-ct="${t.id}" style="width:100%">${t.name}<small style="display:block;font-size:14px;opacity:.85">${t.desc}</small></button>`).join('')}
+    <div class="panel" style="background:var(--bg);text-align:right"><b>✍️ أو اكتب المسابقة اللي تبيها</b><input id="ctOwn" maxlength="120" placeholder="مثلاً: مسابقة عن الهلال، أسئلة عن ربعنا في الاستراحة..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;margin-top:8px"><button class="btn teal" id="ctGo" style="width:100%;margin-top:10px">✨ يلا نلعب</button><p id="ctMsg" class="muted center"></p></div></div></div>`;
   document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { CE.type = b.dataset.ct; quickTopic(); });
+  $('#ctGo').onclick = async () => { const t = $('#ctOwn').value.trim(), b = $('#ctGo'), m = $('#ctMsg'); if (!t) { m.textContent = 'اكتب وش المسابقة اللي تبيها'; $('#ctOwn').focus(); return; }
+    b.disabled = true; b.textContent = '✨ نجهّزها... (١٠-٣٠ ثانية)'; m.textContent = ''; CE.type = 'sj'; CE.name = t.slice(0, 40);
+    try { await quickGen([t]); } catch(e){ b.disabled = false; b.textContent = '✨ يلا نلعب'; m.textContent = 'ما ضبط، اضغط مرة ثانية'; } };
 }
 const QT_TOPICS = ['🇸🇦 السعودية', '🍽️ أكل ومطاعم', '⚽ رياضة', '🧠 معلومات عامة', '🕌 تاريخ إسلامي', '✈️ سفر وبلدان', '🚗 سيارات', '🏠 الحياة اليومية', '🌙 رمضان والعيد', '🐪 البر والكشتات', '🧩 ألغاز وذكاء', '🐾 حيوانات'];
 async function aiRetry(fn, ok){ for (let i = 0; i < 4; i++) { try { const r = await fn(); if (ok(r)) return r; } catch(e){} await new Promise(s => setTimeout(s, 4000 + i * 3000)); } throw new Error('ai'); }
@@ -2473,7 +2477,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '52';
+const APP_V = '53';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
