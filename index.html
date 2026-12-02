@@ -941,12 +941,17 @@ async function createRoom(gid){
   notifyOwner('غرفة جديدة 🏠', `${ls.get('jm_name') || 'شخص'} فتح غرفة ${code}${gid ? ' للعبة ' + gameOf(gid).name : ''}\n🕒 ${nowTxt()}`, 'house');
   startHost(code);
 }
+let KEEP = null;
+function keepOn(me){ if (KEEP) KEEP.off(); KEEP = db.ref('.info/connected'); KEEP.on('value', s => { if (s.val() === true) { me.child('on').onDisconnect().set(false); me.child('on').set(true); } }); }
+let WAKE = null;
+async function wakeOn(){ try { if ('wakeLock' in navigator && !WAKE && document.visibilityState === 'visible') { WAKE = await navigator.wakeLock.request('screen'); WAKE.addEventListener('release', () => WAKE = null); } } catch(e){} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && /[?&](r|host)=/.test(location.search)) wakeOn(); });
 async function addMe(code){
   const me = R(code).child('players/' + pid), old = (await me.get()).val();
   await me.update({ name: ls.get('jm_name') || 'المضيف', on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
-  me.child('on').onDisconnect().set(false);
+  me.child('on').onDisconnect().set(false); keepOn(me);
 }
-function startHost(code){
+function startHost(code){ wakeOn();
   if (H) { R(H.code).off(); clearInterval(H.timer); }
   H = { code, room: null, tv: false };
   R(code).on('value', s => { H.room = s.val(); if (!H.room) { $('#v-host').innerHTML = '<p class="big">الغرفة انتهت</p>'; return; } const r = H.room, fin = r.phase === 'end' || r.phase === 'mend' || (r.phase === 'reveal' && ['spy', 'race', 'wordle'].includes(r.game)); if (fin && r.gid && H.lbGid !== r.gid) { H.lbGid = r.gid; recordEnd(r); } renderHost(); });
@@ -1795,7 +1800,7 @@ function hostTick(){
       if (expired || need.every(did)) mafiaResolve('night');
     } else if (r.phase === 'day' && expired) R(H.code).update({ phase: 'dvote', deadline: now() + 60000, votes: null });
     else if (r.phase === 'dvote') { const v = r.votes || {}; if (expired || (al.length && al.every(p => v[p.id]))) mafiaResolve('dvote'); }
-  } else if (r.game === 'draw' && r.phase === 'draw') { const g = ps.filter(p => p.id !== r.drawer); if (expired || (g.length && g.every(p => (r.dg || {})[p.id]))) hostReveal();
+  } else if (r.game === 'draw' && r.phase === 'draw') { const g = ps.filter(p => p.id !== r.drawer), dr = (r.players || {})[r.drawer]; if (expired || (g.length && g.every(p => (r.dg || {})[p.id])) || (dr && dr.on === false && now() > r.deadline - DRAW_TIME + 10000 && !Object.keys(r.ds || {}).length)) hostReveal();
   } else if (r.game === 'ff') { ffHost(r);
   } else if (r.game === 'sj') { sjHost(r);
   } else if (r.game === 'md') { mdHost(r);
@@ -2022,13 +2027,13 @@ $('#joinForm').onsubmit = async e => {
   const me = R(code).child('players/' + pid);
   const old = (await me.get()).val();
   await me.update({ name, on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
-  me.child('on').onDisconnect().set(false);
+  me.child('on').onDisconnect().set(false); keepOn(me);
   logE({ k: 'join', name, code });
   notifyOwner('دخل لاعب 👤', `${name} دخل غرفة ${code}\n🕒 ${nowTxt()}`, 'bust_in_silhouette');
   history.replaceState(null, '', '?r=' + code);
   startPlayer(code);
 };
-function startPlayer(code){
+function startPlayer(code){ wakeOn();
   if (P) R(P.code).off();
   P = { code, room: null, taps: 0, sent: 0 };
   show('play');
@@ -2483,7 +2488,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '58';
+const APP_V = '59';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
