@@ -1872,7 +1872,7 @@ async function startGame(){
   logE({ k: 'game', g: H.room.game, code: H.code, n: players(H.room).length, names: players(H.room).map(p => p.name).join('، ') });
   { const ps = players(H.room); notifyOwner('بدأت لعبة 🎮', `${gameOf(H.room.game).name} · غرفة ${H.code}\n👥 ${ps.length} لاعبين: ${ps.map(p => p.name).join('، ')}\n🕒 ${nowTxt()}`, 'video_game'); }
   const r = H.room, up = { round: 0, answers: null, votes: null, race: null, spy: null, deadline: null, gid: now() };
-  if (r.game === 't10') { let items = r.ct10; if (!items) { let bank = T10_BANK; try { const b = (await db.ref('t10bank').get()).val(); if (b) bank = Object.values(b).concat(T10_BANK); } catch(e){} items = await pickFresh('t10', bank, x => hId(x.q), T10_ROUNDS); } up.t10 = { items, round: 0 }; up.t10a = null; up.phase = 't10q'; up.deadline = now() + T10_TIME; }
+  if (r.game === 't10') { let items = r.ct10; if (!items) { let bank = T10_BANK; try { const b = (await db.ref('t10bank').get()).val(); if (b) bank = Object.values(b).length >= 20 ? Object.values(b) : Object.values(b).concat(T10_BANK); } catch(e){} items = await pickFresh('t10', bank, x => hId(x.q), T10_ROUNDS); } up.t10 = { items, round: 0 }; up.t10a = null; up.phase = 't10q'; up.deadline = now() + T10_TIME; }
   if (r.game === 'ff' && !r.cffq) { let bank = FF_BANK; try { const b = (await db.ref('ffbank').get()).val(); if (b) bank = Object.values(b); } catch(e){} up.ff = ffStart(r, await pickFresh('ffbank', bank, x => hId(x.q), FF_ROUNDS)); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
   else if (r.game === 'ff') { const rounds = r.cffq; up.ff = ffStart(r, rounds); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
   if (r.game === 'sj') { up.sj = sjBuild(r); if (r.ccats) { up.sj.cats = custBoard(r.ccats); up.phase = 'sjpick'; } else up.phase = 'sjcat'; }
@@ -2614,7 +2614,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '63';
+const APP_V = '64';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
