@@ -417,7 +417,7 @@ const ICON = {
 };
 const GAMES = [
   {id:'ff', name:'سألنا ١٠٠ شخص', desc:'فريقين يخمّنون أشهر الأجوبة، و٣ أغلاط والفريق الثاني يسرق النقاط.', cls:'g3', min:2, priv:true},
-  {id:'t10', name:'التوب ١٠', desc:'سؤال له ١٠ أجوبة مرتبة، مثل أكبر ١٠ مدن. كل واحد يكتب ٣ أجوبة، والجواب ياخذ نقاط بمركزه: العاشر بـ ١٠ والأول بنقطة.', cls:'g2', min:1},
+  {id:'t10', name:'التوب ١٠', desc:'فريقين وسؤال له ١٠ أجوبة مرتبة، مثل أكبر ١٠ مدن. كل فريق يجاوب جواب بدوره، والجواب ياخذ نقاط بمركزه: العاشر بـ ١٠ والأول بنقطة.', cls:'g2', min:1},
   {id:'sj', name:'سين جيم', desc:'فريقين، و٢٢ موضوع يختار منها كل فريق ٣. كل سؤال بـ ٢٠٠ أو ٤٠٠ أو ٦٠٠ نقطة، ولو غلط فريق الثاني يقدر يسرق النقاط!', cls:'g1', min:2},
   {id:'quiz', name:'سؤال سريع', desc:'أسئلة معلومات عامة، الأسرع والأصح ياخذ نقاط أكثر.', cls:'g1', min:1},
   {id:'flags', name:'خمّن العلم', desc:'يطلع علم دولة وأنت تختار اسمها قبل الوقت.', cls:'g2', min:1},
@@ -1011,7 +1011,7 @@ function renderHost(){
   else if (r.game === 'mafia') body = hostMafia(r);
   else if (r.game === 'hhn') body = hostHhn(r);
   else if (r.game === 'md') body = hostMd(r);
-  if (r.phase === 'end') body = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : ''}${podiumHtml(r)}${boardHtml(r)}${inviteHtml()}<div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
+  if (r.phase === 'end') body = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : r.game === 't10' ? t10EndHtml(r) : ''}${podiumHtml(r)}${boardHtml(r)}${inviteHtml()}<div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
   el.innerHTML = top + body;
   if (r.game === 'draw') drawPaint($('#dCv'), r.ds);
   if (r.phase === 'lobby' && window.QRCode) new QRCode($('#qr'), { text: joinUrl(H.code), width: 180, height: 180 });
@@ -1028,6 +1028,7 @@ function bindHost(){
   on('hNoBot', () => clearBots());
   on('hSwitch', () => R(H.code).update({ phase: 'lobby', deadline: null }));
   on('hEnd', () => { if (confirm('تبي تنهي اللعبة الحين وتطلع النتيجة؟')) R(H.code).update({ phase: 'end', deadline: null }); });
+  on('hT10End', () => R(H.code).update({ phase: 't10rev', deadline: now() + 9000 }));
   on('hNext', () => H.room.game === 'sj' ? sjNext() : H.room.game === 'ff' ? ffNext() : H.room.game === 't10' ? t10Next() : nextRound());
   on('hVote', () => R(H.code).update({ phase: 'vote', deadline: now() + 60000 }));
   on('hReveal', () => H.room.game === 'hhn' ? hhnScore() : ['sj', 'ff', 't10'].includes(H.room.game) ? R(H.code).update({ deadline: now() }) : hostReveal());
@@ -1598,7 +1599,7 @@ function ffEndHtml(r){ const f = r.ff; if (!f) return ''; const w = f.pts[0] ===
 
 
 // ====== التوب ١٠ ======
-const T10_ROUNDS = 4, T10_TIME = 50000, T10_N = 3;
+const T10_ROUNDS = 3, T10_TURN = 60000, T10_RTIME = 300000;
 const T10_BANK = [
   ['أكبر ١٠ مدن في السعودية من ناحية السكان', ['الرياض', 'جدة', 'مكة المكرمة|مكة', 'المدينة المنورة|المدينة', 'الدمام', 'الأحساء|الهفوف', 'الطائف|الطايف', 'تبوك', 'بريدة', 'خميس مشيط|خميس']],
   ['أكبر ١٠ دول في العالم من ناحية المساحة', ['روسيا', 'كندا', 'الصين', 'أمريكا|الولايات المتحدة|امريكا', 'البرازيل', 'أستراليا|استراليا', 'الهند', 'الأرجنتين|الارجنتين', 'كازاخستان', 'الجزائر']],
@@ -1608,32 +1609,44 @@ const T10_BANK = [
   ['أكبر ١٠ مناطق في السعودية من ناحية المساحة', ['الشرقية|المنطقة الشرقية', 'الرياض', 'مكة المكرمة|مكة', 'تبوك', 'المدينة المنورة|المدينة', 'الحدود الشمالية', 'حائل', 'نجران', 'الجوف', 'القصيم']]
 ].map(([q, a]) => ({ q, ans: a.map(x => { const [t, ...al] = x.split('|'); return { t, alt: al.join('|') }; }) }));
 const t10Pts = i => i + 1;
-function t10Hits(r, round, id){ const q = r.t10.items[round], g = (((r.t10a || {})[round] || {})[id]) || [], seen = new Set(), out = [];
-  g.forEach(x => { const i = ffMatch(x, q.ans); out.push({ t: x, i: i >= 0 && !seen.has(i) ? i : -1 }); if (i >= 0) seen.add(i); }); return out; }
+const t10Team = (r, id) => ((r.t10 || {}).team || {})[id];
+const t10Members = (r, t) => players(r).filter(p => t10Team(r, p.id) === t);
+const t10OpenN = o => Object.keys(o || {}).length;
+function t10Round(t, n){ return { 't10/round': n, 't10/turn': n % 2, 't10/open': null, 't10/g': null, 't10/wrong': null, 't10/last': null, 't10/rEnd': now() + T10_RTIME, phase: 't10q', deadline: now() + T10_TURN }; }
 function t10View(r, me){
-  const t = r.t10; if (!t) return ''; const q = t.items[t.round], rev = r.phase === 't10rev', ps = players(r);
-  const head = `<p class="muted center" style="margin:0">جولة ${t.round + 1} من ${t.items.length}</p><div class="q" style="font-size:clamp(20px,5vw,34px);margin:8px 0 12px">🔟 ${esc(q.q)}</div>`;
-  if (rev) { const who = {}; ps.forEach(p => t10Hits(r, t.round, p.id).forEach(h => { if (h.i >= 0) (who[h.i] = who[h.i] || []).push(p.name); }));
-    return head + `<div style="display:grid;gap:6px;max-width:560px;margin:0 auto">${q.ans.map((a, i) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 14px;border-radius:12px;background:${who[i] ? 'var(--teal)' : '#ffffff14'};color:${who[i] ? '#062b25' : 'var(--ink)'};font-weight:800;font-size:18px"><span>${i + 1}. ${esc(a.t)}</span><span style="font-size:14px">${who[i] ? esc(who[i].join('، ')) + ' +' + t10Pts(i) : ''}</span></div>`).join('')}</div>`; }
-  const mine = me != null ? t10Hits(r, t.round, me) : [], left = T10_N - mine.length;
-  const box = me != null ? (left > 0 ? `<form id="t10F" style="display:flex;gap:8px;max-width:560px;margin:12px auto 0"><input id="t10In" autocomplete="off" maxlength="40" placeholder="اكتب جواب (باقي لك ${left})" style="flex:1;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:0"><button class="btn teal">أرسل</button></form>` : '<p class="muted center" style="margin-top:10px">خلصت أجوبتك، انتظر الباقين...</p>') + `<div class="chips" style="justify-content:center;margin-top:10px">${mine.map(h => `<span class="chip ${h.i >= 0 ? '' : 'off'}">${h.i >= 0 ? '✓ المركز ' + (h.i + 1) + ' (+' + t10Pts(h.i) + ')' : '✗'} ${esc(h.t)}</span>`).join('')}</div>`
-    : `<div style="display:grid;gap:6px;max-width:560px;margin:0 auto">${q.ans.map((a, i) => `<div style="padding:10px;border-radius:12px;background:#ffffff10;text-align:center;font-weight:900;color:var(--mut)">${i + 1}</div>`).join('')}</div><p class="center muted">${ps.filter(p => ((((r.t10a || {})[t.round]) || {})[p.id] || []).length >= T10_N).length} من ${ps.length} خلصوا</p>`;
-  return head + `<p class="center muted" style="margin:0">كل واحد يكتب ${T10_N} أجوبة. الجواب ياخذ نقاط بمركزه: العاشر ١٠ والأول ١</p>` + box;
+  const t = r.t10; if (!t) return ''; const q = t.items[t.round], rev = r.phase === 't10rev', open = t.open || {};
+  const left = Math.max(0, Math.ceil(((t.rEnd || 0) - now()) / 1000)), mm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  const scores = `<div style="display:flex;gap:10px;justify-content:center;margin:8px 0">${[0, 1].map(k => `<div class="panel center" style="flex:1;max-width:260px;padding:10px;${t.turn === k && !rev ? 'box-shadow:inset 0 0 0 3px var(--gold)' : ''}"><div style="font-weight:900">${SJ_T[k]}</div><div class="big" style="margin:2px 0">${(t.pts || [0, 0])[k]}</div><div class="muted" style="font-size:13px">${t10Members(r, k).map(p => esc(p.name)).join('، ')}</div></div>`).join('')}</div>`;
+  const board = `<div style="display:grid;gap:6px;max-width:560px;margin:0 auto">${q.ans.map((a, i) => { const o = open['a' + i]; return (o !== undefined || rev) ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:${o === 0 ? 'var(--teal)' : o === 1 ? 'var(--gold)' : '#ffffff14'};color:${o !== undefined ? '#062b25' : 'var(--ink)'};font-weight:800;font-size:18px"><span>${i + 1}. ${esc(a.t)}</span><span style="font-size:14px">${o !== undefined ? SJ_T[o] + ' +' + t10Pts(i) : ''}</span></div>` : `<div style="padding:10px;border-radius:12px;background:#ffffff10;text-align:center;font-weight:900;color:var(--mut)">${i + 1}</div>`; }).join('')}</div>`;
+  const head = `<p class="muted center" style="margin:0">سؤال ${t.round + 1} من ${t.items.length}${rev ? '' : ` · باقي على نهاية السؤال <b class="t10Left" data-end="${t.rEnd || 0}" style="color:var(--gold)">${mm}</b>`}</p>${scores}<div class="q" style="font-size:clamp(20px,5vw,32px);margin:8px 0 10px">🔟 ${esc(q.q)}</div>`;
+  if (rev) return head + board;
+  const myT = me != null ? t10Team(r, me) : null, can = myT === t.turn && !t.g;
+  const last = t.last ? `<p class="center" style="margin:6px 0;font-weight:800">${t.last.i >= 0 ? '✅ ' + esc(t.last.t) + ' — المركز ' + (t.last.i + 1) + ' (+' + t10Pts(t.last.i) + ') لـ ' + SJ_T[t.last.team] : '❌ ' + esc(t.last.t) + ' — مو من العشرة'}</p>` : '';
+  const box = can ? `<form id="t10F" style="display:flex;gap:8px;max-width:560px;margin:12px auto 0"><input id="t10In" autocomplete="off" maxlength="40" placeholder="اكتب جواب فريقك" style="flex:1;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:0"><button class="btn teal">جاوب</button></form>` : me != null ? `<p class="muted center" style="margin-top:10px">${t.g ? '⏳ نشيّك الجواب...' : 'انتظر دور فريقك...'}</p>` : '';
+  return head + `<p class="center" style="font-weight:900;margin:4px 0">دور ${SJ_T[t.turn]} يجاوب (جواب واحد)</p>` + last + board + `${(t.wrong || []).length ? `<div class="chips" style="justify-content:center;margin-top:6px">${t.wrong.slice(-5).map(w => `<span class="chip off">✗ ${esc(w)}</span>`).join('')}</div>` : ''}` + box;
 }
-function t10Bind(r){ const fm = $('#t10F'); if (!fm || !P) return; const inp = $('#t10In'); inp.focus(); fm.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.value = ''; R(P.code).child('t10a/' + r.t10.round + '/' + pid).transaction(a => { a = a || []; if (a.length >= T10_N) return; a.push(v.slice(0, 40)); return a; }); }; }
+function t10Bind(r){ const fm = $('#t10F'); if (!fm || !P) return; const inp = $('#t10In'); inp.focus(); fm.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; R(P.code).child('t10/g').transaction(x => x || { t: v.slice(0, 40), by: pid }); }; }
 let t10Busy = false;
+setInterval(() => document.querySelectorAll('.t10Left').forEach(b => { const l = Math.max(0, Math.ceil((+b.dataset.end - now()) / 1000)); b.textContent = Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'); }), 1000);
+function t10EndHtml(r){ const t = r.t10; if (!t) return ''; const p = t.pts || [0, 0], w = p[0] === p[1] ? -1 : p[0] > p[1] ? 0 : 1; return `<p class="big center">${w < 0 ? 'تعادل! 🤝' : 'فاز ' + SJ_T[w] + ' 🏆'}</p><div style="display:flex;gap:10px;justify-content:center;margin:8px 0">${[0, 1].map(k => `<div class="panel center" style="flex:1;max-width:260px;padding:10px"><div style="font-weight:900">${SJ_T[k]}</div><div class="big">${p[k]}</div></div>`).join('')}</div>`; }
 async function t10Host(r){
-  const t = r.t10; if (!t || t10Busy) return; const exp = r.deadline && now() >= r.deadline, ps = players(r); t10Busy = true;
+  const t = r.t10; if (!t || t10Busy) return; const exp = r.deadline && now() >= r.deadline, ref = R(H.code); t10Busy = true;
   try {
-    if (r.phase === 't10q') { const done = ps.length && ps.every(p => ((((r.t10a || {})[t.round]) || {})[p.id] || []).length >= T10_N);
-      if (exp || done) { const up = { phase: 't10rev', deadline: now() + 9000 }; ps.forEach(p => { const pts = t10Hits(r, t.round, p.id).reduce((a, h) => a + (h.i >= 0 ? t10Pts(h.i) : 0), 0); if (pts) up['players/' + p.id + '/score'] = (p.score || 0) + pts; }); await R(H.code).update(up); } }
+    if (r.phase === 't10q') { const q = t.items[t.round], open = t.open || {}, over = now() >= (t.rEnd || 0);
+      if (t.g) { const i = ffMatch(t.g.t, q.ans), up = { 't10/g': null, 't10/turn': 1 - t.turn, deadline: now() + T10_TURN };
+        if (i >= 0 && open['a' + i] === undefined) { up['t10/open/a' + i] = t.turn; up['t10/pts/' + t.turn] = ((t.pts || [0, 0])[t.turn] || 0) + t10Pts(i); up['t10/last'] = { t: t.g.t, i, team: t.turn }; const by = (r.players || {})[t.g.by]; if (by) up['players/' + t.g.by + '/score'] = (by.score || 0) + t10Pts(i); if (t10OpenN(open) + 1 >= q.ans.length) { up.phase = 't10rev'; up.deadline = now() + 9000; } }
+        else { up['t10/last'] = { t: t.g.t, i: -1, team: t.turn }; up['t10/wrong'] = (t.wrong || []).concat(t.g.t); }
+        if (over) { up.phase = 't10rev'; up.deadline = now() + 9000; }
+        await ref.update(up); }
+      else if (over) await ref.update({ phase: 't10rev', deadline: now() + 9000 });
+      else if (exp) await ref.update({ 't10/turn': 1 - t.turn, 't10/last': null, deadline: now() + T10_TURN }); }
     else if (r.phase === 't10rev' && exp) await t10Next(r);
   } finally { t10Busy = false; }
 }
-function t10Next(r){ r = r || H.room; const n = r.t10.round + 1; if (n >= r.t10.items.length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update({ 't10/round': n, phase: 't10q', deadline: now() + T10_TIME }); }
-function t10Bots(r, bots, K){ const t = r.t10; if (!t || r.phase !== 't10q') return; const q = t.items[t.round];
-  bots.forEach(b => { const have = ((((r.t10a || {})[t.round]) || {})[b.id] || []).length; if (have >= T10_N) return;
-    botDo(K + 't10' + t.round + b.id + have, 5000, 15000, () => { const g = Math.random() < .6 ? q.ans[Math.floor(Math.random() * 10)].t : rnd(['ما أدري', 'الكويت', 'لندن', 'البحر']); R(H.code).child('t10a/' + t.round + '/' + b.id).transaction(a => { a = a || []; if (a.length >= T10_N) return; a.push(g); return a; }); }); }); }
+function t10Next(r){ r = r || H.room; const n = r.t10.round + 1; if (n >= r.t10.items.length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update(t10Round(r.t10, n)); }
+function t10Bots(r, bots, K){ const t = r.t10; if (!t || r.phase !== 't10q' || t.g) return; const tb = bots.filter(b => t10Team(r, b.id) === t.turn); if (!tb.length) return;
+  const humans = t10Members(r, t.turn).some(p => !isBot(p.id)), q = t.items[t.round], open = t.open || {};
+  botDo(K + 't10' + t.round + '-' + t10OpenN(open) + '-' + (t.wrong || []).length + '-' + t.turn, humans ? 20000 : 3000, humans ? 40000 : 9000, () => { const left = q.ans.map((a, i) => i).filter(i => open['a' + i] === undefined); const g = Math.random() < .55 && left.length ? q.ans[rnd(left)].t : rnd(['ما أدري', 'الكويت', 'لندن', 'البحر', 'القمر']); R(H.code).child('t10/g').transaction(x => x || { t: g, by: tb[0].id }); }); }
 async function aiWriteT10(desc, n){
   const sys = 'أنت تكتب أسئلة لعبة "التوب ١٠" باللهجة السعودية. كل سؤال قائمة من ١٠ أجوبة مرتبة من الأول للعاشر حسب الواقع والمعروف. ترد بـ JSON فقط. ممنوع أي شي عن الموسيقى أو الأغاني أو المغنين أو الممثلين أو المسلسلات أو الأفلام. خلها مناسبة للعائلة.';
   const usr = `اكتب ${n} أسئلة "توب ١٠" عن: ${desc}\nكل سؤال مثل "أكبر ١٠ مدن في السعودية" وله ١٠ أجوبة مرتبة صح (الأول = الأكبر/الأشهر). اختر أسئلة سهلة أجوبتها معروفة ومتوقعة يعرفها أغلب الناس (مثل أشهر الأكلات أو أكبر المدن)، لا تجيب أسئلة صعبة أو نادرة. لكل جواب كلمات بديلة يكتبها الناس مفصولة بـ |.\nالشكل بالضبط: {"qs":[{"q":"...","ans":[{"t":"الجواب","alt":"بديل|بديل"}]}]}`;
@@ -1868,7 +1881,7 @@ async function startGame(){
   logE({ k: 'game', g: H.room.game, code: H.code, n: players(H.room).length, names: players(H.room).map(p => p.name).join('، ') });
   { const ps = players(H.room); notifyOwner('بدأت لعبة 🎮', `${gameOf(H.room.game).name} · غرفة ${H.code}\n👥 ${ps.length} لاعبين: ${ps.map(p => p.name).join('، ')}\n🕒 ${nowTxt()}`, 'video_game'); }
   const r = H.room, up = { round: 0, answers: null, votes: null, race: null, spy: null, deadline: null, gid: now() };
-  if (r.game === 't10') { let items = r.ct10; if (!items) { let bank = T10_BANK; try { const b = (await db.ref('t10bank').get()).val(); if (b) bank = Object.values(b).length >= 20 ? Object.values(b) : Object.values(b).concat(T10_BANK); } catch(e){} items = await pickFresh('t10', bank, x => hId(x.q), T10_ROUNDS); } up.t10 = { items, round: 0 }; up.t10a = null; up.phase = 't10q'; up.deadline = now() + T10_TIME; }
+  if (r.game === 't10') { let items = r.ct10; if (!items) { let bank = T10_BANK; try { const b = (await db.ref('t10bank').get()).val(); if (b) bank = Object.values(b).length >= 20 ? Object.values(b) : Object.values(b).concat(T10_BANK); } catch(e){} items = await pickFresh('t10', bank, x => hId(x.q), T10_ROUNDS); } const team = {}; players(r).forEach((p, i) => team[p.id] = i % 2); up.t10 = { items, round: 0, team, turn: 0, pts: [0, 0], open: null, g: null, wrong: null, last: null, rEnd: now() + T10_RTIME }; up.phase = 't10q'; up.deadline = now() + T10_TURN; }
   if (r.game === 'ff' && !r.cffq) { let bank = FF_BANK; try { const b = (await db.ref('ffbank').get()).val(); if (b) bank = Object.values(b); } catch(e){} up.ff = ffStart(r, await pickFresh('ffbank', bank, x => hId(x.q), FF_ROUNDS)); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
   else if (r.game === 'ff') { const rounds = r.cffq; up.ff = ffStart(r, rounds); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
   if (r.game === 'sj') { up.sj = sjBuild(r); if (r.ccats) { up.sj.cats = custBoard(r.ccats); up.phase = 'sjpick'; } else up.phase = 'sjcat'; }
@@ -2167,7 +2180,7 @@ function renderPlayer(){
   const head = `<div class="bar"><h3>${g.name}</h3><div class="chips">${showT ? `<span class="timer ptimer" style="font-size:30px">${Math.max(0, Math.ceil((r.deadline - now()) / 1000))}</span>` : ''}<button class="chip" id="sndT" style="border:0;cursor:pointer;font:inherit">${sndOn() ? '🔊' : '🔇'}</button><span class="chip">${esc(me?.name || '')} · ${me?.score || 0}</span></div></div>`;
   let b = '';
   if (r.phase === 'lobby' || r.phase === 'pick') b = lobbyHtml(r, isHost);
-  else if (r.phase === 'end') b = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : ''}${podiumHtml(r)}${boardHtml(r, pid)}${inviteHtml()}</div>`;
+  else if (r.phase === 'end') b = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : r.game === 't10' ? t10EndHtml(r) : ''}${podiumHtml(r)}${boardHtml(r, pid)}${inviteHtml()}</div>`;
   else if (r.game === 'quiz' || r.game === 'flags' || r.game === 'tf') b = playMcq(r);
   else if (r.game === 'draw') b = playDraw(r);
   else if (r.game === 'sj') b = sjView(r, pid);
@@ -2183,7 +2196,7 @@ function renderPlayer(){
   if (r.game === 'hhn' && r.phase === 'write' && $('#hForm') && P.hKey === r.started + '-' + r.round) { const hs = $('#hStatus'); if (hs && r.hstop) hs.textContent = '✋ ' + ((players(r).find(p => p.id === r.hstop) || {}).name || '') + ' قال ستوب!'; return; }
   if (r.game === 'wordle' && r.phase === 'play' && $('#wIn') && !wDone(r, pid) && P.wordKey === r.started) { wSync(); const sc = el.querySelector('.bar .chip:last-child'); if (sc) sc.textContent = (me?.name || '') + ' · ' + (me?.score || 0); return; }
   playerFx(r);
-  if (r.game === 't10' && r.phase === 't10q' && r.t10) { const k = [r.t10.round, ((((r.t10a || {})[r.t10.round]) || {})[pid] || []).length].join('-'); if (P.t10Key === k && $('#t10In')) return; P.t10Key = k; }
+  if (r.game === 't10' && r.phase === 't10q' && r.t10) { const t = r.t10, k = [t.round, t.turn, t10OpenN(t.open), (t.wrong || []).length, !!t.g].join('-'); if (P.t10Key === k && $('#t10In')) return; P.t10Key = k; }
   if (r.game === 'ff' && ['ffq', 'ffsteal'].includes(r.phase) && r.ff) { const f = r.ff, k = [r.phase, f.round, f.strikes || 0, ffOpenN(f.open), !!f.g].join('-'); if (P.ffKey === k && $('#ffIn')) return; P.ffKey = k; }
   if (r.game === 'draw' && r.phase === 'draw' && $('#dCv') && P.dKey === r.started + '-' + r.round && !!$('#dForm') === (r.drawer !== pid && !(r.dg || {})[pid])) { drawPaint($('#dCv'), r.ds); const gl = $('#dGl'); if (gl) gl.innerHTML = drawGuessList(r); return; }
   P.dKey = r.started + '-' + r.round;
@@ -2227,7 +2240,7 @@ function hostCtl(r){
   const B = (id, t, c = '') => `<button class="btn ${c}" id="${id}">${t}</button>`, ph = r.phase, gm = r.game;
   let x = '';
   if (ph === 'end' || ph === 'mend' || (ph === 'reveal' && ['spy', 'race', 'wordle'].includes(gm))) x = B('hAgain', 'العب مرة ثانية') + B('hSwitch', 'لعبة ثانية', 'ghost');
-  else if (gm === 't10') x = ph === 't10rev' ? B('hNext', (r.t10 || {}).round + 1 >= ((r.t10 || {}).items || []).length ? 'النتيجة النهائية' : 'السؤال التالي') : ph === 't10q' ? B('hReveal', 'أنهِ الوقت', 'ghost') : '';
+  else if (gm === 't10') x = ph === 't10rev' ? B('hNext', (r.t10 || {}).round + 1 >= ((r.t10 || {}).items || []).length ? 'النتيجة النهائية' : 'السؤال التالي') : ph === 't10q' ? B('hT10End', 'اكشف الأجوبة وأنهِ السؤال', 'ghost') : '';
   else if (gm === 'ff') x = ph === 'ffrev' ? B('hNext', (r.ff || {}).round + 1 >= ((r.ff || {}).rounds || []).length ? 'النتيجة النهائية' : 'الجولة التالية') : ['ffq', 'ffsteal'].includes(ph) ? B('hReveal', 'أنهِ الوقت', 'ghost') : '';
   else if (gm === 'sj') x = ph === 'sjrev' ? B('hNext', 'التالي') : ph === 'sjq' || ph === 'sjsteal' ? B('hReveal', 'أنهِ الوقت', 'ghost') : '';
   else if (gm === 'draw') x = ph === 'draw' ? B('hReveal', 'أنهِ الجولة', 'ghost') : ph === 'reveal' ? B('hNext', r.round + 1 >= (r.dwords || []).length ? 'النتيجة النهائية' : 'الرسام التالي') : '';
@@ -2610,7 +2623,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '66';
+const APP_V = '67';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
