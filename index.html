@@ -400,6 +400,7 @@ const firebaseConfig = {
 
 // ====== البيانات ======
 const ICON = {
+  t10:'<svg viewBox="0 0 24 24"><path fill="#062b25" d="M3 4h3v16H3zm5 3h13v2H8zm0 4h10v2H8zm0 4h7v2H8z"/><text x="3" y="3" font-size="0">10</text></svg>',
   ff:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/></svg>',
   sj:'<svg viewBox="0 0 24 24"><path fill="#2a1600" d="M3 3h5v5H3zm6.5 0h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zm6.5 0h5v5h-5zM16 9.5h5v5h-5zM3 16h5v5H3zm6.5 0h5v5h-5zM16 16h5v5h-5z"/></svg>',
   quiz:'<svg viewBox="0 0 24 24"><path fill="#2a1600" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16h-2v-2h2v2Zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3a2 2 0 1 0-3.4-1.4H8a4 4 0 1 1 7.1 2.3Z"/></svg>',
@@ -416,6 +417,7 @@ const ICON = {
 };
 const GAMES = [
   {id:'ff', name:'سألنا ١٠٠ شخص', desc:'فريقين يخمّنون أشهر الأجوبة، و٣ أغلاط والفريق الثاني يسرق النقاط.', cls:'g3', min:2, priv:true},
+  {id:'t10', name:'التوب ١٠', desc:'سؤال له ١٠ أجوبة مرتبة، مثل أكبر ١٠ مدن. كل واحد يكتب ٣ أجوبة، والجواب ياخذ نقاط بمركزه: العاشر بـ ١٠ والأول بنقطة.', cls:'g2', min:1},
   {id:'sj', name:'سين جيم', desc:'فريقين، و٢٢ موضوع يختار منها كل فريق ٣. كل سؤال بـ ٢٠٠ أو ٤٠٠ أو ٦٠٠ نقطة، ولو غلط فريق الثاني يقدر يسرق النقاط!', cls:'g1', min:2},
   {id:'quiz', name:'سؤال سريع', desc:'أسئلة معلومات عامة، الأسرع والأصح ياخذ نقاط أكثر.', cls:'g1', min:1},
   {id:'flags', name:'خمّن العلم', desc:'يطلع علم دولة وأنت تختار اسمها قبل الوقت.', cls:'g2', min:1},
@@ -938,11 +940,12 @@ async function createRoom(gid){
     if (!s.exists()) break;
   }
   const cu = CUSTOM_PENDING; CUSTOM_PENDING = null;
-  await R(code).set(Object.assign({ host: pid, game: gid || '', phase: 'lobby', created: firebase.database.ServerValue.TIMESTAMP }, cu ? Object.assign({ cust: { id: cu.id, name: cu.name, logo: cu.logo } }, cu.ff ? { cffq: cu.ff } : { ccats: cu.cats }) : {}));
+  await R(code).set(Object.assign({ host: pid, game: gid || '', phase: 'lobby', created: firebase.database.ServerValue.TIMESTAMP }, cu ? Object.assign({ cust: { id: cu.id, name: cu.name, logo: cu.logo } }, cu.t10 ? { ct10: cu.t10 } : cu.ff ? { cffq: cu.ff } : { ccats: cu.cats }) : {}));
   history.replaceState(null, '', '?host=' + code);
   logE({ k: 'room', name: ls.get('jm_name') || '', code });
   notifyOwner('غرفة جديدة 🏠', `${ls.get('jm_name') || 'شخص'} فتح غرفة ${code}${gid ? ' للعبة ' + gameOf(gid).name : ''}\n🕒 ${nowTxt()}`, 'house');
   startHost(code);
+  if (cu && cu.bg) bgFill(code, cu.bg.kind, cu.bg.topic, cu.bg.target);
 }
 let KEEP = null;
 function keepOn(me){ if (KEEP) KEEP.off(); KEEP = db.ref('.info/connected'); KEEP.on('value', s => { if (s.val() === true) { me.child('on').onDisconnect().set(false); me.child('on').set(true); } }); }
@@ -1000,6 +1003,7 @@ function renderHost(){
   else if (r.game === 'draw') body = hostDraw(r);
   else if (r.game === 'sj') body = sjView(r, null);
   else if (r.game === 'ff') body = ffView(r, null);
+  else if (r.game === 't10') body = t10View(r, null);
   else if (r.game === 'wyr') body = hostWyr(r);
   else if (r.game === 'spy') body = hostSpy(r);
   else if (r.game === 'race') body = hostRace(r);
@@ -1024,9 +1028,9 @@ function bindHost(){
   on('hNoBot', () => clearBots());
   on('hSwitch', () => R(H.code).update({ phase: 'lobby', deadline: null }));
   on('hEnd', () => { if (confirm('تبي تنهي اللعبة الحين وتطلع النتيجة؟')) R(H.code).update({ phase: 'end', deadline: null }); });
-  on('hNext', () => H.room.game === 'sj' ? sjNext() : H.room.game === 'ff' ? ffNext() : nextRound());
+  on('hNext', () => H.room.game === 'sj' ? sjNext() : H.room.game === 'ff' ? ffNext() : H.room.game === 't10' ? t10Next() : nextRound());
   on('hVote', () => R(H.code).update({ phase: 'vote', deadline: now() + 60000 }));
-  on('hReveal', () => H.room.game === 'hhn' ? hhnScore() : ['sj', 'ff'].includes(H.room.game) ? R(H.code).update({ deadline: now() }) : hostReveal());
+  on('hReveal', () => H.room.game === 'hhn' ? hhnScore() : ['sj', 'ff', 't10'].includes(H.room.game) ? R(H.code).update({ deadline: now() }) : hostReveal());
   on('mNow', () => mafiaResolve(H.room.phase === 'night' ? 'night' : 'dvote'));
   on('mDay', () => R(H.code).update({ phase: 'day', deadline: now() + 120000 }));
   on('mVote', () => R(H.code).update({ phase: 'dvote', deadline: now() + 60000, votes: null }));
@@ -1197,7 +1201,7 @@ function soloEnd(){
 // ===== البوتات =====
 const BOT_NAMES = ['🤖 أبو فهد', '🤖 سلطان', '🤖 نورة', '🤖 خالد', '🤖 ريم', '🤖 ماجد', '🤖 سارة', '🤖 فيصل', '🤖 هيا', '🤖 تركي'];
 const isBot = id => String(id).startsWith('bot_');
-const BOT_OK = ['ff', 'sj', 'quiz', 'flags', 'tf', 'wyr', 'spy', 'mafia', 'hhn', 'race', 'md'];
+const BOT_OK = ['t10', 'ff', 'sj', 'quiz', 'flags', 'tf', 'wyr', 'spy', 'mafia', 'hhn', 'race', 'md'];
 function addBot(){ const r = H.room, have = players(r).map(p => p.name), nm = BOT_NAMES.find(n => !have.includes(n)) || ('🤖 بوت ' + (players(r).length + 1)); R(H.code).child('players/bot_' + Math.random().toString(36).slice(2, 8)).set({ name: nm, score: 0, joined: now(), bot: true, on: true }); }
 function clearBots(){ const up = {}; players(H.room).filter(p => isBot(p.id)).forEach(p => up['players/' + p.id] = null); return R(H.code).update(up); }
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -1221,6 +1225,7 @@ function botTick(r){
   else if (r.game === 'race' && r.phase === 'go') { const up = {}; bots.forEach(b => { up['race/' + b.id] = Math.min(RACE_GOAL, ((r.race || {})[b.id] || 0) + Math.floor(Math.random() * 3)); }); ref.update(up); }
   else if (r.game === 'sj') sjBots(r, bots, K);
   else if (r.game === 'ff') ffBots(r, bots, K);
+  else if (r.game === 't10') t10Bots(r, bots, K);
   else if (r.game === 'md' && r.md) { const m = r.md, strong = id => mdEval(m.hands[id] || []).k[0] >= 1;
     if (r.phase === 'mbid' && isBot(m.order[m.turn])) { const b = m.order[m.turn]; botDo(K + 't' + m.turn, 1500, 4000, () => { const st = mdEval(m.hands[b]).k[0], k = st >= 2 ? 'raise' : st === 1 ? (Math.random() < .5 ? 'raise' : (m.bid ? 'enter' : 'raise')) : (Math.random() < .25 && m.bid < 200 ? (m.bid ? 'enter' : 'raise') : 'pass'); const up = mdApply(r, b, k, st >= 2 ? 100 : 50); if (up) ref.update(up); }); }
     if (r.phase === 'mboss' && isBot(m.boss)) botDo(K + 'boss', 2000, 4000, () => { if (strong(m.boss)) ref.update({ phase: 'mresp', 'md/offer': 0, 'md/resp': Object.fromEntries(Object.keys(m.in || {}).filter(id => id !== m.boss).map(id => [id, 'd'])), deadline: now() + 1000 }); else { const v = Math.max(10, Math.round(m.bid / 2 / 10) * 10); ref.update({ phase: 'mresp', 'md/offer': v, deadline: now() + MD_TURN }); } });
@@ -1591,6 +1596,69 @@ function ffBots(r, bots, K){
 }
 function ffEndHtml(r){ const f = r.ff; if (!f) return ''; const w = f.pts[0] === f.pts[1] ? -1 : f.pts[0] > f.pts[1] ? 0 : 1; return `<p class="big center">${w < 0 ? 'تعادل! 🤝' : 'فاز ' + SJ_T[w] + ' 🏆'}</p>` + ffScores(r); }
 
+
+// ====== التوب ١٠ ======
+const T10_ROUNDS = 4, T10_TIME = 50000, T10_N = 3;
+const T10_BANK = [
+  ['أكبر ١٠ مدن في السعودية من ناحية السكان', ['الرياض', 'جدة', 'مكة المكرمة|مكة', 'المدينة المنورة|المدينة', 'الدمام', 'الأحساء|الهفوف', 'الطائف|الطايف', 'تبوك', 'بريدة', 'خميس مشيط|خميس']],
+  ['أكبر ١٠ دول في العالم من ناحية المساحة', ['روسيا', 'كندا', 'الصين', 'أمريكا|الولايات المتحدة|امريكا', 'البرازيل', 'أستراليا|استراليا', 'الهند', 'الأرجنتين|الارجنتين', 'كازاخستان', 'الجزائر']],
+  ['أكثر ١٠ دول سكاناً في العالم', ['الهند', 'الصين', 'أمريكا|الولايات المتحدة|امريكا', 'إندونيسيا|اندونيسيا', 'باكستان', 'نيجيريا', 'البرازيل', 'بنغلاديش', 'روسيا', 'إثيوبيا|اثيوبيا']],
+  ['أكبر ١٠ دول عربية من ناحية المساحة', ['الجزائر', 'السعودية', 'السودان', 'ليبيا', 'موريتانيا', 'مصر', 'الصومال', 'اليمن', 'المغرب', 'العراق']],
+  ['أكثر ١٠ دول عربية سكاناً', ['مصر', 'السودان', 'الجزائر', 'العراق', 'المغرب', 'السعودية', 'اليمن', 'سوريا', 'الصومال', 'تونس']],
+  ['أطول ١٠ أنهار في العالم', ['النيل', 'الأمازون|الامازون', 'اليانغتسي|يانغتسي', 'المسيسيبي|ميسيسيبي', 'ينيسي', 'النهر الأصفر|الأصفر', 'أوب|اوب', 'بارانا', 'الكونغو', 'آمور|امور']],
+  ['أكبر ١٠ مناطق في السعودية من ناحية المساحة', ['الشرقية|المنطقة الشرقية', 'الرياض', 'مكة المكرمة|مكة', 'تبوك', 'المدينة المنورة|المدينة', 'الحدود الشمالية', 'حائل', 'نجران', 'الجوف', 'القصيم']],
+  ['أكثر ١٠ سور آيات في القرآن الكريم', ['البقرة', 'الشعراء', 'آل عمران|ال عمران', 'الصافات', 'النساء', 'الأعراف|الاعراف', 'الأنعام|الانعام', 'طه', 'التوبة', 'الواقعة']],
+  ['أعلى ١٠ قمم جبال في العالم', ['إيفرست|ايفرست|افرست', 'كي 2|كي تو|k2', 'كانشينجونغا', 'لوتسي', 'ماكالو', 'تشو أويو|تشو اويو', 'داولاغيري', 'ماناسلو', 'نانغا باربات', 'أنابورنا|انابورنا']],
+  ['أكبر ١٠ محيطات وبحار في العالم', ['المحيط الهادئ|الهادي|الهادئ', 'المحيط الأطلسي|الاطلسي|الأطلسي', 'المحيط الهندي|الهندي', 'المحيط الجنوبي|الجنوبي', 'المحيط المتجمد الشمالي|المتجمد', 'بحر الفلبين|الفلبين', 'بحر العرب|العرب', 'بحر المرجان|المرجان', 'بحر الكاريبي|الكاريبي', 'البحر المتوسط|المتوسط']]
+].map(([q, a]) => ({ q, ans: a.map(x => { const [t, ...al] = x.split('|'); return { t, alt: al.join('|') }; }) }));
+const t10Pts = i => i + 1;
+function t10Hits(r, round, id){ const q = r.t10.items[round], g = (((r.t10a || {})[round] || {})[id]) || [], seen = new Set(), out = [];
+  g.forEach(x => { const i = ffMatch(x, q.ans); out.push({ t: x, i: i >= 0 && !seen.has(i) ? i : -1 }); if (i >= 0) seen.add(i); }); return out; }
+function t10View(r, me){
+  const t = r.t10; if (!t) return ''; const q = t.items[t.round], rev = r.phase === 't10rev', ps = players(r);
+  const head = `<p class="muted center" style="margin:0">جولة ${t.round + 1} من ${t.items.length}</p><div class="q" style="font-size:clamp(20px,5vw,34px);margin:8px 0 12px">🔟 ${esc(q.q)}</div>`;
+  if (rev) { const who = {}; ps.forEach(p => t10Hits(r, t.round, p.id).forEach(h => { if (h.i >= 0) (who[h.i] = who[h.i] || []).push(p.name); }));
+    return head + `<div style="display:grid;gap:6px;max-width:560px;margin:0 auto">${q.ans.map((a, i) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 14px;border-radius:12px;background:${who[i] ? 'var(--teal)' : '#ffffff14'};color:${who[i] ? '#062b25' : 'var(--ink)'};font-weight:800;font-size:18px"><span>${i + 1}. ${esc(a.t)}</span><span style="font-size:14px">${who[i] ? esc(who[i].join('، ')) + ' +' + t10Pts(i) : ''}</span></div>`).join('')}</div>`; }
+  const mine = me != null ? t10Hits(r, t.round, me) : [], left = T10_N - mine.length;
+  const box = me != null ? (left > 0 ? `<form id="t10F" style="display:flex;gap:8px;max-width:560px;margin:12px auto 0"><input id="t10In" autocomplete="off" maxlength="40" placeholder="اكتب جواب (باقي لك ${left})" style="flex:1;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:0"><button class="btn teal">أرسل</button></form>` : '<p class="muted center" style="margin-top:10px">خلصت أجوبتك، انتظر الباقين...</p>') + `<div class="chips" style="justify-content:center;margin-top:10px">${mine.map(h => `<span class="chip ${h.i >= 0 ? '' : 'off'}">${h.i >= 0 ? '✓ المركز ' + (h.i + 1) + ' (+' + t10Pts(h.i) + ')' : '✗'} ${esc(h.t)}</span>`).join('')}</div>`
+    : `<div style="display:grid;gap:6px;max-width:560px;margin:0 auto">${q.ans.map((a, i) => `<div style="padding:10px;border-radius:12px;background:#ffffff10;text-align:center;font-weight:900;color:var(--mut)">${i + 1}</div>`).join('')}</div><p class="center muted">${ps.filter(p => ((((r.t10a || {})[t.round]) || {})[p.id] || []).length >= T10_N).length} من ${ps.length} خلصوا</p>`;
+  return head + `<p class="center muted" style="margin:0">كل واحد يكتب ${T10_N} أجوبة. الجواب ياخذ نقاط بمركزه: العاشر ١٠ والأول ١</p>` + box;
+}
+function t10Bind(r){ const fm = $('#t10F'); if (!fm || !P) return; const inp = $('#t10In'); inp.focus(); fm.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.value = ''; R(P.code).child('t10a/' + r.t10.round + '/' + pid).transaction(a => { a = a || []; if (a.length >= T10_N) return; a.push(v.slice(0, 40)); return a; }); }; }
+let t10Busy = false;
+async function t10Host(r){
+  const t = r.t10; if (!t || t10Busy) return; const exp = r.deadline && now() >= r.deadline, ps = players(r); t10Busy = true;
+  try {
+    if (r.phase === 't10q') { const done = ps.length && ps.every(p => ((((r.t10a || {})[t.round]) || {})[p.id] || []).length >= T10_N);
+      if (exp || done) { const up = { phase: 't10rev', deadline: now() + 9000 }; ps.forEach(p => { const pts = t10Hits(r, t.round, p.id).reduce((a, h) => a + (h.i >= 0 ? t10Pts(h.i) : 0), 0); if (pts) up['players/' + p.id + '/score'] = (p.score || 0) + pts; }); await R(H.code).update(up); } }
+    else if (r.phase === 't10rev' && exp) await t10Next(r);
+  } finally { t10Busy = false; }
+}
+function t10Next(r){ r = r || H.room; const n = r.t10.round + 1; if (n >= r.t10.items.length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update({ 't10/round': n, phase: 't10q', deadline: now() + T10_TIME }); }
+function t10Bots(r, bots, K){ const t = r.t10; if (!t || r.phase !== 't10q') return; const q = t.items[t.round];
+  bots.forEach(b => { const have = ((((r.t10a || {})[t.round]) || {})[b.id] || []).length; if (have >= T10_N) return;
+    botDo(K + 't10' + t.round + b.id + have, 5000, 15000, () => { const g = Math.random() < .6 ? q.ans[Math.floor(Math.random() * 10)].t : rnd(['ما أدري', 'الكويت', 'لندن', 'البحر']); R(H.code).child('t10a/' + t.round + '/' + b.id).transaction(a => { a = a || []; if (a.length >= T10_N) return; a.push(g); return a; }); }); }); }
+async function aiWriteT10(desc, n){
+  const sys = 'أنت تكتب أسئلة لعبة "التوب ١٠" باللهجة السعودية. كل سؤال قائمة من ١٠ أجوبة مرتبة من الأول للعاشر حسب الواقع والمعروف. ترد بـ JSON فقط. ممنوع أي شي عن الموسيقى أو الأغاني أو المغنين أو الممثلين أو المسلسلات أو الأفلام. خلها مناسبة للعائلة.';
+  const usr = `اكتب ${n} أسئلة "توب ١٠" عن: ${desc}\nكل سؤال مثل "أكبر ١٠ مدن في السعودية" وله ١٠ أجوبة مرتبة صح (الأول = الأكبر/الأشهر). اختر أسئلة ترتيبها معروف وواضح. لكل جواب كلمات بديلة يكتبها الناس مفصولة بـ |.\nالشكل بالضبط: {"qs":[{"q":"...","ans":[{"t":"الجواب","alt":"بديل|بديل"}]}]}`;
+  const r = await fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai', messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }], response_format: { type: 'json_object' } }) });
+  const j = await r.json(); let t = j.choices?.[0]?.message?.content || ''; t = t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);
+  return (JSON.parse(t).qs || []).map(x => ({ q: String(x.q || '').slice(0, 160), ans: (x.ans || []).slice(0, 10).map(a => ({ t: String(a.t || '').slice(0, 40), alt: String(a.alt || '').slice(0, 120) })).filter(a => a.t) })).filter(x => x.q && x.ans.length === 10);
+}
+// يكمّل يجيب أسئلة جديدة للغرفة وهي شغّالة عشان ما توقف
+async function bgFill(code, kind, topic, target){
+  const gen = kind === 'ff' ? (() => aiWriteFF('أسئلة عن: ' + topic, 8)) : (() => aiWriteT10(topic, 5));
+  for (let tries = 0; tries < 40; tries++) {
+    let r; try { r = (await R(code).get()).val(); } catch(e){ return; } if (!r || r.phase === 'end') return;
+    const list = kind === 'ff' ? ((r.ff || {}).rounds || r.cffq || []) : ((r.t10 || {}).items || r.ct10 || []); if (list.length >= target) return;
+    let add = []; try { add = await gen(); } catch(e){ await new Promise(s => setTimeout(s, 5000)); continue; }
+    const have = new Set(list.map(x => ffNorm(x.q))); add = add.filter(x => !have.has(ffNorm(x.q))); if (!add.length) continue;
+    const path = kind === 'ff' ? (r.ff ? 'ff/rounds' : 'cffq') : (r.t10 ? 't10/items' : 'ct10');
+    try { await R(code).child(path).transaction(a => (a || []).concat(add).slice(0, target)); } catch(e){}
+    await new Promise(s => setTimeout(s, 4000));
+  }
+}
+
 async function aiWriteFF(desc, n){
   const sys = 'أنت تكتب جولات لعبة "سألنا ١٠٠ شخص" (على طريقة فاملي فيود) باللهجة السعودية. ترد بـ JSON فقط ممنوع أي شي عن الموسيقى أو الأغاني أو المغنين أو الممثلين أو الممثلات أو المسلسلات أو الأفلام. خلها محتشمة ومناسبة للعائلة السعودية.';
   const usr = `اكتب ${n} جولات. كل جولة سؤال يبدأ بـ "سألنا ١٠٠ شخص:" وله 5 أجوبة مرتبة من الأشهر للأقل، ولكل جواب نقاط (مجموعها أقل من 100، والأول أعلى شي). لكل جواب كلمات بديلة قريبة يكتبها الناس (مفصولة بـ |). الأجوبة قصيرة (كلمة أو كلمتين). اعتمد على المعروف والمنتشر فعلًا، ولا تخترع معلومات عن أشخاص غير اللي في الوصف.\nوصف المسابقة: ${desc}\nالشكل بالضبط: {"rounds":[{"q":"سألنا ١٠٠ شخص: ...","ans":[{"t":"الجواب","p":35,"alt":"بديل|بديل"}]}]}`;
@@ -1643,35 +1711,35 @@ function customSaved(back){
 }
 const COMP_TYPES = [
   { id: 'sj', name: '🟨 سين جيم', desc: 'فريقين ولوحة مواضيع وأسئلة اختيارات', ok: () => true },
+  { id: 't10', name: '🔟 التوب ١٠', desc: 'أسئلة لها ١٠ أجوبة مرتبة، والنقاط على حسب المركز', ok: () => true },
   { id: 'ff', name: '📊 سألنا ١٠٠ شخص', desc: 'فريقين يخمّنون أشهر الأجوبة', ok: () => (window.firebase && firebase.auth && isOwner(firebase.auth().currentUser)) || FF_PUBLIC || CE.codeType === 'ff' }
 ];
 function customChooseType(){
   const list = COMP_TYPES.filter(t => t.ok());
-  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش المسابقة اللي تبيها؟</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${list.map((t, i) => `<button class="opt o${i % 4}" data-ct="${t.id}" style="width:100%">${t.name}<small style="display:block;font-size:14px;opacity:.85">${t.desc}</small></button>`).join('')}
-    <div class="panel" style="background:var(--bg);text-align:right"><b>✍️ أو اكتب المسابقة اللي تبيها</b><input id="ctOwn" maxlength="120" placeholder="مثلاً: مسابقة عن الهلال، أسئلة عن ربعنا في الاستراحة..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;margin-top:8px"><button class="btn teal" id="ctGo" style="width:100%;margin-top:10px">✨ يلا نلعب</button><p id="ctMsg" class="muted center"></p></div></div></div>`;
+  $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش المسابقة اللي تبيها؟</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${list.map((t, i) => `<button class="opt o${i % 4}" data-ct="${t.id}" style="width:100%">${t.name}<small style="display:block;font-size:14px;opacity:.85">${t.desc}</small></button>`).join('')}</div></div>`;
   document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { CE.type = b.dataset.ct; quickTopic(); });
-  $('#ctGo').onclick = async () => { const t = $('#ctOwn').value.trim(), b = $('#ctGo'), m = $('#ctMsg'); if (!t) { m.textContent = 'اكتب وش المسابقة اللي تبيها'; $('#ctOwn').focus(); return; }
-    b.disabled = true; b.textContent = '✨ نجهّزها... (١٠-٣٠ ثانية)'; m.textContent = ''; CE.type = 'sj'; CE.name = t.slice(0, 40);
-    try { await quickGen([t]); } catch(e){ b.disabled = false; b.textContent = '✨ يلا نلعب'; m.textContent = 'ما ضبط، اضغط مرة ثانية'; } };
+
 }
 const QT_TOPICS = ['🇸🇦 السعودية', '🍽️ أكل ومطاعم', '⚽ رياضة', '🧠 معلومات عامة', '🕌 تاريخ إسلامي', '✈️ سفر وبلدان', '🚗 سيارات', '🏠 الحياة اليومية', '🌙 رمضان والعيد', '🐪 البر والكشتات', '🧩 ألغاز وذكاء', '🐾 حيوانات'];
 async function aiRetry(fn, ok){ for (let i = 0; i < 4; i++) { try { const r = await fn(); if (ok(r)) return r; } catch(e){} await new Promise(s => setTimeout(s, 4000 + i * 3000)); } throw new Error('ai'); }
 async function quickGen(picked){
-  const ff = CE.type === 'ff', topic = picked.join('، '), name = CE.name || ('مسابقة ' + picked.slice(0, 2).join(' و'));
-  if (ff) { const rs = await aiRetry(() => aiWriteFF('أسئلة عن: ' + topic, 5), x => x.length >= 3);
-    CUSTOM_PENDING = { id: '', name, logo: '', cats: null, ff: rs.map(r => ({ q: r.q, ans: r.ans.sort((x, y) => y.p - x.p) })) }; createRoom('ff'); }
+  const topic = picked.join('، '), name = CE.name || ('مسابقة ' + picked.slice(0, 2).join(' و'));
+  if (CE.type === 'ff') { const rs = await aiRetry(() => aiWriteFF('أسئلة عن: ' + topic, 8), x => x.length >= 3);
+    CUSTOM_PENDING = { id: '', name, logo: '', cats: null, ff: rs.map(r => ({ q: r.q, ans: r.ans.sort((x, y) => y.p - x.p) })), bg: { kind: 'ff', topic, target: 100 } }; await createRoom('ff'); }
+  else if (CE.type === 't10') { const qs = await aiRetry(() => aiWriteT10(topic, 5), x => x.length >= 2);
+    CUSTOM_PENDING = { id: '', name, logo: '', cats: null, ff: null, t10: qs, bg: { kind: 't10', topic, target: 40 } }; await createRoom('t10'); }
   else { const n = Math.min(6, Math.max(4, picked.length)); const cats = await aiRetry(() => aiWrite('أسئلة عن: ' + topic + '. وزّع المواضيع على اللي اختاره.', n), x => x.length >= 2);
-    CUSTOM_PENDING = { id: '', name, logo: '', cats, ff: null }; createRoom('sj'); }
+    CUSTOM_PENDING = { id: '', name, logo: '', cats, ff: null }; await createRoom('sj'); }
 }
 function quickTopic(){
   const ff = CE.type === 'ff';
   $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>وش تبينا نسألكم عنه؟</h2><label class="field" style="text-align:right">✍️ اكتب الموضوع اللي تبيه<input id="qtOwn" maxlength="80" placeholder="مثلاً: الهلال، الطبخ، تاريخ الرياض..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;margin-top:6px"></label><p class="muted" style="margin-top:12px">أو اختر من هنا (تقدر تختار أكثر من موضوع)</p>
     <div class="chips" style="justify-content:center;margin:12px 0">${QT_TOPICS.map((t, i) => `<button class="chip" data-qt="${i}">${t}</button>`).join('')}</div>
     <button class="btn teal" id="qtGo" style="width:100%;margin-top:14px">✨ يلا نلعب</button><p id="qtMsg" class="muted"></p>
-    <p style="margin-top:6px"><button class="btn ghost sm" id="qtManual">✏️ أبي أكتب الأسئلة بنفسي</button></p></div>`;
+    ${CE.type === 't10' ? '' : '<p style="margin-top:6px"><button class="btn ghost sm" id="qtManual">✏️ أبي أكتب الأسئلة بنفسي</button></p>'}</div>`;
   const sel = new Set();
   document.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => { const k = +b.dataset.qt; if (sel.has(k)) { sel.delete(k); b.style.outline = ''; } else { sel.add(k); b.style.outline = '3px solid var(--teal)'; } });
-  $('#qtManual').onclick = async () => { if (!CE.code) { const c = genCode(8); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, free: true }); CE.code = c; } catch(e){ return; } } if (ff) { CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else customEdit(); };
+  if ($('#qtManual')) $('#qtManual').onclick = async () => { if (!CE.code) { const c = genCode(8); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, free: true }); CE.code = c; } catch(e){ return; } } if (ff) { CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else customEdit(); };
   $('#qtGo').onclick = async () => { const m = $('#qtMsg'), b = $('#qtGo'); const picked = [...sel].map(k => QT_TOPICS[k].replace(/^\S+\s/, '')), own = $('#qtOwn').value.trim(); if (own) picked.push(own);
     if (!picked.length) { m.textContent = 'اختر موضوع واحد على الأقل'; return; }
     b.disabled = true; b.textContent = '✨ نجهّز أسئلتكم... (١٠-٣٠ ثانية)'; m.textContent = '';
@@ -1804,7 +1872,9 @@ async function startGame(){
   logE({ k: 'game', g: H.room.game, code: H.code, n: players(H.room).length, names: players(H.room).map(p => p.name).join('، ') });
   { const ps = players(H.room); notifyOwner('بدأت لعبة 🎮', `${gameOf(H.room.game).name} · غرفة ${H.code}\n👥 ${ps.length} لاعبين: ${ps.map(p => p.name).join('، ')}\n🕒 ${nowTxt()}`, 'video_game'); }
   const r = H.room, up = { round: 0, answers: null, votes: null, race: null, spy: null, deadline: null, gid: now() };
-  if (r.game === 'ff') { const rounds = r.cffq || shuffle(FF_BANK).slice(0, FF_ROUNDS); up.ff = ffStart(r, rounds); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
+  if (r.game === 't10') { let items = r.ct10; if (!items) { let bank = T10_BANK; try { const b = (await db.ref('t10bank').get()).val(); if (b) bank = Object.values(b).concat(T10_BANK); } catch(e){} items = await pickFresh('t10', bank, x => hId(x.q), T10_ROUNDS); } up.t10 = { items, round: 0 }; up.t10a = null; up.phase = 't10q'; up.deadline = now() + T10_TIME; }
+  if (r.game === 'ff' && !r.cffq) { let bank = FF_BANK; try { const b = (await db.ref('ffbank').get()).val(); if (b) bank = Object.values(b); } catch(e){} up.ff = ffStart(r, await pickFresh('ffbank', bank, x => hId(x.q), FF_ROUNDS)); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
+  else if (r.game === 'ff') { const rounds = r.cffq; up.ff = ffStart(r, rounds); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
   if (r.game === 'sj') { up.sj = sjBuild(r); if (r.ccats) { up.sj.cats = custBoard(r.ccats); up.phase = 'sjpick'; } else up.phase = 'sjcat'; }
   if (r.game === 'tf') up.items = (await pickFresh('tf', quizPool(r.qcat), q => hId(q[0]), ROUNDS)).map(tfItem);
   if (r.game === 'draw') { const ps = players(r); up.dwords = await pickFresh('draw', DRAW_WORDS, w => hId(w), Math.min(Math.max(ps.length, 2), 8)); Object.assign(up, drawStart(Object.assign({}, r, up), 0)); up.started = now(); }
@@ -1853,6 +1923,7 @@ function hostTick(){
     } else if (r.phase === 'day' && expired) R(H.code).update({ phase: 'dvote', deadline: now() + 60000, votes: null });
     else if (r.phase === 'dvote') { const v = r.votes || {}; if (expired || (al.length && al.every(p => v[p.id]))) mafiaResolve('dvote'); }
   } else if (r.game === 'draw' && r.phase === 'draw') { const g = ps.filter(p => p.id !== r.drawer), dr = (r.players || {})[r.drawer]; if (expired || (g.length && g.every(p => (r.dg || {})[p.id])) || (dr && dr.on === false && now() > r.deadline - DRAW_TIME + 10000 && !Object.keys(r.ds || {}).length)) hostReveal();
+  } else if (r.game === 't10') { t10Host(r);
   } else if (r.game === 'ff') { ffHost(r);
   } else if (r.game === 'sj') { sjHost(r);
   } else if (r.game === 'md') { mdHost(r);
@@ -2105,6 +2176,7 @@ function renderPlayer(){
   else if (r.game === 'draw') b = playDraw(r);
   else if (r.game === 'sj') b = sjView(r, pid);
   else if (r.game === 'ff') b = ffView(r, pid);
+  else if (r.game === 't10') b = t10View(r, pid);
   else if (r.game === 'wyr') b = playWyr(r);
   else if (r.game === 'spy') b = playSpy(r);
   else if (r.game === 'race') b = playRace(r);
@@ -2115,6 +2187,7 @@ function renderPlayer(){
   if (r.game === 'hhn' && r.phase === 'write' && $('#hForm') && P.hKey === r.started + '-' + r.round) { const hs = $('#hStatus'); if (hs && r.hstop) hs.textContent = '✋ ' + ((players(r).find(p => p.id === r.hstop) || {}).name || '') + ' قال ستوب!'; return; }
   if (r.game === 'wordle' && r.phase === 'play' && $('#wIn') && !wDone(r, pid) && P.wordKey === r.started) { wSync(); const sc = el.querySelector('.bar .chip:last-child'); if (sc) sc.textContent = (me?.name || '') + ' · ' + (me?.score || 0); return; }
   playerFx(r);
+  if (r.game === 't10' && r.phase === 't10q' && r.t10) { const k = [r.t10.round, ((((r.t10a || {})[r.t10.round]) || {})[pid] || []).length].join('-'); if (P.t10Key === k && $('#t10In')) return; P.t10Key = k; }
   if (r.game === 'ff' && ['ffq', 'ffsteal'].includes(r.phase) && r.ff) { const f = r.ff, k = [r.phase, f.round, f.strikes || 0, ffOpenN(f.open), !!f.g].join('-'); if (P.ffKey === k && $('#ffIn')) return; P.ffKey = k; }
   if (r.game === 'draw' && r.phase === 'draw' && $('#dCv') && P.dKey === r.started + '-' + r.round && !!$('#dForm') === (r.drawer !== pid && !(r.dg || {})[pid])) { drawPaint($('#dCv'), r.ds); const gl = $('#dGl'); if (gl) gl.innerHTML = drawGuessList(r); return; }
   P.dKey = r.started + '-' + r.round;
@@ -2133,7 +2206,7 @@ function renderPlayer(){
   });
   const st = $('#sndT'); if (st) st.onclick = () => { ls.set('jm_snd', sndOn() ? '0' : '1'); st.textContent = sndOn() ? '🔊' : '🔇'; };
   const rc = el.querySelector('.rolecard'); if (rc) rc.onclick = () => { P.showRole = !P.showRole; renderPlayer(); };
-  wBind(); hBind(); mdBind(); if (r.game === 'draw') drawBind(r); sjBind(r); if (r.game === 'ff') ffBind(r);
+  wBind(); hBind(); mdBind(); if (r.game === 'draw') drawBind(r); sjBind(r); if (r.game === 'ff') ffBind(r); if (r.game === 't10') t10Bind(r);
   el.querySelectorAll('[data-hv]').forEach(btn => btn.onclick = () => R(P.code).child(`hv/${r.round}/${btn.dataset.hv}/${pid}`).set(+btn.dataset.x));
   const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
 }
@@ -2158,6 +2231,7 @@ function hostCtl(r){
   const B = (id, t, c = '') => `<button class="btn ${c}" id="${id}">${t}</button>`, ph = r.phase, gm = r.game;
   let x = '';
   if (ph === 'end' || ph === 'mend' || (ph === 'reveal' && ['spy', 'race', 'wordle'].includes(gm))) x = B('hAgain', 'العب مرة ثانية') + B('hSwitch', 'لعبة ثانية', 'ghost');
+  else if (gm === 't10') x = ph === 't10rev' ? B('hNext', (r.t10 || {}).round + 1 >= ((r.t10 || {}).items || []).length ? 'النتيجة النهائية' : 'السؤال التالي') : ph === 't10q' ? B('hReveal', 'أنهِ الوقت', 'ghost') : '';
   else if (gm === 'ff') x = ph === 'ffrev' ? B('hNext', (r.ff || {}).round + 1 >= ((r.ff || {}).rounds || []).length ? 'النتيجة النهائية' : 'الجولة التالية') : ['ffq', 'ffsteal'].includes(ph) ? B('hReveal', 'أنهِ الوقت', 'ghost') : '';
   else if (gm === 'sj') x = ph === 'sjrev' ? B('hNext', 'التالي') : ph === 'sjq' || ph === 'sjsteal' ? B('hReveal', 'أنهِ الوقت', 'ghost') : '';
   else if (gm === 'draw') x = ph === 'draw' ? B('hReveal', 'أنهِ الجولة', 'ghost') : ph === 'reveal' ? B('hNext', r.round + 1 >= (r.dwords || []).length ? 'النتيجة النهائية' : 'الرسام التالي') : '';
@@ -2540,7 +2614,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '62';
+const APP_V = '63';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
