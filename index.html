@@ -1348,9 +1348,9 @@ function packsPage(){
 }
 async function newFreeComp(btn, pre){
   if (btn) { btn.disabled = true; btn.textContent = pre ? '✨ نجهّزها... (١٠-٣٠ ثانية)' : 'لحظة...'; }
-  try { const c = genCode(8); await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, free: true });
+  try { const c = '';
     CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '', ff: null, codeType: '' };
-    if (pre) { CE.type = pre.type; await quickGen(pre.topics); show('custom'); history.replaceState(null, '', '?p=custom'); return; }
+    if (pre) { CE.type = pre.type; await quickGen(pre.topics); if (btn) { btn.disabled = false; btn.textContent = '✨ جهّز الباقة'; } return; }
     show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType();
   } catch(e){ if (btn) { btn.disabled = false; btn.textContent = 'ما ضبط، اضغط مرة ثانية'; } } }
 function eventsPage(){
@@ -1648,12 +1648,11 @@ function customChooseType(){
 const QT_TOPICS = ['🇸🇦 السعودية', '🍽️ أكل ومطاعم', '⚽ رياضة', '🧠 معلومات عامة', '🕌 تاريخ إسلامي', '✈️ سفر وبلدان', '🚗 سيارات', '🏠 الحياة اليومية', '🌙 رمضان والعيد', '🐪 البر والكشتات', '🧩 ألغاز وذكاء', '🐾 حيوانات'];
 async function aiRetry(fn, ok){ for (let i = 0; i < 4; i++) { try { const r = await fn(); if (ok(r)) return r; } catch(e){} await new Promise(s => setTimeout(s, 4000 + i * 3000)); } throw new Error('ai'); }
 async function quickGen(picked){
-  const ff = CE.type === 'ff', topic = picked.join('، ');
-  CE.name = CE.name || ('مسابقة ' + picked.slice(0, 2).join(' و')); await db.ref('ccodes/' + CE.code + '/used').transaction(v => v || CE.id); CE.id = (await db.ref('ccodes/' + CE.code + '/used').get()).val();
-  if (ff) { const rs = await aiRetry(() => aiWriteFF('أسئلة عن: ' + topic, 5), x => x.length >= 3); CE.ff = rs.map(r => ({ q: r.q, ans: r.ans.sort((x, y) => y.p - x.p) }));
-    await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, type: 'ff', name: CE.name, logo: CE.logo || '', ff: CE.ff, t: Date.now() }); customSaved(ffEdit); }
-  else { const n = Math.min(6, Math.max(4, picked.length)); const cats = await aiRetry(() => aiWrite('أسئلة عن: ' + topic + '. وزّع المواضيع على اللي اختاره.', n), x => x.length >= 2); CE.cats = cats;
-    await db.ref('custom/' + CE.id).set({ code: CE.code, exp: CE.exp || 0, name: CE.name, logo: CE.logo || '', cats, t: Date.now() }); customSaved(customEdit); }
+  const ff = CE.type === 'ff', topic = picked.join('، '), name = CE.name || ('مسابقة ' + picked.slice(0, 2).join(' و'));
+  if (ff) { const rs = await aiRetry(() => aiWriteFF('أسئلة عن: ' + topic, 5), x => x.length >= 3);
+    CUSTOM_PENDING = { id: '', name, logo: '', cats: null, ff: rs.map(r => ({ q: r.q, ans: r.ans.sort((x, y) => y.p - x.p) })) }; createRoom('ff'); }
+  else { const n = Math.min(6, Math.max(4, picked.length)); const cats = await aiRetry(() => aiWrite('أسئلة عن: ' + topic + '. وزّع المواضيع على اللي اختاره.', n), x => x.length >= 2);
+    CUSTOM_PENDING = { id: '', name, logo: '', cats, ff: null }; createRoom('sj'); }
 }
 function quickTopic(){
   const ff = CE.type === 'ff';
@@ -1663,7 +1662,7 @@ function quickTopic(){
     <p style="margin-top:6px"><button class="btn ghost sm" id="qtManual">✏️ أبي أكتب الأسئلة بنفسي</button></p></div>`;
   const sel = new Set();
   document.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => { const k = +b.dataset.qt; if (sel.has(k)) { sel.delete(k); b.style.outline = ''; } else { sel.add(k); b.style.outline = '3px solid var(--teal)'; } });
-  $('#qtManual').onclick = () => { if (ff) { CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else customEdit(); };
+  $('#qtManual').onclick = async () => { if (!CE.code) { const c = genCode(8); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, free: true }); CE.code = c; } catch(e){ return; } } if (ff) { CE.ff = [{ q: '', ans: [{}, {}, {}, {}, {}].map(() => ({ t: '', p: '', alt: '' })) }]; ffEdit(); } else customEdit(); };
   $('#qtGo').onclick = async () => { const m = $('#qtMsg'), b = $('#qtGo'); const picked = [...sel].map(k => QT_TOPICS[k].replace(/^\S+\s/, '')), own = $('#qtOwn').value.trim(); if (own) picked.push(own);
     if (!picked.length) { m.textContent = 'اختر موضوع واحد على الأقل'; return; }
     b.disabled = true; b.textContent = '✨ نجهّز أسئلتكم... (١٠-٣٠ ثانية)'; m.textContent = '';
@@ -2532,7 +2531,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '60';
+const APP_V = '61';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
