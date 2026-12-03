@@ -221,6 +221,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
 
 <!-- الرئيسية -->
 <main id="v-home">
+  <div id="wqBox"></div>
   <section class="hero">
     <div>
       <h1>ألعاب السهرة، كلها في مكان واحد</h1>
@@ -1554,12 +1555,13 @@ function adminPage(){
       $('#adF').onsubmit = e => { e.preventDefault(); const c = $('#adCode').value; if (!c) return; $('#adMsg').textContent = '...'; au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
+      <div class="panel" style="margin-top:14px"><h3>❓ سؤال الأسبوع</h3><div id="adWq"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🟢 الغرف الشغالة الحين</h3><p class="muted" style="margin:0 0 8px">تقدر تدخل أي غرفة وتلعب معهم، حتى لو اللعبة بادية.</p><div id="adRooms"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🗂️ المسابقات المحفوظة</h3><div id="adComps"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🛠️ تحكم كامل بالموقع</h3><div id="adCtl"></div></div>
       <div class="panel" style="margin-top:14px"><h3>📊 الإحصائيات</h3><div id="adSt" class="stgrid"><span class="muted">نحمّل...</span></div><p class="center" style="margin:10px 0 0"><a href="?p=stats">التفاصيل بالساعة والأيام ←</a></p></div>
       <div class="panel" style="margin-top:14px"><h3>🎉 كل المسابقات</h3><div id="adList" class="muted">نحمّل...</div></div>${ownCodesHtml()}</div>`;
-    adminStats(); adminCtl(); adminComps(); adminRooms(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminStats(); adminCtl(); adminComps(); adminRooms(); adminWq(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -2738,6 +2740,59 @@ function notifyOwner(title, msg, tag){ if (STAGE) return; try { fetch('https://n
 const nowTxt = () => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date());
 function logE(o){ if (STAGE) return; try { if (db) db.ref('stats/e').push(Object.assign({ t: firebase.database.ServerValue.TIMESTAMP, pid }, o)); } catch(e){} }
 function countVisit(nm){ if (STAGE) return; try { if (!nm || !db) return; const d = new Date().toDateString(); if (ls.get('jm_vc') === d + nm) return; ls.set('jm_vc', d + nm); db.ref(`lbv/${weekKey()}/${nKey(nm)}`).transaction(v => ({ n: nm, c: ((v && v.c) || 0) + 1 })); } catch(e){} }
+
+// ====== سؤال الأسبوع + سحب يومي الساعة ٧ بالليل ======
+const WQ_DAY = (t = Date.now()) => new Date(t + 8 * 36e5).toISOString().slice(0, 10); // ٧ م الرياض = بداية يوم جديد
+const wqNorm = s => ffNorm(s);
+async function wqHash(txt, salt){ try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + '|' + wqNorm(txt))); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24); } catch(e){ return ''; } }
+const wqPick = (ids, day) => { ids = ids.slice().sort(); let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ids[h % ids.length]; };
+async function wqDraw(q, day){
+  const w = db.ref('wq/win/' + day); if ((await w.get()).exists()) return;
+  const all = (await db.ref('wq/ans/' + day).get()).val() || {}, ok = Object.entries(all).filter(([id, a]) => a.qid === q.id && (q.h || []).includes(a.h)).map(([id]) => id);
+  const pidW = ok.length ? wqPick(ok, day) : null;
+  const res = await w.transaction(v => v ? undefined : (pidW ? { pid: pidW, name: all[pidW].name || '', n: ok.length, of: Object.keys(all).length, t: Date.now() } : { none: true, of: Object.keys(all).length, t: Date.now() }));
+  if (res.committed && pidW) notifyOwner('🎁 فايز سحب سؤال الأسبوع', `${all[pidW].name || 'بدون اسم'} فاز بسحب ${day}\n✅ ${ok.length} جاوبوا صح من ${Object.keys(all).length}`, 'gift');
+}
+async function wqInit(){
+  if (!db || STAGE) return;
+  try {
+    const q = (await db.ref('wq/q').get()).val(), today = WQ_DAY();
+    // السحوبات اللي فاتت (آخر ٣ أيام)
+    if (q && q.id) for (let i = 1; i <= 3; i++) { const d = WQ_DAY(Date.now() - i * 864e5); if (q.from && d < q.from) break; await wqDraw(q, d); }
+    // هل أنا فايز؟
+    const wins = (await db.ref('wq/win').orderByKey().limitToLast(14).get()).val() || {}, seen = ls.get('jm_wqseen') || '';
+    const mine = Object.entries(wins).filter(([d, w]) => w.pid === pid && !seen.includes(d));
+    if (mine.length) { const [d] = mine[mine.length - 1]; let bn = document.createElement('div'); bn.style.cssText = 'position:sticky;top:0;z-index:999;background:linear-gradient(90deg,#f5b400,#ffd75e);color:#2a1600;text-align:center;padding:14px;font-weight:900;font-size:18px';
+      bn.innerHTML = `🎉 مبروك! فزت في سحب سؤال الأسبوع. يرجى مراسلتنا على الخاص <a class="btn sm" style="margin:0 8px" target="_blank" rel="noopener" href="https://wa.me/${WA_ORDER}?text=${encodeURIComponent('السلام عليكم، فزت في سحب سؤال الأسبوع (' + d + ') في جمعتنا. رمزي: ' + pid)}">راسلنا واتساب</a><button class="btn ghost sm" id="wqX">✕</button>`;
+      document.body.prepend(bn); try { sfx('win'); confetti(); } catch(e){}
+      $('#wqX').onclick = () => { ls.set('jm_wqseen', seen + ',' + mine.map(x => x[0]).join(',')); bn.remove(); }; }
+    // صندوق السؤال في الرئيسية
+    const box = $('#wqBox'); if (!box || !q || !q.text) return;
+    const done = ls.get('jm_wq') === q.id + '|' + today;
+    box.innerHTML = `<div class="panel narrow center" style="margin:16px auto;box-shadow:inset 0 0 0 3px var(--gold)"><h3 style="margin:0 0 6px">❓ سؤال الأسبوع</h3><p style="font-size:20px;font-weight:800;margin:6px 0">${esc(q.text)}</p>
+      ${done ? `<p class="muted">✅ وصلت إجابتك. السحب على اللي جاوبوا صح كل يوم الساعة ٧ بالليل، وإذا فزت يطلع لك تنبيه أول ما تدخل الموقع.</p>`
+      : `<form id="wqF" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:520px;margin:8px auto"><input id="wqN" maxlength="20" placeholder="اسمك" value="${esc(ls.get('jm_name') || '')}" style="flex:1;min-width:120px;font:inherit;padding:10px;border-radius:12px;border:0"><input id="wqA" maxlength="60" placeholder="إجابتك" autocomplete="off" style="flex:2;min-width:160px;font:inherit;padding:10px;border-radius:12px;border:0"><button class="btn teal">أرسل</button></form><p class="muted" style="font-size:14px;margin:0">🎁 سحب يومي الساعة ٧ بالليل على اللي جاوبوا صح. تقدر تشارك مرة كل يوم.</p><p id="wqM" class="muted"></p>`}</div>`;
+    const f = $('#wqF'); if (f) f.onsubmit = async e => { e.preventDefault(); const n = $('#wqN').value.trim(), a = $('#wqA').value.trim(); if (!n || !a) { $('#wqM').textContent = 'اكتب اسمك وإجابتك'; return; }
+      ls.set('jm_name', n); const d = WQ_DAY(), h = await wqHash(a, q.id);
+      try { await db.ref(`wq/ans/${d}/${pid}`).set({ name: n.slice(0, 20), h, qid: q.id, t: firebase.database.ServerValue.TIMESTAMP }); db.ref(`wqa/${d}/${pid}`).set({ name: n.slice(0, 20), a: a.slice(0, 60) }).catch(() => {}); } catch(err){ $('#wqM').textContent = 'سبق وشاركت اليوم، ارجع بكرة'; ls.set('jm_wq', q.id + '|' + d); return; }
+      ls.set('jm_wq', q.id + '|' + d); notifyOwner('❓ إجابة سؤال الأسبوع', `${n}: ${a}`, 'question'); wqInit(); };
+  } catch(e){}
+}
+async function adminWq(){
+  const el = $('#adWq'); if (!el) return;
+  const q = (await db.ref('wq/q').get()).val() || {}, key = (await db.ref('wqkey').get()).val() || {}, d = WQ_DAY();
+  const ans = (await db.ref('wq/ans/' + d).get()).val() || {}, txt = (await db.ref('wqa/' + d).get()).val() || {}, wins = (await db.ref('wq/win').orderByKey().limitToLast(10).get()).val() || {};
+  const rows = Object.entries(ans).map(([id, a]) => `<div>${(q.h || []).includes(a.h) ? '✅' : '❌'} <b>${esc(a.name || '?')}</b>: ${esc((txt[id] || {}).a || '')}</div>`).join('');
+  el.innerHTML = `<label class="field">السؤال<input id="wqQ" value="${esc(q.text || '')}" style="width:100%"></label>
+    <label class="field">الإجابات الصحيحة (افصل بينها بـ | مثل: الرياض|رياض)<input id="wqK" value="${esc(key.a || '')}" style="width:100%"></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn teal" id="wqSave">💾 احفظ السؤال</button>${q.text ? '<button class="btn ghost" id="wqOff">⛔ أوقف السؤال</button>' : ''}</div><p id="wqMsg" class="muted"></p>
+    <h4 style="margin:14px 0 6px">مشاركات اليوم (${Object.keys(ans).length}) — السحب الساعة ٧ م</h4>${rows || '<p class="muted">ما فيه للحين</p>'}
+    <h4 style="margin:14px 0 6px">🎁 الفايزين</h4>${Object.entries(wins).reverse().map(([dd, w]) => `<div>${dd}: ${w.none ? 'ما أحد جاوب صح' : `<b>${esc(w.name || '?')}</b> (من ${w.n} جاوبوا صح) <span class="muted">رمزه ${esc(w.pid)}</span>`}</div>`).join('') || '<p class="muted">ما فيه للحين</p>'}`;
+  $('#wqSave').onclick = async () => { const t = $('#wqQ').value.trim(), k = $('#wqK').value.trim(); if (!t || !k) { $('#wqMsg').textContent = 'اكتب السؤال والإجابة'; return; }
+    const same = q.text === t && key.a === k, id = same ? q.id : 'q' + Date.now().toString(36), hs = await Promise.all(k.split('|').map(x => x.trim()).filter(Boolean).map(x => wqHash(x, id)));
+    await db.ref('wqkey').set({ a: k }); await db.ref('wq/q').set({ text: t, id, h: hs, from: same ? (q.from || d) : d }); $('#wqMsg').textContent = '✅ انحفظ'; adminWq(); };
+  const off = $('#wqOff'); if (off) off.onclick = async () => { await db.ref('wq/q').remove(); adminWq(); };
+}
 function trackVisit(){ if (STAGE) return;
   countVisit(ls.get('jm_name'));
   if (!db || new URLSearchParams(location.search).get('p') === 'stats') return;
@@ -2819,7 +2874,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '82';
+const APP_V = '83';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -2874,7 +2929,7 @@ function alertBox(msg){ const w = $('#cfgWarn'); w.textContent = msg; w.classLis
 
 // ====== التوجيه ======
 const qs = new URLSearchParams(location.search);
-trackVisit(); loadWikiNames(); checkVersion(); loadBoard();
+trackVisit(); wqInit(); loadWikiNames(); checkVersion(); loadBoard();
 if (qs.get('p') === 'azan') location.replace('./');
 else if (qs.get('p') === 'stats') showStats();
 else if (['about', 'privacy', 'howto'].includes(qs.get('p'))) infoPage(qs.get('p'));
