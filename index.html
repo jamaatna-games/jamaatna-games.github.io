@@ -213,6 +213,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
     <button class="btn" data-new="">+ إنشاء غرفة</button>
     <button class="btn ghost" data-go="join">دخول غرفة</button>
     <a class="btn ghost" href="?p=daily">🧩 تحدي اليوم</a>
+    <a class="btn ghost" href="?p=suggest">💡 اقترح لعبة</a>
     <a class="btn ghost" href="?p=events">🎉 مسابقة لك ولربعك</a>
     <a class="btn ghost" href="?p=packs">💎 الباقات</a>
     <a class="btn ghost" href="?p=custom">🔑 عندي كود</a>
@@ -383,7 +384,7 @@ select,.field input[type=number]{background:#13231f;border:2px solid #3d5f56;col
   <span style="width:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b style="font-size:16px">للتواصل والاستفسار</b><a class="btn teal sm" href="https://wa.me/966578217277?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D9%82%D8%B9%20%D8%AC%D9%85%D8%B9%D8%AA%D9%86%D8%A7" target="_blank" rel="noopener">📲 كلمنا واتساب</a></span>
   <span>جمعتنا — ألعاب جماعية للعائلة والأصدقاء · برمجة وتطوير: عبدالرحمن بن سعد بن إبراهيم الغنام</span>
   <span id="footGames"></span>
-  <span style="width:100%;display:flex;gap:14px;flex-wrap:wrap;font-size:14px"><a href="?p=about">من نحن</a><a href="?p=howto">طريقة اللعب</a><a href="?p=privacy">سياسة الخصوصية</a></span>
+  <span style="width:100%;display:flex;gap:14px;flex-wrap:wrap;font-size:14px"><a href="?p=about">من نحن</a><a href="?p=howto">طريقة اللعب</a><a href="?p=privacy">سياسة الخصوصية</a><a href="?p=suggest">💡 اقترح لعبة</a></span>
   <span style="width:100%;display:flex;gap:10px;flex-wrap:wrap;font-size:13px;opacity:.8"><a href="/game-bra-alsalfa.html">لعبة برا السالفة</a><a href="/game-huroof.html">لعبة حروف</a><a href="/game-sin-jim.html">لعبة سين جيم</a><a href="/game-saalna-100.html">لعبة سألنا ١٠٠ شخص</a><a href="/game-top-10.html">لعبة التوب ١٠</a><a href="/game-tahadi-alsowar.html">لعبة تحدي الصور</a><a href="/game-aljasoos.html">لعبة الجاسوس</a><a href="/game-mafia.html">لعبة المافيا</a><a href="/game-ensan-hayawan-nabat.html">لعبة إنسان حيوان نبات</a><a href="/game-wordle-arabi.html">لعبة وردل</a><a href="/game-irsim-wa-khamin.html">لعبة ارسم وخمّن</a><a href="/game-khamin-alalam.html">لعبة خمّن العلم</a><a href="/game-sual-sari.html">لعبة سؤال سريع</a></span>
   <span style="width:100%;font-size:13px">نحفظ الأسماء اللي تكتبونها لما تدخلون الغرف والألعاب اللي تنلعب، عشان نطوّر الموقع.</span>
 </footer>
@@ -1627,13 +1628,14 @@ function adminPage(){
       $('#adF').onsubmit = e => { e.preventDefault(); const c = $('#adCode').value; if (!c) return; $('#adMsg').textContent = '...'; au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
+      <div class="panel" style="margin-top:14px"><h3>💡 اقتراحات الزوار</h3><div id="adSug"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>❓ سؤال الأسبوع</h3><div id="adWq"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🟢 الغرف الشغالة الحين</h3><p class="muted" style="margin:0 0 8px">تقدر تدخل أي غرفة وتلعب معهم، حتى لو اللعبة بادية.</p><div id="adRooms"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🗂️ المسابقات المحفوظة</h3><div id="adComps"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🛠️ تحكم كامل بالموقع</h3><div id="adCtl"></div></div>
       <div class="panel" style="margin-top:14px"><h3>📊 الإحصائيات</h3><div id="adSt" class="stgrid"><span class="muted">نحمّل...</span></div><p class="center" style="margin:10px 0 0"><a href="?p=stats">التفاصيل بالساعة والأيام ←</a></p></div>
       <div class="panel" style="margin-top:14px"><h3>🎉 كل المسابقات</h3><div id="adList" class="muted">نحمّل...</div></div>${ownCodesHtml()}</div>`;
-    adminStats(); adminCtl(); adminComps(); adminRooms(); adminWq(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminStats(); adminCtl(); adminComps(); adminRooms(); adminWq(); adminSug(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -2951,7 +2953,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '89';
+const APP_V = '90';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3041,6 +3043,26 @@ function seasonInit(){
     CUSTOM_PENDING = { id: 'season_' + b.dataset.season, name: S0.name, logo: '', cats: [{ n: S0.name, qs: shuffle(S0.qs).map(q => ({ q: q[0], a: q[1], w: q.slice(2) })) }] };
     logE({ k: 'season', g: b.dataset.season }); createRoom('quiz'); });
 }
+
+// ====== اقترح لعبة ======
+function suggestPage(){
+  show('info'); history.replaceState(null, '', '?p=suggest'); document.title = 'اقترح لعبة | جمعتنا';
+  $('#v-info').innerHTML = `<div class="panel narrow center"><h2>💡 اقترح لعبة</h2><p class="muted">وش اللعبة اللي تبيها في جمعتنا؟ أو أي فكرة تخلي الموقع أحلى؟ نقرا كل اقتراح.</p>
+    <form id="sgF" style="max-width:520px;margin:10px auto;text-align:right"><input id="sgN" maxlength="20" placeholder="اسمك (اختياري)" value="${esc(ls.get('jm_name') || '')}" style="display:block;width:100%;font:inherit;padding:10px;border-radius:12px;border:0;margin-bottom:8px">
+    <textarea id="sgT" maxlength="300" rows="4" placeholder="مثلاً: أبي لعبة زي كذا وكذا..." style="display:block;width:100%;font:inherit;padding:10px;border-radius:12px;border:0"></textarea>
+    <button class="btn teal" style="width:100%;margin-top:10px">أرسل الاقتراح</button></form><p id="sgM" class="muted"></p><p><a class="btn ghost" href="./">ارجع للألعاب</a></p></div>`;
+  $('#sgF').onsubmit = async e => { e.preventDefault(); const t = $('#sgT').value.trim(), n = $('#sgN').value.trim().slice(0, 20); if (t.length < 3) { $('#sgM').textContent = 'اكتب اقتراحك'; return; }
+    if (ls.get('jm_sg') && Date.now() - +ls.get('jm_sg') < 60000) { $('#sgM').textContent = 'استنى دقيقة قبل الاقتراح الجاي 🙏'; return; }
+    try { await db.ref('sug').push({ n, txt: t.slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); ls.set('jm_sg', Date.now()); notifyOwner('💡 اقتراح جديد', `${n || 'بدون اسم'}: ${t.slice(0, 300)}`, 'bulb');
+      $('#sgF').remove(); $('#sgM').innerHTML = '<span class="big">شكراً لك 🙏</span><br>وصل اقتراحك، ونشوفه قريب.'; sfx('ok'); } catch(err){ $('#sgM').textContent = 'ما وصل، جرّب مرة ثانية'; } };
+}
+async function adminSug(){
+  const el = $('#adSug'); if (!el) return;
+  try { const all = Object.entries((await db.ref('sug').orderByKey().limitToLast(100).get()).val() || {}).reverse();
+    el.innerHTML = all.length ? all.map(([id, x]) => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>${esc(x.n || 'بدون اسم')}</b> <span class="muted" style="font-size:13px">${x.t ? new Date(x.t).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }) : ''}</span><div>${esc(x.txt || '')}</div></div><button class="btn ghost sm" data-sgdel="${id}">🗑️</button></div>`).join('') : '<p class="muted">ما فيه اقتراحات للحين</p>';
+    el.querySelectorAll('[data-sgdel]').forEach(b => b.onclick = async () => { await db.ref('sug/' + b.dataset.sgdel).remove(); adminSug(); });
+  } catch(e){ el.innerHTML = '<p class="muted">ما قدرت أقرا الاقتراحات</p>'; }
+}
 // ====== التوجيه ======
 const qs = new URLSearchParams(location.search);
 trackVisit(); wqInit(); seasonInit(); loadWikiNames(); checkVersion(); loadBoard();
@@ -3048,6 +3070,7 @@ if (qs.get('p') === 'azan') location.replace('./');
 else if (qs.get('p') === 'stats') showStats();
 else if (['about', 'privacy', 'howto'].includes(qs.get('p'))) infoPage(qs.get('p'));
 else if (qs.get('p') === 'daily') dailyPage();
+else if (qs.get('p') === 'suggest') suggestPage();
 else if (qs.get('ch')) chPage(qs.get('ch'));
 else if (qs.get('new')) { const g = qs.get('new'); history.replaceState(null, '', './'); if (GAMES_FULL.some(x => x.id === g && !x.off)) createRoom(g); }
 else if (qs.get('p') === 'solo') soloMenu();
