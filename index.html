@@ -309,7 +309,7 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
     <div id="lbBox" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><p class="muted">نحمّل الترتيب...</p></div>
   </section>
 
-  <section class="section" id="games">
+  <section class="section hide" id="games">
     <h2>الألعاب</h2>
     <div class="grid" id="gameGrid"></div>
   </section>
@@ -3058,7 +3058,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '95';
+const APP_V = '96';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
