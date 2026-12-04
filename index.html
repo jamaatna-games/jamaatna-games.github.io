@@ -264,8 +264,8 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
     جمعتنا ألعاب جماعية
   </a>
   <nav class="chips" id="topnav">
-    <button class="btn" data-new="">+ إنشاء غرفة</button>
     <button class="btn ghost" id="menuBtn" aria-label="القائمة" aria-expanded="false">☰ القائمة</button>
+    <button class="btn" data-new="">+ إنشاء غرفة</button>
   </nav>
 </header>
 
@@ -3058,7 +3058,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '96';
+const APP_V = '97';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3128,7 +3128,7 @@ function instBtn(){
   if (isStandalone()) return; const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) && !/CriOS|FxiOS/.test(ua) || false;
   if (!DEF_INST && !ios) return; if ($('#instBtn')) return;
   const b = document.createElement('button'); b.id = 'instBtn'; b.className = 'btn'; b.style.cssText = 'background:var(--gold);color:#2a1600'; b.textContent = '📲 نزّل التطبيق';
-  const nav = $('#topnav'); if (nav) nav.prepend(b);
+  const nav = $('#topnav'); if (nav) nav.append(b);
   b.onclick = async () => {
     if (DEF_INST) { DEF_INST.prompt(); try { const r = await DEF_INST.userChoice; if (r.outcome === 'accepted') { b.remove(); logE({ k: 'install' }); } } catch(e){} DEF_INST = null; return; }
     const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);display:flex;align-items:flex-end;justify-content:center;padding:16px';
