@@ -1102,7 +1102,7 @@ function renderHost(){ applyTeamNames(H && H.room);
   const top = `<div class="bar"><h2 style="margin:0">${g.name}</h2><div class="chips"><span class="chip">الغرفة <b style="direction:ltr">${H.code}</b></span><span class="chip">${ps.length} لاعب</span>${r.deadline && r.phase !== 'reveal' ? `<span class="timer" id="hTimer">${left}</span>` : ''}</div></div>`;
   let body = '';
   if (r.phase === 'lobby') {
-    body = `<div class="lobby"><div class="panel center"><p class="muted" style="margin:0">ادخلوا من الجوال على الموقع واكتبوا الرمز</p><div class="roomcode">${H.code}</div><div id="qr" style="margin-inline:auto"></div><p class="muted" style="direction:ltr;word-break:break-all">${esc(joinUrl(H.code))}</p></div>
+    body = `<div class="lobby"><div class="panel center"><p class="muted" style="margin:0">ادخلوا من الجوال على الموقع واكتبوا الرمز</p><div class="roomcode">${H.code}</div>${gameHowHtml(r)}<div id="qr" style="margin-inline:auto"></div><p class="muted" style="direction:ltr;word-break:break-all">${esc(joinUrl(H.code))}</p></div>
       <div class="panel"><h3 style="margin-bottom:12px">اللاعبين</h3><div class="chips">${ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}</span>`).join('') || '<span class="muted">بانتظار اللاعبين...</span>'}</div>
       <h3 style="margin:24px 0 10px">${r.game ? 'اللعبة المختارة' : 'اختر اللعبة'}</h3>
       <div class="chips">${GAMES.filter(x => r.cffq ? x.id === 'ff' : r.ccats ? ['sj', 'quiz'].includes(x.id) : !x.priv && (!x.off || amOwner())).map(x => `<button class="chip pickg" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
@@ -2550,11 +2550,17 @@ function renderPlayer(){ applyTeamNames(P && P.room);
   el.querySelectorAll('[data-hv]').forEach(btn => btn.onclick = () => R(P.code).child(`hv/${r.round}/${btn.dataset.hv}/${pid}`).set(+btn.dataset.x));
   const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
 }
+
+// ====== شرح اللعبة في الصالة ======
+const GAME_HOW = {"bra": ["كل لاعب يشوف الكلمة في جواله، إلا واحد يطلع له إنه برا السالفة.", "تسألون بعض بالدور أسئلة عن الكلمة بدون ما تفضحونها.", "تصوتون على اللي تشكون إنه برا السالفة.", "لو انكشف يقدر يخمّن الكلمة ويفوز بنقاط."], "huroof": ["تنقسمون لفريقين.", "الفريق يختار حرف من اللوحة.", "يطلع سؤال جوابه يبدأ بالحرف، وأول فريق يضغط ويجاوب صح ياخذ الخلية.", "الفريق اللي يوصّل خلاياه من طرف للطرف الثاني يفوز."], "sj": ["تنقسمون لفريقين.", "الفرق تختار المواضيع بالدور.", "كل سؤال له نقاط حسب صعوبته.", "الفريق صاحب أعلى نقاط يفوز."], "ff": ["تنقسمون لفريقين.", "يطلع سؤال مثل: سألنا ١٠٠ شخص وش أكثر شي تاخذه للكشتة؟", "الفريق يخمّن أشهر الأجوبة ويجمع نقاطها.", "لو غلطوا ٣ مرات، الفريق الثاني يقدر يسرق النقاط بجواب واحد."], "t10": ["تنقسمون لفريقين.", "يطلع سؤال له ١٠ أجوبة مرتبة.", "كل فريق يكتب جواب واحد في دوره (دقيقة للدور).", "الجواب ياخذ نقاط بمركزه: العاشر ١٠ والأول ١، وأكثر فريق نقاط يفوز."], "pic": ["تنقسمون لفريقين.", "تطلع صور وحروف، ركّبها وطلّع الكلمة.", "الفريق عنده ٥٠ ثانية و٣ محاولات، بعدها تروح للفريق الثاني بجواب واحد.", "لكل فريق تلميح مرة وحدة (الجواب بالتلميح ٥ نقاط بدل ١٠)."], "spy": ["كل لاعب يشوف المكان في جواله، إلا الجاسوس.", "تسألون بعض أسئلة عن المكان.", "تصوتون على الجاسوس.", "الجاسوس يفوز لو ما انكشف أو عرف المكان."], "mafia": ["كل لاعب ياخذ دور سري في جواله.", "بالليل المافيا تختار ضحية، والطبيب يحمي، والمحقق يكشف.", "بالنهار تتناقشون وتصوتون.", "المواطنين يفوزون لو طلعوا كل المافيا."], "hhn": ["يطلع حرف عشوائي.", "كل واحد يكتب إنسان وحيوان ونبات وجماد وبلاد تبدأ بالحرف.", "الكلمة الصح تاخذ نقاط، واللي محد كتبها غيرك تاخذ أكثر.", "أعلى نقاط يفوز."], "wordle": ["اكتب كلمة من ٥ حروف.", "الأخضر: حرف صح بمكان صح، والأصفر: حرف صح بمكان غلط.", "عندك ٦ محاولات.", "الأسرع يفوز."], "draw": ["لاعب يطلع له كلمة ويرسمها بجواله.", "الرسمة تطلع للكل مباشرة.", "الباقين يكتبون تخميناتهم.", "أسرع واحد يخمّن ياخذ نقاط أكثر."], "flags": ["يطلع علم دولة.", "تختار اسم الدولة من ٤ خيارات.", "كل ما جاوبت أسرع تاخذ نقاط أكثر.", "أعلى نقاط يفوز."], "quiz": ["يطلع سؤال و٤ خيارات.", "كل واحد يجاوب من جواله.", "الأسرع والأصح ياخذ نقاط أكثر.", "بطل الليلة يطلع في النهاية."]};
+function gameHowHtml(r){ if (!r || !r.game) return ''; const g = gameOf(r.game), st = GAME_HOW[r.game];
+  return `<div style="text-align:right;background:rgba(255,255,255,.06);border-radius:16px;padding:12px 16px;margin:12px auto;max-width:560px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><b style="font-size:18px">🎮 طريقة لعب ${esc(g.name)}</b>${st ? `<ol style="margin:8px 0 0;padding-inline-start:22px;line-height:1.9">${st.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p style="margin:6px 0 0;line-height:1.8">${esc(g.desc || '')}</p>`}</div>`; }
 function lobbyHtml(r, isHost){
   const ps = players(r), g = r.game ? gameOf(r.game) : null, need = g ? g.min : 99;
   if (r.ccats && isHost) { /* custom: only sj or quiz */ }
   const chips = ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}${p.id === r.host ? ' 👑' : ''}</span>`).join('');
   let h = custBanner(r) + `<div class="panel center"><p class="muted" style="margin:0">رمز الغرفة</p><div class="roomcode" style="font-size:clamp(56px,16vw,96px)">${esc(P.code)}</div>`;
+  h += gameHowHtml(r);
   if (isHost) h += `<div id="qr" style="background:#fff;padding:8px;border-radius:14px;width:max-content;margin:10px auto"></div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn teal sm" target="_blank" rel="noopener" href="${waLink('تعال العب معنا في جمعتنا 🎮 رمز الغرفة ' + P.code + '\n' + joinUrl(P.code))}">📲 أرسل في الواتساب</a><button class="btn ghost sm" id="hShare">شارك رابط الدخول</button></div>`;
   h += `</div><div class="panel" style="margin-top:14px"><h3 style="margin-bottom:10px">اللاعبين (${ps.length})</h3><div class="chips">${chips}</div></div>`;
   if (g && TEAM_GAMES.includes(g.id)) h += teamPanel(r, isHost);
@@ -3058,7 +3064,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '97';
+const APP_V = '98';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
