@@ -2888,9 +2888,9 @@ function countVisit(nm){ if (STAGE) return; try { if (!nm || !db) return; const 
 
 // ====== سؤال الأسبوع + سحب يومي (الوقت من لوحة التحكم) ======
 let WQC = { time: '18:30', shift: {} };
-const wqCut = d => { const hm = (WQC.shift && WQC.shift[d]) || WQC.time || '18:30', [h, m] = String(hm).split(':').map(Number); return Date.parse(d + 'T00:00:00Z') - 3 * 36e5 + ((h || 0) * 60 + (m || 0)) * 6e4; };
+const wqCut = d => { const hm = (WQC.shift && WQC.shift[d]) || WQC.time || '18:30'; if (typeof hm === 'number') return hm; const [h, m] = String(hm).split(':').map(Number); return Date.parse(d + 'T00:00:00Z') - 3 * 36e5 + ((h || 0) * 60 + (m || 0)) * 6e4; };
 const wqAddD = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
-const WQ_DAY = (t = Date.now()) => { const d = new Date(t + 3 * 36e5).toISOString().slice(0, 10); return t < wqCut(d) ? d : wqAddD(d, 1); };
+const WQ_DAY = (t = Date.now()) => { const d = new Date(t + 3 * 36e5).toISOString().slice(0, 10); let k = t < wqCut(d) ? d : wqAddD(d, 1); for (let i = 0; i < 3 && t >= wqCut(k); i++) k = wqAddD(k, 1); return k; };
 const wqTime = ts => new Date(ts).toLocaleTimeString('ar-SA', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
 const wqWhen = ts => { const d = new Date(ts + 3 * 36e5).toISOString().slice(0, 10), td = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); return (d === td ? 'اليوم' : d === wqAddD(td, 1) ? 'بكرة' : new Date(ts).toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long' })) + ' الساعة ' + wqTime(ts); };
 async function wqLoadCfg(){ try { const c = (await db.ref('wq/cfg').get()).val(); if (c) WQC = { time: c.time || '18:30', shift: c.shift || {} }; } catch(e){} }
@@ -2960,8 +2960,8 @@ async function adminWq(){
     <p style="margin:0 0 8px">السحب الجاي: <b>${wqWhen(wqCut(d))}</b></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span>وقت السحب اليومي:</span><input type="time" id="wqT" value="${esc(WQC.time || '18:30')}" style="font:inherit;padding:8px;border-radius:10px;border:0"><button class="btn sm" id="wqTSave">💾 احفظ</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span>قدّم أو أخّر سحب يوم معيّن:</span><input type="date" id="wqSD" value="${new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10)}" style="font:inherit;padding:8px;border-radius:10px;border:0"><input type="time" id="wqST" value="${esc(WQC.time || '18:30')}" style="font:inherit;padding:8px;border-radius:10px;border:0"><button class="btn sm" id="wqSSave">📅 ثبّت</button></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" data-wqq="-60">⏪ قدّم سحب اليوم ساعة</button><button class="btn ghost sm" data-wqq="60">⏩ أخّر سحب اليوم ساعة</button><button class="btn teal sm" id="wqNow">⚡ سوّ السحب الحين</button></div>
-    ${Object.entries(WQC.shift || {}).filter(([dd]) => dd >= wqAddD(d, -1)).sort().map(([dd, tm]) => `<div style="margin-top:6px">📅 ${dd}: الساعة ${esc(tm)} <button class="btn ghost sm" data-wqdel="${dd}">🗑️</button></div>`).join('')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" data-wqq="-60">⏪ قدّم السحب الجاي ساعة</button><button class="btn ghost sm" data-wqq="60">⏩ أخّر السحب الجاي ساعة</button><button class="btn teal sm" id="wqNow">⚡ سوّ السحب الحين</button></div>
+    ${Object.entries(WQC.shift || {}).filter(([dd]) => dd >= d).sort().map(([dd, tm]) => `<div style="margin-top:6px">📅 سحب ${dd}: ${typeof tm === 'number' ? wqWhen(tm) : 'الساعة ' + esc(tm)} <button class="btn ghost sm" data-wqdel="${dd}">🗑️ رجّعه لوقته</button></div>`).join('')}
     <p id="wqTMsg" class="muted"></p>
     <h4 style="margin:14px 0 6px">مشاركات اليوم (${Object.keys(ans).length})</h4>${rows || '<p class="muted">ما فيه للحين</p>'}
     <h4 style="margin:14px 0 6px">🎁 الفايزين</h4>${Object.entries(wins).reverse().map(([dd, w]) => `<div>${dd}: ${w.none ? 'ما أحد جاوب صح' : `<b>${esc(w.name || '?')}</b> (من ${w.n} جاوبوا صح) <span class="muted">رمزه ${esc(w.pid)}</span>`}</div>`).join('') || '<p class="muted">ما فيه للحين</p>'}`;
@@ -2970,11 +2970,11 @@ async function adminWq(){
     await db.ref('wqkey/a').set(k); await db.ref('wq/q').set({ text: t, id, h: hs, from: same ? (own.from || d) : d }); $('#wqMsg').textContent = '✅ انحفظ'; adminWq(); };
   const off = $('#wqOff'); if (off) off.onclick = async () => { await db.ref('wq/q').remove(); adminWq(); };
   const saveC = async msg => { try { await db.ref('wq/cfg').set({ time: WQC.time, shift: WQC.shift || {} }); $('#wqTMsg').textContent = '✅ ' + msg; setTimeout(adminWq, 900); } catch(e){ $('#wqTMsg').textContent = 'ما انحفظ: ' + e.message; } };
-  const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), hhmm = ts => new Date(ts + 3 * 36e5).toISOString().slice(11, 16);
+  const nk = WQ_DAY(), hhmm = ts => new Date(ts + 3 * 36e5).toISOString().slice(11, 16);
   $('#wqTSave').onclick = () => { WQC.time = $('#wqT').value || '18:30'; saveC('صار السحب كل يوم الساعة ' + WQC.time); };
   $('#wqSSave').onclick = () => { const dd = $('#wqSD').value, tm = $('#wqST').value; if (!dd || !tm) return; WQC.shift = Object.assign({}, WQC.shift, { [dd]: tm }); saveC(`سحب ${dd} صار الساعة ${tm}`); };
-  el.querySelectorAll('[data-wqq]').forEach(b => b.onclick = () => { const cur = wqCut(today), nt = cur + (+b.dataset.wqq) * 6e4; if (new Date(nt + 3 * 36e5).toISOString().slice(0, 10) !== today) { $('#wqTMsg').textContent = 'لازم يبقى السحب في نفس اليوم'; return; } WQC.shift = Object.assign({}, WQC.shift, { [today]: hhmm(nt) }); saveC('سحب اليوم صار الساعة ' + hhmm(nt)); });
-  $('#wqNow').onclick = async () => { if (Date.now() >= wqCut(today)) { $('#wqTMsg').textContent = 'سحب اليوم صار خلاص'; return; } WQC.shift = Object.assign({}, WQC.shift, { [today]: hhmm(Date.now() - 6e4) }); await saveC('نسوي السحب الحين...'); await wqInit(); };
+  el.querySelectorAll('[data-wqq]').forEach(b => b.onclick = () => { const nt = wqCut(nk) + (+b.dataset.wqq) * 6e4; if (nt <= wqCut(wqAddD(nk, -1))) { $('#wqTMsg').textContent = 'ما يصير يتقدم قبل السحب اللي قبله'; return; } WQC.shift = Object.assign({}, WQC.shift, { [nk]: nt }); saveC('السحب الجاي صار ' + wqWhen(nt)); });
+  $('#wqNow').onclick = async () => { WQC.shift = Object.assign({}, WQC.shift, { [nk]: Date.now() - 1000 }); await saveC('نسوي السحب الحين...'); await wqInit(); };
   el.querySelectorAll('[data-wqdel]').forEach(b => b.onclick = () => { const sh = Object.assign({}, WQC.shift); delete sh[b.dataset.wqdel]; WQC.shift = sh; saveC('رجع وقته العادي'); });
 }
 function trackVisit(){ if (STAGE) return;
@@ -3058,7 +3058,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '94';
+const APP_V = '95';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
