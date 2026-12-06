@@ -459,6 +459,7 @@ const firebaseConfig = {
 
 // ====== البيانات ======
 const ICON = {
+  agent: '<span style="font-size:54px;line-height:1">🎭</span>',
   huroof:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M7 2l4 2.3v4.6L7 11.2 3 8.9V4.3zm10 0l4 2.3v4.6l-4 2.3-4-2.3V4.3zM12 11l4 2.3v4.6L12 20.2l-4-2.3v-4.6z"/></svg>',
   bra:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm1.1-6.3-.9.9C12.6 12.2 12 13 12 14h-2v-.5c0-1.1.4-2 1.2-2.8l1.2-1.2c.4-.3.6-.8.6-1.3a2 2 0 0 0-4 0H7a5 5 0 0 1 10 0c0 .9-.4 1.7-.9 2.5Z"/></svg>',
   pic:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M3 5h8v8H3zm10 0h8v8h-8zM5 15h14v4H5z" opacity=".95"/></svg>',
@@ -494,6 +495,7 @@ const GAMES = [
   {id:'race', name:'سباق الضغط', desc:'اضغط بأسرع ما تقدر، وأول سيارة توصل تفوز.', cls:'g5', off:1, min:1},
   {id:'tf', name:'صح ولا خطأ', desc:'سؤال وجواب، وأنت تقول صح ولا خطأ بأسرع وقت. سهلة وسريعة.', cls:'g4', off:1, min:1},
   {id:'wyr', name:'لو خيّروك', desc:'اختيارين صعبين، وشوف وش اختار الأغلبية.', cls:'g4', off:1, min:2},
+  {id:'agent', name:'العميل المزدوج', desc:'الكل يرسم صورة وحدة بالدور، إلا العميل المزدوج عنده تلميح بس ويحاول يندمج. صوّتوا عليه، وفي الآخر يخمّن الصورة.', cls:'g5', min:4},
   {id:'draw', name:'ارسم وخمّن', desc:'واحد يرسم كلمة بجواله، والباقين يخمّنون وش هي. كل واحد ياخذ دوره في الرسم.', cls:'g3', min:2},
 ];
 const GAMES_FULL = GAMES.slice();
@@ -1042,7 +1044,7 @@ async function addMe(code){
 function startHost(code){ wakeOn();
   if (H) { R(H.code).off(); clearInterval(H.timer); }
   H = { code, room: null, tv: false };
-  R(code).on('value', s => { H.room = s.val(); if (!H.room) { $('#v-host').innerHTML = '<p class="big">الغرفة انتهت</p>'; return; } const r = H.room, fin = r.phase === 'end' || r.phase === 'mend' || (r.phase === 'reveal' && ['spy', 'bra', 'race', 'wordle'].includes(r.game)); if (fin && r.gid && H.lbGid !== r.gid) { H.lbGid = r.gid; recordEnd(r); } renderHost(); });
+  R(code).on('value', s => { H.room = s.val(); if (!H.room) { $('#v-host').innerHTML = '<p class="big">الغرفة انتهت</p>'; return; } const r = H.room, fin = r.phase === 'end' || r.phase === 'mend' || (r.phase === 'reveal' && ['spy', 'bra', 'race', 'wordle', 'agent'].includes(r.game)); if (fin && r.gid && H.lbGid !== r.gid) { H.lbGid = r.gid; recordEnd(r); } renderHost(); });
   H.timer = setInterval(hostTick, 300);
   addMe(code).then(() => startPlayer(code));
 }
@@ -1122,6 +1124,7 @@ function renderHost(){ applyTeamNames(H && H.room);
   else if (r.game === 't10') body = t10View(r, null);
   else if (r.game === 'pic') body = picView(r, null);
   else if (r.game === 'huroof') body = hrView(r, null);
+  else if (r.game === 'agent') body = agView(r, null) + (r.phase === 'reveal' ? `<div class="center" style="margin-top:16px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div>` : '');
   else if (r.game === 'wyr') body = hostWyr(r);
   else if (['spy', 'bra'].includes(r.game)) body = hostSpy(r);
   else if (r.game === 'race') body = hostRace(r);
@@ -1132,7 +1135,7 @@ function renderHost(){ applyTeamNames(H && H.room);
   if (r.phase === 'end') body = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : r.game === 't10' ? t10EndHtml(r) : r.game === 'pic' ? picEndHtml(r) : r.game === 'huroof' ? hrEndHtml(r) : ''}${podiumHtml(r)}${roomShot(r)}${boardHtml(r)}${inviteHtml()}<div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
   if (r.phase === 'gtour') body = nightHtml(r) + `<div class="center" style="margin-top:16px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hNightNew">🔁 جولة جديدة</button></div>`;
   el.innerHTML = top + body + nightBar(r) + (H.tv ? `<div style="position:fixed;bottom:14px;left:14px;z-index:50;display:flex;gap:8px"><button class="btn ghost sm" id="hFs" title="ملء الشاشة">⛶ ملء الشاشة</button></div>` : '');
-  if (r.game === 'draw') drawPaint($('#dCv'), r.ds);
+  if (r.game === 'draw' || r.game === 'agent') drawPaint($('#dCv'), r.ds);
   if (r.phase === 'lobby' && window.QRCode) new QRCode($('#qr'), { text: joinUrl(H.code), width: 180, height: 180 });
   bindHost();
 }
@@ -1170,6 +1173,57 @@ const quizPool = t => PACKS[t] ? PACKS[t].qs : (!t || t === 'all') ? QUIZ : QUIZ
 const tfItem = q => { const real = Math.random() < .5, shown = real ? q[1] : q[2 + Math.floor(Math.random() * 3)]; return { q: q[0], sub: 'الجواب: ' + shown, opts: ['صح ✓', 'خطأ ✗'], ans: real ? 0 : 1 }; };
 const qDur = g => g === 'tf' ? 12000 : g === 'wyr' ? 15000 : 20000;
 
+const AG_WORDS = [["🚢", "سفينة", "شي في البحر", "سفينه|باخرة|مركب|قارب"], ["✈️", "طيارة", "شي يطير", "طائرة|طياره"], ["🐪", "جمل", "حيوان صحراوي", "بعير|ناقة"], ["🌴", "نخلة", "شجرة", "نخل|نخله"], ["🏠", "بيت", "مكان نسكن فيه", "منزل"], ["🚗", "سيارة", "وسيلة نقل", "سياره|موتر"], ["☕", "فنجان قهوة", "شي نشربه", "قهوة|فنجان"], ["⚽", "كورة", "رياضة", "كرة|كرة قدم"], ["🌙", "قمر", "في السما", "هلال"], ["☀️", "شمس", "في السما", ""], ["🐟", "سمكة", "حيوان بحري", "سمك|سمكه"], ["🦁", "أسد", "حيوان مفترس", "اسد"], ["🐘", "فيل", "حيوان ضخم", ""], ["🦒", "زرافة", "حيوان طويل", "زرافه"], ["🍉", "بطيخة", "فاكهة", "بطيخ|حبحب"], ["🍌", "موزة", "فاكهة", "موز"], ["🏰", "قلعة", "مبنى قديم", "قصر"], ["⛺", "خيمة", "شي في البر", "خيمه|مخيم"], ["🕌", "مسجد", "مكان عبادة", "جامع"], ["📱", "جوال", "جهاز", "موبايل|هاتف"], ["⌚", "ساعة", "شي نلبسه", "ساعه"], ["👓", "نظارة", "شي نلبسه", "نظاره"], ["🔑", "مفتاح", "أداة صغيرة", ""], ["🪑", "كرسي", "شي في البيت", ""], ["🚲", "دراجة", "وسيلة نقل", "سيكل|دراجه"], ["🌵", "صبار", "نبات", "صبارة"], ["🐱", "قطة", "حيوان أليف", "قطو|بس"], ["🐔", "دجاجة", "حيوان في المزرعة", "دجاج|دجاجه"], ["🦅", "صقر", "طائر", "نسر"], ["🏖️", "شاطئ", "مكان نروحه في الإجازة", "بحر|شاطي"], ["🎂", "كيكة", "أكلة حلوة", "كيك|تورتة"], ["🍕", "بيتزا", "أكلة", "بيتزه"], ["🌈", "قوس قزح", "في السما", "قوس المطر"], ["🎈", "بالونة", "شي في الحفلات", "بالون"], ["🔥", "نار", "شي حار", "شبة"], ["🧊", "ثلج", "شي بارد", "ثلج"], ["🚀", "صاروخ", "شي يطير", ""]];
+const AG_TURN = 30000, AG_COLS = ['#c0392b', '#2471a3', '#1e8449', '#8e44ad', '#d35400', '#16a085', '#b7950b', '#2c3e50', '#e84393', '#6d4c41'];
+// ===== العميل المزدوج =====
+const agCol = (r, id) => AG_COLS[Math.max(0, ((r.ag || {}).order || []).indexOf(id)) % AG_COLS.length];
+const agName = (r, id) => ((r.players || {})[id] || {}).name || '?';
+function agStart(r){ const ps = shuffle(players(r)), it = rnd(AG_WORDS); return { em: it[0], word: it[1], hint: it[2], alt: it[3], agent: rnd(ps).id, order: ps.map(p => p.id), turn: 0, lap: 1, lv: null, tie: null, ties: 0, caught: null, guess: null, ok: null }; }
+function agLegend(r){ return `<div class="chips" style="justify-content:center;margin:6px 0">${(r.ag.order || []).map(id => `<span class="chip" style="border:0"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${agCol(r, id)};margin-inline-end:6px"></span>${esc(agName(r, id))}</span>`).join('')}</div>`; }
+function agView(r, me){ const a = r.ag; if (!a) return ''; const isAg = me && me === a.agent, cur = a.order[a.turn], left = r.deadline ? Math.max(0, Math.ceil((r.deadline - now()) / 1000)) : '';
+  const role = me ? (isAg ? `<div class="panel center" style="padding:10px;box-shadow:inset 0 0 0 3px var(--coral)"><b>🎭 أنت العميل المزدوج!</b><div class="muted">التلميح: <b style="color:var(--ink)">${esc(a.hint)}</b> · اندمج معهم ولا تنكشف</div></div>` : `<div class="panel center" style="padding:10px"><div class="muted">الصورة اللي ترسمونها</div><div class="big" style="margin:2px 0">${a.em} ${esc(a.word)}</div><div class="muted" style="font-size:13px">لا توضحها مرة عشان العميل ما يعرفها</div></div>`) : '';
+  if (r.phase === 'agdraw') return role + `<p class="center" style="margin:6px 0">${cur === me ? '<b style="color:var(--gold)">✏️ دورك! ارسم جزء صغير</b>' : `يرسم الحين: <b style="color:${agCol(r, cur)}">${esc(agName(r, cur))}</b>`} · لفة ${a.lap}</p>${drawCanvasHtml()}${cur === me ? '<div class="center"><button class="btn teal" id="agDone">خلصت ✓</button></div>' : ''}${agLegend(r)}`;
+  if (r.phase === 'aglap') { const lv = a.lv || {}, y = Object.values(lv).filter(v => v === 1).length, n = Object.values(lv).filter(v => v === 0).length;
+    return role + drawCanvasHtml() + agLegend(r) + `<div class="panel center"><h3 style="margin:0 0 8px">نرسم لفة ثانية ولا نصوت على العميل؟</h3>${me && lv[me] === undefined ? `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" data-aglap="1">🔁 لفة ثانية</button><button class="btn teal" data-aglap="0">🗳️ نصوت الحين</button></div>` : '<p class="muted">انتظر الباقين...</p>'}<p class="muted" style="margin:8px 0 0">🔁 ${y} · 🗳️ ${n}</p></div>`; }
+  if (r.phase === 'agvote') { const v = r.votes || {}, cands = (a.tie || a.order).filter(id => id !== me);
+    return role + drawCanvasHtml() + agLegend(r) + `<div class="panel center"><h3 style="margin:0 0 8px">${a.tie ? '⚖️ تعادل! صوّتوا مرة ثانية بين المتعادلين' : '🗳️ مين العميل المزدوج؟'}</h3>${me && !v[me] ? `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${cands.map(id => `<button class="btn ghost" data-agv="${id}" style="box-shadow:inset 0 0 0 3px ${agCol(r, id)}">${esc(agName(r, id))}</button>`).join('')}</div>` : `<p class="muted">${me ? 'صوّتت ✓ ' : ''}صوّت ${Object.keys(v).length} من ${a.order.length}</p>`}</div>`; }
+  if (r.phase === 'agguess') return role + drawCanvasHtml() + `<div class="panel center"><p class="big" style="margin:0 0 6px">${a.caught === a.agent ? '🎯 انكشف العميل!' : a.caught ? `😬 طلّعتوا ${esc(agName(r, a.caught))}، وهو مو العميل!` : '🤷 ما انكشف أحد'}</p><p>العميل المزدوج هو <b style="color:${agCol(r, a.agent)}">${esc(agName(r, a.agent))}</b>، وعنده فرصة أخيرة يخمّن الصورة</p>${isAg ? `<form id="agF" style="display:flex;gap:8px;max-width:420px;margin:8px auto"><input id="agIn" autocomplete="off" placeholder="وش الصورة؟" style="flex:1;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:0"><button class="btn teal">خمّن</button></form>` : '<p class="muted">العميل يخمّن الحين... ✍️</p>'}</div>`;
+  if (r.phase === 'reveal') { const aw = a.caught !== a.agent || a.ok;
+    return `<div class="panel center"><p class="big">${aw ? '🎭 فاز العميل المزدوج!' : '🎉 فاز اللاعبين!'}</p><p>العميل: <b style="color:${agCol(r, a.agent)}">${esc(agName(r, a.agent))}</b> · التلميح كان: ${esc(a.hint)}</p><p>الصورة: <b>${a.em} ${esc(a.word)}</b> · العميل خمّن: <b>${esc(a.guess || '—')}</b> ${a.ok ? '✅' : '❌'}</p>${drawCanvasHtml()}${agLegend(r)}<div style="margin-top:12px">${boardHtml(r, me)}</div></div>`; }
+  return role;
+}
+function agBind(r){ const cv = $('#dCv'); if (!cv) return; drawPaint(cv, r.ds); const a = r.ag; if (!P || !a) return;
+  if (r.phase === 'agdraw' && a.order[a.turn] === pid) { let cur = null; const ctx = cv.getContext('2d'), col = agCol(r, pid);
+    const pt = e => { const b = cv.getBoundingClientRect(); return [Math.round(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * 1000), Math.round(Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)) * 1000)]; };
+    cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { c: col, w: 7, p: [pt(e)] }; };
+    cv.onpointermove = e => { if (!cur) return; const p = pt(e), l = cur.p[cur.p.length - 1]; if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 4) return; cur.p.push(p); const W = cv.width; ctx.strokeStyle = cur.c; ctx.lineWidth = cur.w * W / 400; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(l[0] * W / 1000, l[1] * W / 1000); ctx.lineTo(p[0] * W / 1000, p[1] * W / 1000); ctx.stroke(); };
+    const end = () => { if (!cur) return; const st = cur; cur = null; R(P.code).child('ds').push({ c: st.c, w: st.w, p: st.p.map(x => x.join(',')).join(';') }); };
+    cv.onpointerup = end; cv.onpointercancel = end;
+    const d = $('#agDone'); if (d) d.onclick = () => R(P.code).child('ag/done').set(a.lap + '-' + a.turn); }
+  document.querySelectorAll('[data-aglap]').forEach(b => b.onclick = () => R(P.code).child('ag/lv/' + pid).set(+b.dataset.aglap));
+  document.querySelectorAll('[data-agv]').forEach(b => b.onclick = () => R(P.code).child('votes/' + pid).set(b.dataset.agv));
+  const f = $('#agF'); if (f) f.onsubmit = e => { e.preventDefault(); const v = $('#agIn').value.trim(); if (v) R(P.code).child('ag/guess').set(v.slice(0, 40)); };
+}
+function agHost(r){ const a = r.ag; if (!a) return; const ps = players(r), ex = r.deadline && now() >= r.deadline, ref = R(H.code);
+  if (r.phase === 'agdraw') { const cur = a.order[a.turn], cp = (r.players || {})[cur];
+    if (ex || a.done === a.lap + '-' + a.turn || (cp && cp.on === false)) { if (a.turn + 1 < a.order.length) ref.update({ 'ag/turn': a.turn + 1, 'ag/done': null, deadline: now() + AG_TURN }); else ref.update({ phase: a.lap >= 3 ? 'agvote' : 'aglap', 'ag/done': null, 'ag/lv': null, votes: null, deadline: now() + (a.lap >= 3 ? 45000 : 20000) }); } }
+  else if (r.phase === 'aglap') { const lv = a.lv || {}, on = ps.filter(p => p.on !== false); if (ex || on.every(p => lv[p.id] !== undefined)) { const y = Object.values(lv).filter(v => v === 1).length, n = Object.values(lv).filter(v => v === 0).length;
+    if (y > n) ref.update({ phase: 'agdraw', 'ag/lap': a.lap + 1, 'ag/turn': 0, 'ag/lv': null, deadline: now() + AG_TURN }); else ref.update({ phase: 'agvote', votes: null, deadline: now() + 45000 }); } }
+  else if (r.phase === 'agvote') { const v = r.votes || {}, on = ps.filter(p => p.on !== false); if (ex || on.every(p => v[p.id])) { const c = {}; Object.values(v).forEach(t => c[t] = (c[t] || 0) + 1); const mx = Math.max(0, ...Object.values(c)), top = Object.keys(c).filter(k => c[k] === mx);
+    if (mx && top.length > 1 && (a.ties || 0) < 2) ref.update({ 'ag/tie': top, 'ag/ties': (a.ties || 0) + 1, votes: null, deadline: now() + 40000 });
+    else ref.update({ phase: 'agguess', 'ag/caught': mx && top.length === 1 ? top[0] : null, 'ag/votes0': v, deadline: now() + 40000 }); } }
+  else if (r.phase === 'agguess') { if (ex || a.guess) { const ok = !!a.guess && ffMatch(a.guess, [{ t: a.word, alt: a.alt }]) === 0, caught = a.caught === a.agent, up = { phase: 'reveal', deadline: null, 'ag/ok': ok };
+    const sc = id => ((r.players || {})[id] || {}).score || 0, vv = a.votes0 || {};
+    if (!caught || ok) up[`players/${a.agent}/score`] = sc(a.agent) + 300 + (ok ? 100 : 0);
+    ps.filter(p => p.id !== a.agent).forEach(p => { let x = vv[p.id] === a.agent ? 100 : 0; if (caught && !ok) x += 200; if (x) up[`players/${p.id}/score`] = sc(p.id) + x; });
+    ref.update(up); } }
+}
+function agBots(r, bots, K, ref){ const a = r.ag; if (!a) return;
+  if (r.phase === 'agdraw') { const cur = a.order[a.turn]; if (bots.some(b => b.id === cur)) botDo(K + 'ag' + a.lap + '-' + a.turn, 2500, 6000, () => { const x = 200 + Math.random() * 600, y = 200 + Math.random() * 600, p = [[x, y]]; for (let i = 0; i < 6; i++) p.push([Math.max(20, Math.min(980, p[i][0] + (Math.random() - .5) * 160)), Math.max(20, Math.min(980, p[i][1] + (Math.random() - .5) * 160))]); ref.child('ds').push({ c: agCol(r, cur), w: 7, p: p.map(q => q.map(Math.round).join(',')).join(';') }); ref.child('ag/done').set(a.lap + '-' + a.turn); }); }
+  else if (r.phase === 'aglap') bots.forEach(b => botDo(K + 'agl' + a.lap + b.id, 1500, 6000, () => ref.child('ag/lv/' + b.id).set(Math.random() < .4 ? 1 : 0)));
+  else if (r.phase === 'agvote') bots.forEach(b => botDo(K + 'agv' + (a.ties || 0) + b.id, 2000, 9000, () => { const c = (a.tie || a.order).filter(id => id !== b.id); ref.child('votes/' + b.id).set(b.id !== a.agent && Math.random() < .35 ? a.agent : rnd(c)); }));
+  else if (r.phase === 'agguess' && isBot(a.agent)) botDo(K + 'agg', 3000, 8000, () => ref.child('ag/guess').set(Math.random() < .35 ? a.word : rnd(AG_WORDS)[1]));
+}
 // ===== ارسم وخمّن =====
 const DRAW_WORDS = 'شمس قمر بيت سيارة جمل نخلة خيمة دلة فنجان طيارة سمكة قطة كورة شجرة وردة ساعة جوال نظارة مفتاح كرسي باب تفاحة موزة بطيخة نجمة سحابة مطر برج مسجد كتاب قلم سفينة دراجة حصان أسد فيل زرافة ثعبان عنكبوت فراشة عصفور صقر بيضة كيكة بيتزا برجر مظلة شنطة حذاء قبعة تاج سيف صاروخ قلب بالون هدية شمعة لمبة تلفزيون قطار جبل بحر جزيرة بركان شماغ مبخرة فانوس خروف دجاجة بقرة ديناصور روبوت سلحفاة أرنب بطريق حوت سرير ثلاجة مكيف درج نافذة سلم كرة_سلة ملعب مستشفى طبيب معلم كاميرا سماعة'.split(' ').map(w => w.replace('_', ' '));
 const DRAW_TIME = 80000, DCOL = ['#1d2b27', '#c0392b', '#2471a3', '#1e8449', '#d4ac0d', '#ffffff'];
@@ -1365,7 +1419,7 @@ async function chEnd(){
 // ===== البوتات =====
 const BOT_NAMES = ['🤖 أبو فهد', '🤖 سلطان', '🤖 نورة', '🤖 خالد', '🤖 ريم', '🤖 ماجد', '🤖 سارة', '🤖 فيصل', '🤖 هيا', '🤖 تركي'];
 const isBot = id => String(id).startsWith('bot_');
-const BOT_OK = ['huroof', 'bra', 'pic', 't10', 'ff', 'sj', 'quiz', 'flags', 'tf', 'wyr', 'spy', 'mafia', 'hhn', 'race', 'md'];
+const BOT_OK = ['agent', 'huroof', 'bra', 'pic', 't10', 'ff', 'sj', 'quiz', 'flags', 'tf', 'wyr', 'spy', 'mafia', 'hhn', 'race', 'md'];
 function addBot(){ const r = H.room, have = players(r).map(p => p.name), nm = BOT_NAMES.find(n => !have.includes(n)) || ('🤖 بوت ' + (players(r).length + 1)); R(H.code).child('players/bot_' + Math.random().toString(36).slice(2, 8)).set({ name: nm, score: 0, joined: now(), bot: true, on: true }); }
 function clearBots(){ const up = {}; players(H.room).filter(p => isBot(p.id)).forEach(p => up['players/' + p.id] = null); return R(H.code).update(up); }
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -1376,6 +1430,7 @@ function botTick(r){
   const K = (r.gid || 0) + '-' + r.phase + '-' + (r.round || 0) + '-', ref = R(H.code);
   if (r.phase === 'q') { const it = (r.items || [])[r.round] || {}, a = (r.answers || {})[r.round] || {}, d = qDur(r.game);
     bots.forEach(b => { if (a[b.id]) return; botDo(K + b.id, 1500, d * .75, () => { const c = r.game === 'wyr' ? Math.round(Math.random()) : Math.random() < .6 ? it.ans : Math.floor(Math.random() * it.opts.length); ref.child(`answers/${r.round}/${b.id}`).set({ c, t: now() }); }); }); }
+  else if (r.game === 'agent') agBots(r, bots, K, ref);
   else if (r.game === 'bra' && r.phase === 'bguess' && isBot(r.spy.who)) botDo(K + 'bg', 3000, 8000, () => ref.child('bg').set(rnd(r.spy.opts)));
   else if (['spy', 'bra'].includes(r.game) && r.phase === 'vote') { const ps = players(r); bots.forEach(b => botDo(K + b.id, 2000, 12000, () => ref.child('votes/' + b.id).set(rnd(ps.filter(p => p.id !== b.id)).id))); }
   else if (r.game === 'mafia' && r.maf) { const al = mAlive(r);
@@ -2220,6 +2275,7 @@ async function startGame(){
   else if (r.game === 'quiz') up.items = (await pickFresh('quiz', quizPool(r.qcat), q => hId(q[0]), ROUNDS)).map(q => { const opts = shuffle(q.slice(1)); return { q: q[0], opts, ans: opts.indexOf(q[1]) }; });
   if (r.game === 'flags') { const codes = Object.keys(FLAGS); up.items = (await pickFresh('flags', codes, c => c, ROUNDS)).map(c => { const opts = shuffle([c, ...shuffle(codes.filter(x => x !== c)).slice(0, 3)]); return { img: c, q: 'هذا علم أي دولة؟', opts: opts.map(o => FLAGS[o]), ans: opts.indexOf(c) }; }); }
   if (r.game === 'wyr') up.items = (await pickFresh('wyr', WYR, w => hId(w[0]), ROUNDS)).map(w => ({ opts: w }));
+  if (r.game === 'agent') { up.ag = agStart(r); up.ds = null; up.phase = 'agdraw'; up.deadline = now() + AG_TURN; }
   if (r.game === 'bra') { up.spy = braStart(r); up.bg = null; up.phase = 'talk'; up.deadline = now() + 180000; }
   if (r.game === 'spy') { const ps = players(r); up.spy = { place: PLACES[Math.floor(Math.random() * PLACES.length)], who: ps[Math.floor(Math.random() * ps.length)].id }; up.phase = 'talk'; up.deadline = now() + 180000; }
   if (r.game === 'mafia') {
@@ -2262,6 +2318,7 @@ function hostTick(){
     } else if (r.phase === 'day' && expired) R(H.code).update({ phase: 'dvote', deadline: now() + 60000, votes: null });
     else if (r.phase === 'dvote') { const v = r.votes || {}; if (expired || (al.length && al.every(p => v[p.id]))) mafiaResolve('dvote'); }
   } else if (r.game === 'draw' && r.phase === 'draw') { const g = ps.filter(p => p.id !== r.drawer), dr = (r.players || {})[r.drawer]; if (expired || (g.length && g.every(p => (r.dg || {})[p.id])) || (dr && dr.on === false && now() > r.deadline - DRAW_TIME + 10000 && !Object.keys(r.ds || {}).length)) hostReveal();
+  } else if (r.game === 'agent') { agHost(r);
   } else if (r.game === 'huroof') { hrHost(r);
   } else if (r.game === 'pic') { picHost(r);
   } else if (r.game === 't10') { t10Host(r);
@@ -2521,6 +2578,7 @@ function renderPlayer(){ applyTeamNames(P && P.room);
   else if (r.phase === 'end') b = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : r.game === 't10' ? t10EndHtml(r) : r.game === 'pic' ? picEndHtml(r) : r.game === 'huroof' ? hrEndHtml(r) : ''}${podiumHtml(r)}${roomShot(r)}${boardHtml(r, pid)}${inviteHtml()}</div>`;
   else if (r.game === 'quiz' || r.game === 'flags' || r.game === 'tf') b = playMcq(r);
   else if (r.game === 'draw') b = playDraw(r);
+  else if (r.game === 'agent') b = agView(r, pid);
   else if (r.game === 'sj') b = sjView(r, pid);
   else if (r.game === 'ff') b = ffView(r, pid);
   else if (r.game === 't10') b = t10View(r, pid);
@@ -2541,6 +2599,8 @@ function renderPlayer(){ applyTeamNames(P && P.room);
   if (r.game === 't10' && r.phase === 't10q' && r.t10) { const t = r.t10, k = [t.round, t.turn, t10OpenN(t.open), (t.wrong || []).length, !!t.g].join('-'); if (P.t10Key === k && $('#t10In')) return; P.t10Key = k; }
   if (r.game === 'ff' && ['ffq', 'ffsteal'].includes(r.phase) && r.ff) { const f = r.ff, k = [r.phase, f.round, f.strikes || 0, ffOpenN(f.open), !!f.g].join('-'); if (P.ffKey === k && $('#ffIn')) return; P.ffKey = k; }
   if (r.game === 'draw' && r.phase === 'draw' && $('#dCv') && P.dKey === r.started + '-' + r.round && !!$('#dForm') === (r.drawer !== pid && !(r.dg || {})[pid])) { drawPaint($('#dCv'), r.ds); const gl = $('#dGl'); if (gl) gl.innerHTML = drawGuessList(r); return; }
+  if (r.game === 'agent' && r.phase === 'agdraw' && r.ag && $('#dCv') && P.agKey === r.ag.lap + '-' + r.ag.turn) { drawPaint($('#dCv'), r.ds); return; }
+  if (r.game === 'agent' && r.ag) P.agKey = r.phase === 'agdraw' ? r.ag.lap + '-' + r.ag.turn : '';
   P.dKey = r.started + '-' + r.round;
   // لا نعيد رسم زر السباق أثناء الضغط
   if (r.game === 'race' && r.phase === 'go' && $('#tapBtn')) { $('#tapCount').textContent = P.taps; return; }
@@ -2559,13 +2619,13 @@ function renderPlayer(){ applyTeamNames(P && P.room);
   });
   const st = $('#sndT'); if (st) st.onclick = () => { ls.set('jm_snd', sndOn() ? '0' : '1'); st.textContent = sndOn() ? '🔊' : '🔇'; };
   const rc = el.querySelector('.rolecard'); if (rc) rc.onclick = () => { P.showRole = !P.showRole; renderPlayer(); };
-  wBind(); hBind(); mdBind(); if (r.game === 'draw') drawBind(r); sjBind(r); if (r.game === 'ff') ffBind(r); if (r.game === 't10') t10Bind(r); if (r.game === 'pic') picBind(r); if (r.game === 'huroof') hrBind(r);
+  wBind(); hBind(); mdBind(); if (r.game === 'draw') drawBind(r); if (r.game === 'agent') agBind(r); sjBind(r); if (r.game === 'ff') ffBind(r); if (r.game === 't10') t10Bind(r); if (r.game === 'pic') picBind(r); if (r.game === 'huroof') hrBind(r);
   el.querySelectorAll('[data-hv]').forEach(btn => btn.onclick = () => R(P.code).child(`hv/${r.round}/${btn.dataset.hv}/${pid}`).set(+btn.dataset.x));
   const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
 }
 
 // ====== شرح اللعبة في الصالة ======
-const GAME_HOW = {"bra": ["كل لاعب يشوف الكلمة في جواله، إلا واحد يطلع له إنه برا السالفة.", "تسألون بعض بالدور أسئلة عن الكلمة بدون ما تفضحونها.", "تصوتون على اللي تشكون إنه برا السالفة.", "لو انكشف يقدر يخمّن الكلمة ويفوز بنقاط."], "huroof": ["تنقسمون لفريقين.", "الفريق يختار حرف من اللوحة.", "يطلع سؤال جوابه يبدأ بالحرف، وأول فريق يضغط ويجاوب صح ياخذ الخلية.", "الفريق اللي يوصّل خلاياه من طرف للطرف الثاني يفوز."], "sj": ["تنقسمون لفريقين.", "الفرق تختار المواضيع بالدور.", "كل سؤال له نقاط حسب صعوبته.", "الفريق صاحب أعلى نقاط يفوز."], "ff": ["تنقسمون لفريقين.", "يطلع سؤال مثل: سألنا ١٠٠ شخص وش أكثر شي تاخذه للكشتة؟", "الفريق يخمّن أشهر الأجوبة ويجمع نقاطها.", "لو غلطوا ٣ مرات، الفريق الثاني يقدر يسرق النقاط بجواب واحد."], "t10": ["تنقسمون لفريقين.", "يطلع سؤال له ١٠ أجوبة مرتبة.", "كل فريق يكتب جواب واحد في دوره (دقيقة للدور).", "الجواب ياخذ نقاط بمركزه: العاشر ١٠ والأول ١، وأكثر فريق نقاط يفوز."], "pic": ["تنقسمون لفريقين.", "تطلع صور وحروف، ركّبها وطلّع الكلمة.", "الفريق عنده ٥٠ ثانية و٣ محاولات، بعدها تروح للفريق الثاني بجواب واحد.", "لكل فريق تلميح مرة وحدة (الجواب بالتلميح ٥ نقاط بدل ١٠)."], "spy": ["كل لاعب يشوف المكان في جواله، إلا الجاسوس.", "تسألون بعض أسئلة عن المكان.", "تصوتون على الجاسوس.", "الجاسوس يفوز لو ما انكشف أو عرف المكان."], "mafia": ["كل لاعب ياخذ دور سري في جواله.", "بالليل المافيا تختار ضحية، والطبيب يحمي، والمحقق يكشف.", "بالنهار تتناقشون وتصوتون.", "المواطنين يفوزون لو طلعوا كل المافيا."], "hhn": ["يطلع حرف عشوائي.", "كل واحد يكتب إنسان وحيوان ونبات وجماد وبلاد تبدأ بالحرف.", "الكلمة الصح تاخذ نقاط، واللي محد كتبها غيرك تاخذ أكثر.", "أعلى نقاط يفوز."], "wordle": ["اكتب كلمة من ٥ حروف.", "الأخضر: حرف صح بمكان صح، والأصفر: حرف صح بمكان غلط.", "عندك ٦ محاولات.", "الأسرع يفوز."], "draw": ["لاعب يطلع له كلمة ويرسمها بجواله.", "الرسمة تطلع للكل مباشرة.", "الباقين يكتبون تخميناتهم.", "أسرع واحد يخمّن ياخذ نقاط أكثر."], "flags": ["يطلع علم دولة.", "تختار اسم الدولة من ٤ خيارات.", "كل ما جاوبت أسرع تاخذ نقاط أكثر.", "أعلى نقاط يفوز."], "quiz": ["يطلع سؤال و٤ خيارات.", "كل واحد يجاوب من جواله.", "الأسرع والأصح ياخذ نقاط أكثر.", "الفايز يطلع في النهاية."]};
+const GAME_HOW = {"agent": ["الكل يشوف صورة في جواله، إلا العميل المزدوج يطلع له تلميح بس.", "كل واحد يرسم جزء صغير على نفس اللوحة بدوره، وكل لاعب له لون.", "بعد كل لفة تقررون: نرسم لفة ثانية ولا نصوت؟", "تصوتون على العميل، ولو صار تعادل ينعاد التصويت بين المتعادلين.", "في الآخر العميل يخمّن الصورة كتابة بدون خيارات."], "bra": ["كل لاعب يشوف الكلمة في جواله، إلا واحد يطلع له إنه برا السالفة.", "تسألون بعض بالدور أسئلة عن الكلمة بدون ما تفضحونها.", "تصوتون على اللي تشكون إنه برا السالفة.", "لو انكشف يقدر يخمّن الكلمة ويفوز بنقاط."], "huroof": ["تنقسمون لفريقين.", "الفريق يختار حرف من اللوحة.", "يطلع سؤال جوابه يبدأ بالحرف، وأول فريق يضغط ويجاوب صح ياخذ الخلية.", "الفريق اللي يوصّل خلاياه من طرف للطرف الثاني يفوز."], "sj": ["تنقسمون لفريقين.", "الفرق تختار المواضيع بالدور.", "كل سؤال له نقاط حسب صعوبته.", "الفريق صاحب أعلى نقاط يفوز."], "ff": ["تنقسمون لفريقين.", "يطلع سؤال مثل: سألنا ١٠٠ شخص وش أكثر شي تاخذه للكشتة؟", "الفريق يخمّن أشهر الأجوبة ويجمع نقاطها.", "لو غلطوا ٣ مرات، الفريق الثاني يقدر يسرق النقاط بجواب واحد."], "t10": ["تنقسمون لفريقين.", "يطلع سؤال له ١٠ أجوبة مرتبة.", "كل فريق يكتب جواب واحد في دوره (دقيقة للدور).", "الجواب ياخذ نقاط بمركزه: العاشر ١٠ والأول ١، وأكثر فريق نقاط يفوز."], "pic": ["تنقسمون لفريقين.", "تطلع صور وحروف، ركّبها وطلّع الكلمة.", "الفريق عنده ٥٠ ثانية و٣ محاولات، بعدها تروح للفريق الثاني بجواب واحد.", "لكل فريق تلميح مرة وحدة (الجواب بالتلميح ٥ نقاط بدل ١٠)."], "spy": ["كل لاعب يشوف المكان في جواله، إلا الجاسوس.", "تسألون بعض أسئلة عن المكان.", "تصوتون على الجاسوس.", "الجاسوس يفوز لو ما انكشف أو عرف المكان."], "mafia": ["كل لاعب ياخذ دور سري في جواله.", "بالليل المافيا تختار ضحية، والطبيب يحمي، والمحقق يكشف.", "بالنهار تتناقشون وتصوتون.", "المواطنين يفوزون لو طلعوا كل المافيا."], "hhn": ["يطلع حرف عشوائي.", "كل واحد يكتب إنسان وحيوان ونبات وجماد وبلاد تبدأ بالحرف.", "الكلمة الصح تاخذ نقاط، واللي محد كتبها غيرك تاخذ أكثر.", "أعلى نقاط يفوز."], "wordle": ["اكتب كلمة من ٥ حروف.", "الأخضر: حرف صح بمكان صح، والأصفر: حرف صح بمكان غلط.", "عندك ٦ محاولات.", "الأسرع يفوز."], "draw": ["لاعب يطلع له كلمة ويرسمها بجواله.", "الرسمة تطلع للكل مباشرة.", "الباقين يكتبون تخميناتهم.", "أسرع واحد يخمّن ياخذ نقاط أكثر."], "flags": ["يطلع علم دولة.", "تختار اسم الدولة من ٤ خيارات.", "كل ما جاوبت أسرع تاخذ نقاط أكثر.", "أعلى نقاط يفوز."], "quiz": ["يطلع سؤال و٤ خيارات.", "كل واحد يجاوب من جواله.", "الأسرع والأصح ياخذ نقاط أكثر.", "الفايز يطلع في النهاية."]};
 function gameHowHtml(r){ if (!r || !r.game) return ''; const g = gameOf(r.game), st = GAME_HOW[r.game];
   return `<div style="text-align:right;background:rgba(255,255,255,.06);border-radius:16px;padding:12px 16px;margin:12px auto;max-width:560px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><b style="font-size:18px">🎮 طريقة لعب ${esc(g.name)}</b>${st ? `<ol style="margin:8px 0 0;padding-inline-start:22px;line-height:1.9">${st.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p style="margin:6px 0 0;line-height:1.8">${esc(g.desc || '')}</p>`}</div>`; }
 function lobbyHtml(r, isHost){
@@ -2591,7 +2651,7 @@ function lobbyHtml(r, isHost){
 function hostCtl(r){
   const B = (id, t, c = '') => `<button class="btn ${c}" id="${id}">${t}</button>`, ph = r.phase, gm = r.game;
   let x = '';
-  if (ph === 'end' || ph === 'mend' || (ph === 'reveal' && ['spy', 'bra', 'race', 'wordle'].includes(gm))) x = B('hAgain', 'العب مرة ثانية') + B('hSwitch', 'لعبة ثانية', 'ghost');
+  if (ph === 'end' || ph === 'mend' || (ph === 'reveal' && ['spy', 'bra', 'race', 'wordle', 'agent'].includes(gm))) x = B('hAgain', 'العب مرة ثانية') + B('hSwitch', 'لعبة ثانية', 'ghost');
   else if (gm === 'huroof') x = ph === 'hq' ? B('hReveal', 'تخطّى السؤال', 'ghost') : '';
   else if (gm === 'pic') x = ph === 'picrev' ? B('hNext', (r.pic || {}).round + 1 >= ((r.pic || {}).items || []).length ? 'النتيجة النهائية' : 'الصورة التالية') : ph === 'picq' ? B('hReveal', 'اكشف الجواب', 'ghost') : '';
   else if (gm === 't10') x = ph === 't10rev' ? B('hNext', (r.t10 || {}).round + 1 >= ((r.t10 || {}).items || []).length ? 'النتيجة النهائية' : 'السؤال التالي') : ph === 't10q' ? B('hT10End', 'اكشف الأجوبة وأنهِ السؤال', 'ghost') : '';
@@ -3078,7 +3138,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '102';
+const APP_V = '103';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3208,7 +3268,7 @@ const THEMES = { green: '#13231f', navy: '#111a2e', maroon: '#22141a' };
 function setTheme(t){ if (!THEMES[t]) t = 'green'; if (t === 'green') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   try { localStorage.setItem('jm_theme', t); } catch(e){} const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES[t];
   document.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', b.dataset.theme === t)); }
-const GAME_GROUPS = [['👥 ألعاب الفرق', ['sj', 'ff', 't10', 'pic', 'huroof']], ['🧠 تخمين وذكاء', ['quiz', 'flags', 'wordle', 'hhn', 'draw']], ['🕵️ ألعاب الأدوار', ['bra', 'spy', 'mafia']]];
+const GAME_GROUPS = [['👥 ألعاب الفرق', ['sj', 'ff', 't10', 'pic', 'huroof']], ['🧠 تخمين وذكاء', ['quiz', 'flags', 'wordle', 'hhn', 'draw']], ['🕵️ ألعاب الأدوار', ['agent', 'bra', 'spy', 'mafia']]];
 function menuFill(){
   const own = amOwner(), hid = (() => { try { return CFG.hidden || {}; } catch(e){ return {}; } })(), ok = g => g && !g.priv && (own || (!g.off && !hid[g.id]));
   const used = new Set(); let h = GAME_GROUPS.map(([t, ids]) => { const items = ids.map(id => GAMES_FULL.find(g => g.id === id)).filter(ok); items.forEach(g => used.add(g.id));
@@ -3228,7 +3288,7 @@ $('#sideNav').addEventListener('click', e => { const sw = e.target.closest('.swa
 setTheme((() => { try { return localStorage.getItem('jm_theme') || 'green'; } catch(e){ return 'green'; } })());
 
 // ====== جولة ألعاب (أكثر من لعبة) + ملف اللاعب ======
-const gameOver = r => !!r && (['end', 'mend'].includes(r.phase) || (r.phase === 'reveal' && ['spy', 'bra', 'race', 'wordle'].includes(r.game)));
+const gameOver = r => !!r && (['end', 'mend'].includes(r.phase) || (r.phase === 'reveal' && ['spy', 'bra', 'race', 'wordle', 'agent'].includes(r.game)));
 function nightAward(r){ const ps = players(r), out = {}, st = r.game === 'huroof' ? r.hr : r[r.game];
   if (TEAM_GAMES.includes(r.game)) { const tm = (st && st.team) || teamMap(r); let w = null;
     if (r.game === 'huroof') w = st && st.winner; else if (st && st.pts) w = (+st.pts[0] || 0) === (+st.pts[1] || 0) ? -1 : ((+st.pts[0] || 0) > (+st.pts[1] || 0) ? 0 : 1);
