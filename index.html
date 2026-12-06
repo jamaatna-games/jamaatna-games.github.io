@@ -3078,7 +3078,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '101';
+const APP_V = '102';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3181,11 +3181,25 @@ function suggestPage(){
     try { await db.ref('sug').push({ n, txt: t.slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); ls.set('jm_sg', Date.now()); try { db.ref('stats/s/' + rKey(new Date()).day).transaction(n => (n || 0) + 1); } catch(e){} notifyOwner('💡 اقتراح جديد', `${n || 'بدون اسم'}: ${t.slice(0, 300)}`, 'bulb');
       $('#sgF').remove(); $('#sgM').innerHTML = '<span class="big">شكراً لك 🙏</span><br>وصل اقتراحك، ونشوفه قريب.'; sfx('ok'); } catch(err){ $('#sgM').textContent = 'ما وصل، جرّب مرة ثانية'; } };
 }
+
+async function sugReplies(){ try { if (!db || STAGE) return; const all = (await db.ref('sugr/' + pid).get()).val() || {}, seen = ls.get('jm_sugseen') || '';
+  const nw = Object.entries(all).filter(([id]) => !seen.includes(id)); if (!nw.length || $('#sugRBox')) return; const [id, x] = nw[0];
+  const o = document.createElement('div'); o.id = 'sugRBox'; o.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML = `<div class="panel narrow" style="max-width:480px;width:100%"><h3 style="margin:0 0 8px">📩 وصلك رد من جمعتنا</h3><p class="muted" style="margin:0 0 6px;font-size:14px">على اقتراحك: «${esc(x.q || '')}»</p><div style="background:rgba(255,255,255,.06);border-radius:14px;padding:12px 14px;line-height:1.9">${esc(x.r || '')}</div>
+    <textarea id="sugRT" maxlength="300" rows="3" placeholder="اكتب ردك هنا..." style="display:block;width:100%;margin-top:12px;font:inherit;padding:10px;border-radius:12px;border:0"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn teal" id="sugRS" style="flex:1">أرسل ردي</button><button class="btn ghost" id="sugRX">بعدين</button></div><p class="muted" id="sugRM" style="margin:6px 0 0"></p></div>`;
+  document.body.appendChild(o); const done = () => { ls.set('jm_sugseen', (ls.get('jm_sugseen') || '') + ',' + id); o.remove(); setTimeout(sugReplies, 500); };
+  $('#sugRX').onclick = done;
+  $('#sugRS').onclick = async () => { const t = $('#sugRT').value.trim(); if (t.length < 2) { $('#sugRM').textContent = 'اكتب ردك'; return; } const n = ls.get('jm_name') || '';
+    try { await db.ref('sug').push({ n, txt: t.slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid, ref: id }); notifyOwner('↩️ رد على اقتراح', `${n || 'بدون اسم'}: ${t.slice(0, 300)}`, 'speech_balloon'); $('#sugRM').textContent = 'وصل ردك، شكراً 🙏'; setTimeout(done, 1200); } catch(e){ $('#sugRM').textContent = 'ما وصل، جرّب مرة ثانية'; } };
+} catch(e){} }
 async function adminSug(){
   const el = $('#adSug'); if (!el) return;
   try { const all = Object.entries((await db.ref('sug').orderByKey().limitToLast(100).get()).val() || {}).reverse();
-    el.innerHTML = all.length ? all.map(([id, x]) => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>${esc(x.n || 'بدون اسم')}</b> <span class="muted" style="font-size:13px">${x.t ? new Date(x.t).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }) : ''}</span><div>${esc(x.txt || '')}</div></div><button class="btn ghost sm" data-sgdel="${id}">🗑️</button></div>`).join('') : '<p class="muted">ما فيه اقتراحات للحين</p>';
+    el.innerHTML = all.length ? all.map(([id, x]) => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>${esc(x.n || 'بدون اسم')}</b> <span class="muted" style="font-size:13px">${x.t ? new Date(x.t).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }) : ''}</span><div>${esc(x.txt || '')}</div>${x.ref ? '<div class="muted" style="font-size:13px">↩️ رد على رسالتك</div>' : ''}${x.reply ? `<div style="margin-top:4px;color:var(--teal)">💬 ردّك: ${esc(x.reply)}</div>` : ''}${x.pid ? `<div class="sgR" style="display:flex;gap:6px;margin-top:6px"><input data-sgin="${id}" maxlength="300" placeholder="اكتب رد يوصله..." style="flex:1;font:inherit;padding:6px 10px;border-radius:10px;border:0"><button class="btn sm" data-sgrep="${id}">💬 أرسل</button></div>` : ''}</div><button class="btn ghost sm" data-sgdel="${id}">🗑️</button></div>`).join('') : '<p class="muted">ما فيه اقتراحات للحين</p>';
     el.querySelectorAll('[data-sgdel]').forEach(b => b.onclick = async () => { await db.ref('sug/' + b.dataset.sgdel).remove(); adminSug(); });
+    el.querySelectorAll('[data-sgrep]').forEach(b => b.onclick = async () => { const id = b.dataset.sgrep, x = all.find(a => a[0] === id)[1], t = el.querySelector(`[data-sgin="${id}"]`).value.trim(); if (!t || !x.pid) return;
+      b.disabled = true; try { await db.ref(`sugr/${x.pid}/${id}`).set({ q: x.txt || '', r: t, t: firebase.database.ServerValue.TIMESTAMP }); await db.ref(`sug/${id}/reply`).set(t); adminSug(); } catch(e){ b.disabled = false; alertBox('ما وصل الرد: ' + e.message); } });
   } catch(e){ el.innerHTML = '<p class="muted">ما قدرت أقرا الاقتراحات</p>'; }
 }
 
@@ -3276,7 +3290,7 @@ async function weeklyReport(){ try {
 } catch(e){} }
 // ====== التوجيه ======
 const qs = new URLSearchParams(location.search);
-trackVisit(); wqInit(); seasonInit(); loadWikiNames(); setTimeout(weeklyReport, 4000); checkVersion(); loadBoard();
+trackVisit(); wqInit(); seasonInit(); loadWikiNames(); setTimeout(weeklyReport, 4000); setTimeout(sugReplies, 2500); checkVersion(); loadBoard();
 if (qs.get('p') === 'azan') location.replace('./');
 else if (qs.get('p') === 'stats') showStats();
 else if (['about', 'privacy', 'howto'].includes(qs.get('p'))) infoPage(qs.get('p'));
