@@ -280,7 +280,7 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
   <div id="seasonBox"></div>
   <section class="hero">
     <div>
-      <h1>ألعاب الجمعة، كلها في مكان واحد</h1>
+      <h1>ألعاب جمعتنا، كلها في مكان واحد</h1>
       <p class="lead">واحد يسوي غرفة من جواله، والباقين يدخلون بالرمز من جوالاتهم. ما تحتاجون تلفزيون، نقاط لحظية، والبطل يطلع في الآخر.</p>
       <form class="quick" id="quickJoin">
         <input id="qCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="اكتب رمز الغرفة" autocomplete="off" aria-label="رمز الغرفة">
@@ -3078,7 +3078,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '100';
+const APP_V = '101';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
