@@ -990,7 +990,7 @@ $('#gameGrid').innerHTML = GAMES.filter(g => g.priv && FF_PUBLIC).map(g => `
     <span class="tag"${OWN && (g.off || hidC[g.id]) ? ' style="background:var(--gold);color:#2a1600"' : ''}>${OWN && (g.off || hidC[g.id]) ? '👑 مخفية عن الناس' : g.min > 1 ? g.min + '+ لاعبين' : 'لاعب أو أكثر'}</span>
     <h3>${g.name}</h3><p>${g.desc}</p>
   </button>`).join('');
-/*fg*/$('#footGames').textContent = GAMES.filter(g => !g.priv && !g.off).map(g => g.name).join(' · ');
+/*fg*/$('#footGames').textContent = GAMES.filter(g => (!g.priv || FF_PUBLIC) && !g.off).map(g => g.name).join(' · ');
 }
 renderGrid();
 
@@ -1112,11 +1112,11 @@ function renderHost(){ applyTeamNames(H && H.room);
     body = `<div class="lobby"><div class="panel center"><p class="muted" style="margin:0">ادخلوا من الجوال على الموقع واكتبوا الرمز</p><div class="roomcode">${H.code}</div>${gameHowHtml(r)}<div id="qr" style="margin-inline:auto"></div><p class="muted" style="direction:ltr;word-break:break-all">${esc(joinUrl(H.code))}</p></div>
       <div class="panel"><h3 style="margin-bottom:12px">اللاعبين</h3><div class="chips">${ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}</span>`).join('') || '<span class="muted">بانتظار اللاعبين...</span>'}</div>
       <h3 style="margin:24px 0 10px">${r.game ? 'اللعبة المختارة' : 'اختر اللعبة'}</h3>
-      <div class="chips">${GAMES.filter(x => r.cffq ? x.id === 'ff' : r.ccats ? ['sj', 'quiz'].includes(x.id) : !x.priv && (!x.off || amOwner())).map(x => `<button class="chip pickg" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
+      <div class="chips">${GAMES.filter(x => r.cffq ? x.id === 'ff' : r.ccats ? ['sj', 'quiz'].includes(x.id) : (!x.priv || (x.id === 'ff' && FF_PUBLIC)) && (!x.off || amOwner())).map(x => `<button class="chip pickg" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${!r.game || ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button><button class="btn ghost" id="hTvOff">ارجع ألعب من جوالي</button></div>
       ${!r.game ? '<p class="muted">اختر لعبة عشان تبدأ.</p>' : ps.length < g.min ? `<p class="muted">${g.name} تحتاج ${g.min} لاعبين على الأقل.</p>` : ''}${nightPanel(r)}</div></div>`;
   } else if (r.phase === 'pick') {
-    body = `<div class="grid">${GAMES.filter(x => !x.priv && (!x.off || amOwner())).map(x => `<button class="game ${x.cls}" data-pick="${x.id}"><span class="ico">${ICON[x.id]}</span><h3>${x.name}</h3><p>${x.desc}</p></button>`).join('')}</div>`;
+    body = `<div class="grid">${GAMES.filter(x => (!x.priv || (x.id === 'ff' && FF_PUBLIC)) && (!x.off || amOwner())).map(x => `<button class="game ${x.cls}" data-pick="${x.id}"><span class="ico">${ICON[x.id]}</span><h3>${x.name}</h3><p>${x.desc}</p></button>`).join('')}</div>`;
   } else if (r.game === 'quiz' || r.game === 'flags' || r.game === 'tf') body = hostMcq(r);
   else if (r.game === 'draw') body = hostDraw(r);
   else if (r.game === 'sj') body = sjView(r, null);
@@ -2638,7 +2638,7 @@ function lobbyHtml(r, isHost){
   h += `</div><div class="panel" style="margin-top:14px"><h3 style="margin-bottom:10px">اللاعبين (${ps.length})</h3><div class="chips">${chips}</div></div>`;
   if (g && TEAM_GAMES.includes(g.id)) h += teamPanel(r, isHost);
   if (isHost) {
-    h += `<div class="panel" style="margin-top:14px"><h3 style="margin-bottom:10px">${g ? 'اللعبة: ' + g.name : 'اختر اللعبة'}</h3><div class="chips">${GAMES.filter(x => r.cffq ? x.id === 'ff' : r.ccats ? ['sj', 'quiz'].includes(x.id) : !x.priv && (!x.off || amOwner())).map(x => `<button class="chip" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
+    h += `<div class="panel" style="margin-top:14px"><h3 style="margin-bottom:10px">${g ? 'اللعبة: ' + g.name : 'اختر اللعبة'}</h3><div class="chips">${GAMES.filter(x => r.cffq ? x.id === 'ff' : r.ccats ? ['sj', 'quiz'].includes(x.id) : (!x.priv || (x.id === 'ff' && FF_PUBLIC)) && (!x.off || amOwner())).map(x => `<button class="chip" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
       ${['quiz', 'tf'].includes(r.game) && !r.ccats ? `<h3 style="margin:16px 0 8px">الموضوع</h3><div class="chips">${QTOP.concat(myPacks().filter(k => PACKS[k]).map(k => [k, PACKS[k].n + ' 💎'])).map(([k, v]) => `<button class="chip" data-qcat="${k}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${(r.qcat || 'all') === k ? 'background:var(--teal);color:#062b25' : ''}">${v}</button>`).join('')}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn ghost sm" id="hBot">🤖 أضف لاعب كمبيوتر</button>${ps.some(p => isBot(p.id)) ? '<button class="btn ghost sm" id="hNoBot">شيل لاعبين الكمبيوتر</button>' : ''}</div>${r.game && !BOT_OK.includes(r.game) && ps.some(p => isBot(p.id)) ? `<p class="muted" style="margin:6px 0 0;font-size:14px">لاعبين الكمبيوتر ما يلعبون ${g.name}، بيطلعون لما تبدأ.</p>` : ''}
       <button class="btn teal" id="hStart" style="width:100%;margin-top:18px" ${!g || ps.length < need ? 'disabled' : ''}>ابدأ اللعب</button>
@@ -3138,7 +3138,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '104';
+const APP_V = '105';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3270,7 +3270,7 @@ function setTheme(t){ if (!THEMES[t]) t = 'green'; if (t === 'green') delete doc
   document.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', b.dataset.theme === t)); }
 const GAME_GROUPS = [['👥 ألعاب الفرق', ['sj', 'ff', 't10', 'pic', 'huroof']], ['🧠 تخمين وذكاء', ['quiz', 'flags', 'wordle', 'hhn', 'draw']], ['🕵️ ألعاب الأدوار', ['agent', 'bra', 'spy', 'mafia']]];
 function menuFill(){
-  const own = amOwner(), hid = (() => { try { return CFG.hidden || {}; } catch(e){ return {}; } })(), ok = g => g && !g.priv && (own || (!g.off && !hid[g.id]));
+  const own = amOwner(), hid = (() => { try { return CFG.hidden || {}; } catch(e){ return {}; } })(), ok = g => g && (!g.priv || (g.id === 'ff' && FF_PUBLIC)) && (own || (!g.off && !hid[g.id]));
   const used = new Set(); let h = GAME_GROUPS.map(([t, ids]) => { const items = ids.map(id => GAMES_FULL.find(g => g.id === id)).filter(ok); items.forEach(g => used.add(g.id));
     return items.length ? `<div class="lbl">${t}</div>` + items.map(g => `<button class="mi" data-new="${g.id}">${ICON[g.id] && ICON[g.id].length < 8 ? ICON[g.id] + ' ' : ''}${esc(g.name)}${g.off || hid[g.id] ? ' 👑' : ''}</button>`).join('') : ''; }).join('');
   const rest = GAMES_FULL.filter(g => ok(g) && !used.has(g.id)); if (rest.length) h += '<div class="lbl">🎯 ألعاب ثانية</div>' + rest.map(g => `<button class="mi" data-new="${g.id}">${esc(g.name)}${g.off || hid[g.id] ? ' 👑' : ''}</button>`).join('');
