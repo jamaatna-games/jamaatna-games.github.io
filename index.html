@@ -2300,6 +2300,7 @@ function nextRound(){
 }
 function hostTick(){
   const r = H && H.room; if (!r) return;
+  if (r.host && r.host !== pid) return; // صار فيه مضيف ثاني
   try { botTick(r); } catch(e){}
   const t = $('#hTimer'); if (t && r.deadline) t.textContent = Math.max(0, Math.ceil((r.deadline - now()) / 1000));
   const ps = players(r), expired = r.deadline && now() >= r.deadline;
@@ -2565,6 +2566,18 @@ function startPlayer(code){ wakeOn();
   show('play');
   R(code).on('value', s => { P.room = s.val(); renderPlayer(); });
 }
+// ===== لو جوال المضيف نام أو طلع: لاعب ثاني ياخذ دور المضيف تلقائي =====
+const IDLE_PH = ['lobby', 'pick', 'end', 'mend', 'gtour'];
+setInterval(() => { try {
+  if (!P || !P.room || (H && H.code === P.code)) return; const r = P.room;
+  if (r.host === pid || !r.deadline || IDLE_PH.includes(r.phase) || now() - r.deadline < 8000) return;
+  const cand = Object.entries(r.players || {}).filter(([id, p]) => p.on !== false && !isBot(id) && id !== r.host).map(([id]) => id).sort();
+  if (cand[0] !== pid) return; const old = r.host;
+  R(P.code).child('host').transaction(h => h === old ? pid : undefined).then(res => { if (!res.committed || (H && H.code === P.code)) return;
+    if (H) { try { R(H.code).off(); clearInterval(H.timer); } catch(e){} }
+    H = { code: P.code, room: r, tv: false }; R(P.code).on('value', s2 => { if (H && H.code === P.code) H.room = s2.val(); }); H.timer = setInterval(hostTick, 300);
+    try { notifyOwner('🔁 تبديل المضيف', 'غرفة ' + P.code + ': المضيف ما يرد، وصار ' + (((r.players || {})[pid] || {}).name || '') + ' هو المضيف', 'arrows_counterclockwise'); } catch(e){} });
+} catch(e){} }, 3000);
 function renderPlayer(){ applyTeamNames(P && P.room);
   const r = P.room, el = $('#v-play');
   if (!r) { el.innerHTML = '<p class="big">الغرفة انتهت</p>'; return; }
@@ -3138,7 +3151,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '105';
+const APP_V = '106';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
