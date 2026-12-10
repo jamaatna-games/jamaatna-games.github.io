@@ -231,6 +231,12 @@ html.famT .panel{border:1px solid #f2cf7c33}
 .famToast div{background:linear-gradient(160deg,#145a45,#0c2f26);border:2px solid var(--gold);border-radius:24px;padding:28px 24px;text-align:center;max-width:90vw}
 .famToast b{display:block;color:var(--gold);font-size:clamp(24px,6vw,40px)}
 @keyframes famF{from{opacity:0}}
+.famVs{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 10px;font-weight:900;font-size:clamp(22px,4vw,40px)}
+.famVs span{background:#ffffff12;border:1px solid #f2cf7c66;border-radius:16px;padding:6px 16px;color:var(--gold)}
+.famVs i{font-style:normal;font-size:.6em;opacity:.8}
+.famRes{text-align:center;font-size:clamp(22px,4vw,38px);font-weight:900;margin:8px 0 14px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#6b521a,#2c220a);border:2px solid var(--gold);animation:famIn .5s}
+.famRes b{color:var(--gold)}
+
 #famEnd{position:fixed;right:14px;bottom:14px;z-index:9400;background:linear-gradient(135deg,#f2cf7c,#c99a3c);color:#2a1600;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 8px 28px #0009}
 .famModal{position:fixed;inset:0;z-index:9900;display:grid;place-items:center;background:#000b}
 .famModal>div{background:var(--bg2);border:2px solid var(--gold);border-radius:22px;padding:24px;max-width:420px;width:92vw;text-align:center}
@@ -1874,11 +1880,11 @@ function ffBoard(r, all){
 function ffView(r, me){
   const f = r.ff; if (!f) return '';
   const head = `<p class="muted center" style="margin:0">جولة ${f.round + 1} من ${f.rounds.length}</p>` + ffScores(r);
-  if (r.phase === 'ffrev') return head + `<div class="panel center"><p class="big" style="margin:0 0 8px">${f.res >= 0 ? `+${f.pot} لـ ${SJ_T[f.res]}${f.stole ? ' (سرقة! ⚡)' : ''}` : 'محد أخذ نقاط'}</p>${ffBoard(r, true)}</div>`;
+  if (r.phase === 'ffrev') return famResultHtml(r) + head + `<div class="panel center"><p class="big" style="margin:0 0 8px">${f.res >= 0 ? `+${f.pot} لـ ${SJ_T[f.res]}${f.stole ? ' (سرقة! ⚡)' : ''}` : 'محد أخذ نقاط'}</p>${ffBoard(r, true)}</div>`;
   const steal = r.phase === 'ffsteal', active = steal ? 1 - f.turn : f.turn, myT = me != null ? ffTeam(r, me) : null, can = myT === active && !f.g;
   const status = steal ? `⚡ فرصة سرقة لـ ${SJ_T[active]}: جواب واحد بس!` : `دور ${SJ_T[active]} يجاوب`;
   const box = can ? `<form id="ffF" style="display:flex;gap:8px;max-width:560px;margin:12px auto 0"><input id="ffIn" autocomplete="off" maxlength="40" placeholder="اكتب جوابك" style="flex:1;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:0"><button class="btn teal">جاوب</button></form>` : me != null ? `<p class="muted center" style="margin-top:10px">${f.g ? '⏳ نشيّك الجواب...' : myT === active ? '' : 'انتظر الفريق الثاني...'}</p>` : '';
-  return head + `<p class="center" style="font-weight:900;margin:4px 0">${status}</p>` + ffBoard(r, false) + box;
+  return famVsHtml(r, me) + head + `<p class="center" style="font-weight:900;margin:4px 0">${status}</p>` + ffBoard(r, false) + box;
 }
 function ffBind(r){ const fm = $('#ffF'); if (!fm || !P) return; const inp = $('#ffIn'); inp.focus(); fm.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; R(P.code).child('ff/g').transaction(x => x || { t: v.slice(0, 40), by: pid }); }; }
 let ffBusy = false;
@@ -1898,13 +1904,13 @@ async function ffHost(r){
     } else if (r.phase === 'ffrev' && exp) ffNext(r);
   } finally { ffBusy = false; }
 }
-function ffNext(r){ r = r || H.room; const n = r.ff.round + 1; if (n >= r.ff.rounds.length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update(ffRoundUp(r, n)); }
+function ffNext(r){ r = r || H.room; const n = r.ff.round + 1, fw = famDuel(r) ? famWinUp(r) : {}; if (n >= r.ff.rounds.length) return R(H.code).update(Object.assign({ phase: 'end', deadline: null, tnames: null, famPair: null, famQ: null }, fw)); return R(H.code).update(Object.assign(ffRoundUp(r, n), fw, famDuel(r) ? famPairUp(r, 'ff', 'ff/') : {})); }
 function ffBots(r, bots, K){
   const f = r.ff; if (!f || f.g || !['ffq', 'ffsteal'].includes(r.phase)) return; const t = r.phase === 'ffsteal' ? 1 - f.turn : f.turn, tb = bots.filter(b => ffTeam(r, b.id) === t); if (!tb.length) return;
   const humans = ffMembers(r, t).some(p => !isBot(p.id)), q = f.rounds[f.round], open = f.open || {};
   botDo(K + 'ff' + ffOpenN(open) + '-' + (f.strikes || 0), humans ? 14000 : 3000, humans ? 24000 : 8000, () => { const left = q.ans.map((a, i) => i).filter(i => !open['a' + i] && !open[i]); const guess = Math.random() < .55 && left.length ? q.ans[rnd(left)].t : rnd(['الكورة', 'السيارة', 'النوم', 'البحر', 'الكتاب']); R(H.code).child('ff/g').transaction(x => x || { t: guess, by: tb[0].id }); });
 }
-function ffEndHtml(r){ const f = r.ff; if (!f) return ''; const w = f.pts[0] === f.pts[1] ? -1 : f.pts[0] > f.pts[1] ? 0 : 1; return `<p class="big center">${w < 0 ? 'تعادل! 🤝' : 'فاز ' + SJ_T[w] + ' 🏆'}</p>` + ffScores(r); }
+function ffEndHtml(r){ const f = r.ff; if (!f) return ''; if (famDuel(r)) return '<p class="big center">⚔️ خلصت الجولات!</p>'; const w = f.pts[0] === f.pts[1] ? -1 : f.pts[0] > f.pts[1] ? 0 : 1; return `<p class="big center">${w < 0 ? 'تعادل! 🤝' : 'فاز ' + SJ_T[w] + ' 🏆'}</p>` + ffScores(r); }
 
 
 // ====== حروف ======
@@ -2070,6 +2076,51 @@ const FAM_FF = [
   ['وش أكثر شي ياخذ وقت وأنت تجهز لعزيمة؟', [['الطبخ', 40, 'الاكل|الذبيحة|الكبسة|طبخ'], ['تنظيف البيت', 24, 'التنظيف|ترتيب'], ['القهوة والشاي', 14, 'القهوة|قهوة'], ['الحلا', 12, 'حلويات|الحلى'], ['البخور', 6, 'بخور|عود']]],
   ['وش أكثر شي تحطه في شنطة السفر؟', [['ملابس', 40, 'ثياب|الملابس|لبس'], ['شاحن', 18, 'الشاحن|شاحن الجوال'], ['أدوات العناية', 14, 'فرشاة|معجون|عطر|ادوات'], ['جواز السفر', 14, 'الجواز|جواز'], ['أدوية', 8, 'دواء|علاج']]],
 ].map(([q, a]) => ({ q: 'سألنا ١٠٠ شخص: ' + q, ans: a.map(([t, p, alt]) => ({ t, p, alt: alt || '' })) }));
+// ====== وضع آل سعد: واحد ضد واحد في التوب ١٠ وسألنا ١٠٠ شخص ======
+const FAM_DUEL = ['t10', 'ff'], FAM_RCH = [6, 8, 10, 12, 15, 20], FAM_T10_RTIME = 150000;
+const famDuel = r => !!(r && r.fam && FAM_DUEL.includes(r.game));
+function famNextPair(r){
+  const ids = players(r).filter(p => p.on !== false).map(p => p.id); if (ids.length < 2) return null;
+  let q = (r.famQ || []).filter(id => ids.includes(id)); const last = r.famPair || [];
+  if (q.length < 2) q = q.concat(shuffle(ids.filter(id => !q.includes(id))));
+  let a = q[0], b = q[1];
+  if (last.includes(a) && last.includes(b) && ids.length > 2) { const j = q.findIndex((id, i) => i > 1 && !last.includes(id)); if (j > 1) { b = q[j]; q.splice(j, 1, q[1]); } }
+  const nm = id => ((r.players || {})[id] || {}).name || '؟';
+  return { a, b, rest: q.slice(2), names: [nm(a), nm(b)] };
+}
+function famPairUp(r, kind, prefix){
+  const p = famNextPair(r); if (!p) return {};
+  const up = { famQ: p.rest.length ? p.rest : null, famPair: [p.a, p.b], tnames: p.names };
+  up[prefix + 'team'] = { [p.a]: 0, [p.b]: 1 }; up[prefix + 'pts'] = [0, 0];
+  if (kind === 't10') up[prefix + 'rEnd'] = now() + FAM_T10_RTIME;
+  return up;
+}
+function famRoundWinner(r){
+  if (r.game === 't10' && r.t10) { const p = r.t10.pts || [0, 0]; return p[0] === p[1] ? -1 : p[0] > p[1] ? 0 : 1; }
+  if (r.game === 'ff' && r.ff) return r.ff.res >= 0 ? r.ff.res : -1;
+  return -1;
+}
+function famWinUp(r){ const w = famRoundWinner(r), pr = r.famPair || []; if (w < 0 || !pr[w]) return {}; const id = pr[w]; return { ['players/' + id + '/famW']: (((r.players || {})[id] || {}).famW || 0) + 1 }; }
+function famResultHtml(r){
+  if (!famDuel(r) || !r.famPair) return ''; const n = r.tnames || [], w = famRoundWinner(r);
+  if (w < 0) return `<div class="famRes">🤝 تعادل بين <b>${esc(n[0] || '')}</b> و <b>${esc(n[1] || '')}</b></div>`;
+  return `<div class="famRes">🏆 فاز <b>${esc(n[w] || '')}</b> في هذه الجولة ضد <b>${esc(n[1 - w] || '')}</b></div>`;
+}
+function famVsHtml(r, me){
+  if (!famDuel(r) || !r.famPair) return ''; const n = r.tnames || [], inIt = me != null && r.famPair.includes(me);
+  return `<div class="famVs"><span>${esc(n[0] || '')}</span><i>ضد</i><span>${esc(n[1] || '')}</span></div>${me != null && !inIt ? '<p class="center muted" style="margin:0 0 6px">👀 تتفرج هالجولة، دورك بيجي</p>' : ''}`;
+}
+function famRoundsPanel(r, host){
+  const n = r.famRounds || 10;
+  return `<h3 style="margin:0 0 6px">⚔️ واحد ضد واحد</h3><p class="muted" style="margin:0 0 10px;font-size:15px">كل جولة يتواجه اثنين بالقرعة، وكل واحد ياخذ نقاط أجوبته، والباقين يتفرجون لين يجي دورهم.</p>${host ? `<p style="margin:0 0 6px;font-weight:800">عدد الجولات:</p><div class="chips">${FAM_RCH.map(x => `<button class="chip" data-famr="${x}" style="border:0;cursor:pointer;font:inherit;font-weight:800;${x === n ? 'background:var(--gold);color:#2a1600' : 'color:inherit'}">${x}</button>`).join('')}</div>` : `<p style="margin:0;font-weight:800">عدد الجولات: ${n}</p>`}`;
+}
+function famLobbyTeams(r, view, host){
+  if (!famDuel(r) || r.phase !== 'lobby' || !view) return;
+  const h = [...view.querySelectorAll('.panel h3')].find(x => x.textContent.trim() === 'الفرق'); let pn = h ? h.closest('.panel') : $('#famRP');
+  if (!pn) { if (!host) return; pn = document.createElement('div'); pn.id = 'famRP'; pn.className = 'panel'; pn.style.marginTop = '16px'; const lb = view.querySelector('.lobby'); (lb || view).appendChild(pn); }
+  pn.innerHTML = famRoundsPanel(r, host);
+  if (host) pn.querySelectorAll('[data-famr]').forEach(b => b.onclick = () => R((H || P).code).update({ famRounds: +b.dataset.famr }));
+}
 const t10Pts = i => i + 1;
 const t10Team = (r, id) => ((r.t10 || {}).team || {})[id];
 const t10Members = (r, t) => players(r).filter(p => t10Team(r, p.id) === t);
@@ -2081,16 +2132,16 @@ function t10View(r, me){
   const scores = `<div style="display:flex;gap:10px;justify-content:center;margin:8px 0">${[0, 1].map(k => `<div class="panel center" style="flex:1;max-width:260px;padding:10px;${t.turn === k && !rev ? 'box-shadow:inset 0 0 0 3px var(--gold)' : ''}"><div style="font-weight:900">${SJ_T[k]}</div><div class="big" style="margin:2px 0">${(t.pts || [0, 0])[k]}</div><div class="muted" style="font-size:13px">${t10Members(r, k).map(p => esc(p.name)).join('، ')}</div></div>`).join('')}</div>`;
   const board = `<div style="display:grid;gap:6px;max-width:560px;margin:0 auto">${q.ans.map((a, i) => { const o = open['a' + i]; return (o !== undefined || rev) ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:${o === 0 ? 'var(--gold)' : o === 1 ? 'var(--teal)' : '#ffffff14'};color:${o !== undefined ? '#062b25' : 'var(--ink)'};font-weight:800;font-size:18px"><span>${i + 1}. ${esc(a.t)}</span><span style="font-size:14px">${o !== undefined ? SJ_T[o] + ' +' + t10Pts(i) : ''}</span></div>` : `<div style="padding:10px;border-radius:12px;background:#ffffff10;text-align:center;font-weight:900;color:var(--mut)">${i + 1}</div>`; }).join('')}</div>`;
   const head = `<p class="muted center" style="margin:0">سؤال ${t.round + 1} من ${t.items.length}${rev ? '' : ` · باقي على نهاية السؤال <b class="t10Left" data-end="${t.rEnd || 0}" style="color:var(--gold)">${mm}</b>`}</p>${scores}<div class="q" style="font-size:clamp(20px,5vw,32px);margin:8px 0 10px">🔟 ${esc(q.q)}</div>`;
-  if (rev) return head + board;
+  if (rev) return famResultHtml(r) + head + board;
   const myT = me != null ? t10Team(r, me) : null, can = myT === t.turn && !t.g;
   const last = t.last ? `<p class="center" style="margin:6px 0;font-weight:800">${t.last.i >= 0 ? '✅ ' + esc(t.last.t) + ' — المركز ' + (t.last.i + 1) + ' (+' + t10Pts(t.last.i) + ') لـ ' + SJ_T[t.last.team] : '❌ ' + esc(t.last.t) + ' — مو من العشرة'}</p>` : '';
   const box = can ? `<form id="t10F" style="display:flex;gap:8px;max-width:560px;margin:12px auto 0"><input id="t10In" autocomplete="off" maxlength="40" placeholder="اكتب جواب فريقك" style="flex:1;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:0"><button class="btn teal">جاوب</button></form>` : me != null ? `<p class="muted center" style="margin-top:10px">${t.g ? '⏳ نشيّك الجواب...' : 'انتظر دور فريقك...'}</p>` : '';
-  return head + `<p class="center" style="font-weight:900;margin:4px 0">دور ${SJ_T[t.turn]} يجاوب (جواب واحد)</p>` + last + board + `${(t.wrong || []).length ? `<div class="chips" style="justify-content:center;margin-top:6px">${t.wrong.slice(-5).map(w => `<span class="chip off">✗ ${esc(w)}</span>`).join('')}</div>` : ''}` + box;
+  return famVsHtml(r, me) + head + `<p class="center" style="font-weight:900;margin:4px 0">دور ${SJ_T[t.turn]} يجاوب (جواب واحد)</p>` + last + board + `${(t.wrong || []).length ? `<div class="chips" style="justify-content:center;margin-top:6px">${t.wrong.slice(-5).map(w => `<span class="chip off">✗ ${esc(w)}</span>`).join('')}</div>` : ''}` + box;
 }
 function t10Bind(r){ const fm = $('#t10F'); if (!fm || !P) return; const inp = $('#t10In'); inp.focus(); fm.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; R(P.code).child('t10/g').transaction(x => x || { t: v.slice(0, 40), by: pid }); }; }
 let t10Busy = false;
 setInterval(() => document.querySelectorAll('.t10Left').forEach(b => { const l = Math.max(0, Math.ceil((+b.dataset.end - now()) / 1000)); b.textContent = Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'); }), 1000);
-function t10EndHtml(r){ const t = r.t10; if (!t) return ''; const p = t.pts || [0, 0], w = p[0] === p[1] ? -1 : p[0] > p[1] ? 0 : 1; return `<p class="big center">${w < 0 ? 'تعادل! 🤝' : 'فاز ' + SJ_T[w] + ' 🏆'}</p><div style="display:flex;gap:10px;justify-content:center;margin:8px 0">${[0, 1].map(k => `<div class="panel center" style="flex:1;max-width:260px;padding:10px"><div style="font-weight:900">${SJ_T[k]}</div><div class="big">${p[k]}</div></div>`).join('')}</div>`; }
+function t10EndHtml(r){ const t = r.t10; if (!t) return ''; if (famDuel(r)) return '<p class="big center">⚔️ خلصت الجولات!</p>'; const p = t.pts || [0, 0], w = p[0] === p[1] ? -1 : p[0] > p[1] ? 0 : 1; return `<p class="big center">${w < 0 ? 'تعادل! 🤝' : 'فاز ' + SJ_T[w] + ' 🏆'}</p><div style="display:flex;gap:10px;justify-content:center;margin:8px 0">${[0, 1].map(k => `<div class="panel center" style="flex:1;max-width:260px;padding:10px"><div style="font-weight:900">${SJ_T[k]}</div><div class="big">${p[k]}</div></div>`).join('')}</div>`; }
 async function t10Host(r){
   const t = r.t10; if (!t || t10Busy) return; const exp = r.deadline && now() >= r.deadline, ref = R(H.code); t10Busy = true;
   try {
@@ -2105,7 +2156,7 @@ async function t10Host(r){
     else if (r.phase === 't10rev' && exp) await t10Next(r);
   } finally { t10Busy = false; }
 }
-function t10Next(r){ r = r || H.room; const n = r.t10.round + 1; if (n >= r.t10.items.length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update(t10Round(r.t10, n)); }
+function t10Next(r){ r = r || H.room; const n = r.t10.round + 1, fw = famDuel(r) ? famWinUp(r) : {}; if (n >= r.t10.items.length) return R(H.code).update(Object.assign({ phase: 'end', deadline: null, tnames: null, famPair: null, famQ: null }, fw)); return R(H.code).update(Object.assign(t10Round(r.t10, n), fw, famDuel(r) ? famPairUp(r, 't10', 't10/') : {})); }
 function t10Bots(r, bots, K){ const t = r.t10; if (!t || r.phase !== 't10q' || t.g) return; const tb = bots.filter(b => t10Team(r, b.id) === t.turn); if (!tb.length) return;
   const humans = t10Members(r, t.turn).some(p => !isBot(p.id)), q = t.items[t.round], open = t.open || {};
   botDo(K + 't10' + t.round + '-' + t10OpenN(open) + '-' + (t.wrong || []).length + '-' + t.turn, humans ? 20000 : 3000, humans ? 40000 : 9000, () => { const left = q.ans.map((a, i) => i).filter(i => open['a' + i] === undefined); const g = Math.random() < .55 && left.length ? q.ans[rnd(left)].t : rnd(['ما أدري', 'الكويت', 'لندن', 'البحر', 'القمر']); R(H.code).child('t10/g').transaction(x => x || { t: g, by: tb[0].id }); }); }
@@ -2350,8 +2401,8 @@ async function startGame(){
   try { db.ref(`stats/g/${rKey(new Date()).day}/${r.game}`).transaction(n => (n || 0) + 1); } catch(e){}
   if (r.game === 'huroof') { up.hr = { letters: shuffle(HR_LET.slice()).slice(0, HR_N * HR_N), team: teamMap(r), cells: null, chooser: Math.random() < .5 ? 0 : 1, cur: null, q: null, buzz: null, g: null, tried: null, last: null, winner: null, miss: 0 }; up.phase = 'hpick'; up.deadline = null; }
   if (r.game === 'pic') { const items = await pickFresh('pic', PIC_BANK, x => hId(x.a), Math.min(PIC_N, PIC_BANK.length)); const team = teamMap(r); up.pic = { items, round: 0, team, pts: [0, 0], g: null, win: null, wrong: null, hint: false, hintUsed: null, stage: 0, w0: 0, turn: 0 }; up.phase = 'picq'; up.deadline = now() + PIC_TURN; }
-  if (r.game === 't10') { let items = r.ct10; if (!items && r.fam) items = await pickFresh('famt10', FAM_T10, x => hId(x.q), T10_ROUNDS); if (!items) { let bank = T10_BANK; try { const b = (await db.ref('t10bank').get()).val(); if (b) bank = Object.values(b).length >= 20 ? Object.values(b) : Object.values(b).concat(T10_BANK); } catch(e){} items = await pickFresh('t10', bank, x => hId(x.q), T10_ROUNDS); } const team = teamMap(r); up.t10 = { items, round: 0, team, turn: 0, pts: [0, 0], open: null, g: null, wrong: null, last: null, rEnd: now() + T10_RTIME }; up.phase = 't10q'; up.deadline = now() + T10_TURN; }
-  if (r.game === 'ff' && !r.cffq) { let bank = FF_BANK; try { const b = (await db.ref('ffbank').get()).val(); if (b) bank = Object.values(b); } catch(e){} if (r.fam) bank = FAM_FF; up.ff = ffStart(r, await pickFresh(r.fam ? 'famff2' : 'ffbank', bank, x => hId(x.q), FF_ROUNDS)); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
+  if (r.game === 't10') { let items = r.ct10; if (!items && r.fam) { const fn = r.famRounds || 10; items = await pickFresh('famt10', FAM_T10.length >= fn ? FAM_T10 : FAM_T10.concat(T10_BANK), x => hId(x.q), fn); } if (!items) { let bank = T10_BANK; try { const b = (await db.ref('t10bank').get()).val(); if (b) bank = Object.values(b).length >= 20 ? Object.values(b) : Object.values(b).concat(T10_BANK); } catch(e){} items = await pickFresh('t10', bank, x => hId(x.q), T10_ROUNDS); } const team = teamMap(r); up.t10 = { items, round: 0, team, turn: 0, pts: [0, 0], open: null, g: null, wrong: null, last: null, rEnd: now() + T10_RTIME }; up.phase = 't10q'; up.deadline = now() + T10_TURN; }
+  if (r.game === 'ff' && !r.cffq) { let bank = FF_BANK; try { const b = (await db.ref('ffbank').get()).val(); if (b) bank = Object.values(b); } catch(e){} if (r.fam) bank = FAM_FF.length >= (r.famRounds || 10) ? FAM_FF : FAM_FF.concat(FF_BANK); up.ff = ffStart(r, await pickFresh(r.fam ? 'famff2' : 'ffbank', bank, x => hId(x.q), r.fam ? (r.famRounds || 10) : FF_ROUNDS)); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
   else if (r.game === 'ff') { const rounds = r.cffq; up.ff = ffStart(r, rounds); up.phase = 'ffq'; up.deadline = now() + FF_TURN; }
   if (r.game === 'sj') { up.sj = sjBuild(r); if (r.ccats) { up.sj.cats = custBoard(r.ccats); up.phase = 'sjpick'; } else up.phase = 'sjcat'; }
   if (r.game === 'tf') up.items = (await pickFresh('tf', quizPool(r.qcat), q => hId(q[0]), ROUNDS)).map(tfItem);
@@ -2373,6 +2424,7 @@ async function startGame(){
   if (r.game === 'md') { const sc = {}; players(r).forEach(p => sc[`players/${p.id}/score`] = MD_START); Object.assign(up, sc); up.md = mdDeal(r, 0); up.phase = 'mbid'; up.deadline = now() + MD_TURN; }
   if (r.game === 'race') { up.phase = 'countdown'; up.deadline = now() + 4000; const z = {}; players(r).forEach(p => z[p.id] = 0); up.race = z; }
   if (['quiz','flags','wyr','tf'].includes(r.game)) { up.phase = 'q'; up.deadline = now() + qDur(r.game); }
+  if (famDuel(r) && (up.t10 || up.ff)) { const k = up.t10 ? 't10' : 'ff', pu = famPairUp(Object.assign({}, r, { famPair: null }), k, ''); const o = up[k]; if (pu.team) { o.team = pu.team; o.pts = [0, 0]; if (k === 't10') o.rEnd = pu.rEnd; } up.famQ = pu.famQ || null; up.famPair = pu.famPair || null; up.tnames = pu.tnames || null; }
   await R(H.code).update(up);
 }
 function nextRound(){
@@ -3242,7 +3294,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '116';
+const APP_V = '117';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3526,7 +3578,7 @@ function famCrownHtml(r, host){
   const done = k === n - 1 && within >= FAM_CD, medal = rank === 1 ? '👑' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🎖️';
   let h = `<div class="famCrown"><p class="muted" style="margin:0 0 10px;font-size:20px">🏁 تتويج ${FAM_TITLE}</p>`;
   if (within < FAM_CD) h += `<div class="fcd">${Math.ceil((FAM_CD - within) / 1000)}</div><p class="fcl">${rank === 1 ? 'والبطل هو…' : 'المركز ' + rank + '…'}</p>`;
-  else h += `<div class="fcard ${rank === 1 ? 'gold' : ''}"><p class="fr">${medal} المركز ${rank}</p><h2>${esc(p.name)}</h2><p class="fs">${p.score} نقطة</p><p class="fl">${famLine(rank, n, c.seed || 0)}</p></div>`;
+  else h += `<div class="fcard ${rank === 1 ? 'gold' : ''}"><p class="fr">${medal} المركز ${rank}</p><h2>${esc(p.name)}</h2><p class="fs">${p.score} نقطة${p.w ? ' · فاز في ' + p.w + ' ' + (p.w === 1 ? 'مواجهة' : 'مواجهات') + ' ⚔️' : ''}</p><p class="fl">${famLine(rank, n, c.seed || 0)}</p></div>`;
   if (done) {
     h += `<div class="fconf">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 8) * .4}s">${['🎉', '✨', '👑', '🌿'][i % 4]}</i>`).join('')}</div>`;
     h += `<div class="fdone">${L.map((x, i) => `<div><span>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1} ${esc(x.name)}</span><span>${x.score}</span></div>`).join('')}</div>`;
@@ -3546,7 +3598,7 @@ function famEndBtn(show){
   let b = $('#famEnd'); if (!show) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('button'); b.id = 'famEnd'; b.textContent = '🏁 إنهاء الجمعة'; document.body.appendChild(b);
     b.onclick = () => famConfirm('متأكد تبي تنهي الجمعة؟', () => { const r = H && H.room; if (!r) return;
-      const list = ranked(r).filter(p => !isBot(p.id)).map(p => ({ id: p.id, name: p.name, score: p.score || 0 }));
+      const list = ranked(r).filter(p => !isBot(p.id)).map(p => ({ id: p.id, name: p.name, score: p.score || 0, w: p.famW || 0 }));
       R(H.code).update({ phase: 'famcrown', deadline: null, crown: { t0: now(), seed: Math.floor(Math.random() * 100), list } }); }); }
 }
 let FAM_CR_T = null, FAM_CR_LAST = '';
@@ -3559,7 +3611,7 @@ function famCrownTick(){
   const html = famCrownHtml(room, isH); if (html === FAM_CR_LAST) return; FAM_CR_LAST = html;
   (hr ? hv : pv).innerHTML = html;
   if (isH) {
-    const a = $('#famNewJ'); if (a) a.onclick = () => { const up = { phase: 'lobby', crown: null, deadline: null }; players(room).forEach(p => up['players/' + p.id + '/score'] = 0); R(code).update(up); };
+    const a = $('#famNewJ'); if (a) a.onclick = () => { const up = { phase: 'lobby', crown: null, deadline: null }; players(room).forEach(p => { up['players/' + p.id + '/score'] = 0; up['players/' + p.id + '/famW'] = null; }); R(code).update(up); };
     const b = $('#famBack'); if (b) b.onclick = () => R(code).update({ phase: 'lobby', crown: null, deadline: null });
   }
 }
@@ -3568,6 +3620,7 @@ function famCrownStart(){ FAM_CR_LAST = ''; famCrownTick(); if (!FAM_CR_T) FAM_C
 { const _rh = renderHost; renderHost = function(){ if (!(H && H.room && H.room.phase === 'famcrown')) _rh.apply(this, arguments); try { const r = H && H.room; FAM_ROOM = !!(r && r.fam); famSync(); famEndBtn(!!(r && r.fam && r.phase !== 'famcrown')); if (!(r && r.fam)) return;
     if (r.phase === 'famcrown') { famCrownStart(); return; }
     const v = $('#v-host'); if (!v) return;
+    famLobbyTeams(r, v, true);
     if (r.phase === 'lobby' && !$('#famTot') && players(r).some(p => p.score)) { const d = document.createElement('div'); d.id = 'famTot'; d.className = 'panel'; d.style.marginTop = '16px'; d.innerHTML = `<h3 style="margin:0 0 10px">🏆 مجموع نقاط الجمعة</h3>${boardHtml(r)}`; v.appendChild(d); }
     if (r.phase === 'lobby' && !$('#famLob')) { const d = document.createElement('div'); d.id = 'famLob'; d.className = 'famWel'; d.innerHTML = `<h2>أهلًا وسهلًا في ${FAM_TITLE} 🌿</h2><p class="muted" style="margin:6px 0 0">الله يحييكم، ادخلوا من جوالاتكم ونبدأ</p>`; v.prepend(d); famSongUI(false); }
     if ((r.phase === 'end' || r.phase === 'mend') && !$('#famWin')) { const top = ranked(r)[0]; if (top) { const d = document.createElement('div'); d.id = 'famWin'; d.className = 'famWel'; d.innerHTML = `<h2>🏆 بطل ${FAM_TITLE}: ${esc(top.name)}</h2>`; v.prepend(d); } }
@@ -3575,6 +3628,7 @@ function famCrownStart(){ FAM_CR_LAST = ''; famCrownTick(); if (!FAM_CR_T) FAM_C
 { const _rp = renderPlayer; renderPlayer = function(){ if (!(P && P.room && P.room.phase === 'famcrown')) _rp.apply(this, arguments); try { const r = P && P.room; FAM_ROOM = !!(r && r.fam); famSync();
     famEndBtn(!!(r && r.fam && r.phase !== 'famcrown' && H && H.code === P.code && r.host === pid));
     if (r && r.phase === 'famcrown') { famCrownStart(); return; }
+    if (r) famLobbyTeams(r, $('#v-play'), !!(H && H.code === P.code && r.host === pid));
     if (r && r.fam && P.famHi !== P.code) { P.famHi = P.code; famToast(`🌿<b>حيّاك الله${ls.get('jm_name') ? ' يا ' + esc(ls.get('jm_name')) : ''}</b><p style="margin:8px 0 0;font-size:20px">في ${FAM_TITLE}</p>`); }
     const v = $('#v-play'); if (r && r.fam && v && (r.phase === 'end' || r.phase === 'mend') && !$('#famWinP')) { const top = ranked(r)[0]; if (top) { const d = document.createElement('div'); d.id = 'famWinP'; d.className = 'famWel'; d.innerHTML = `<h2>🏆 بطل الاجتماع: ${esc(top.name)}</h2>`; v.prepend(d); } } } catch(e){} }; }
 if (new URLSearchParams(location.search).get('fam') === FAM_CODE) ls.set('jm_fam', '1');
