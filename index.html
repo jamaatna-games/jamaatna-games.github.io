@@ -1099,7 +1099,8 @@ function startHost(code){ wakeOn();
   H = { code, room: null, tv: false };
   R(code).on('value', s => { H.room = s.val(); if (!H.room) { $('#v-host').innerHTML = '<p class="big">الغرفة انتهت</p>'; return; } const r = H.room, fin = r.phase === 'end' || r.phase === 'mend' || (r.phase === 'reveal' && ['spy', 'bra', 'race', 'wordle', 'agent'].includes(r.game)); if (fin && r.gid && H.lbGid !== r.gid) { H.lbGid = r.gid; recordEnd(r); } renderHost(); });
   H.timer = setInterval(hostTick, 300);
-  addMe(code).then(() => startPlayer(code));
+  if (famOn()) { H.tv = true; document.body.classList.add('tvmode'); R(code).child('players/' + pid).remove(); show('host'); }
+  else addMe(code).then(() => startPlayer(code));
 }
 function setTv(on){
   H.tv = on;
@@ -1187,7 +1188,7 @@ function renderHost(){ applyTeamNames(H && H.room);
   else if (r.game === 'md') body = hostMd(r);
   if (r.phase === 'end') body = `<div class="panel">${r.game === 'sj' ? sjEndHtml(r) : r.game === 'ff' ? ffEndHtml(r) : r.game === 't10' ? t10EndHtml(r) : r.game === 'pic' ? picEndHtml(r) : r.game === 'huroof' ? hrEndHtml(r) : ''}${podiumHtml(r)}${roomShot(r)}${boardHtml(r)}${inviteHtml()}<div class="center" style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">العب مرة ثانية</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`;
   if (r.phase === 'gtour') body = nightHtml(r) + `<div class="center" style="margin-top:16px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hNightNew">🔁 جولة جديدة</button></div>`;
-  el.innerHTML = top + body + nightBar(r) + (H.tv ? `<div style="position:fixed;bottom:14px;left:14px;z-index:50;display:flex;gap:8px"><button class="btn ghost sm" id="hFs" title="ملء الشاشة">⛶ ملء الشاشة</button></div>` : '');
+  el.innerHTML = top + body + nightBar(r) + (H.tv ? `<div style="position:fixed;${famOn() || (r && r.fam) ? 'top:70px;right:14px' : 'bottom:14px;left:14px'};z-index:50;display:flex;gap:8px"><button class="btn ghost sm" id="hFs" title="ملء الشاشة">⛶ ملء الشاشة</button></div>` : '');
   if (r.game === 'draw' || r.game === 'agent') drawPaint($('#dCv'), r.ds);
   if (r.phase === 'lobby' && window.QRCode) new QRCode($('#qr'), { text: joinUrl(H.code), width: 180, height: 180 });
   bindHost();
@@ -3297,7 +3298,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '122';
+const APP_V = '123';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3623,6 +3624,7 @@ function famCrownStart(){ FAM_CR_LAST = ''; famCrownTick(); if (!FAM_CR_T) FAM_C
 { const _rh = renderHost; renderHost = function(){ if (!(H && H.room && H.room.phase === 'famcrown')) _rh.apply(this, arguments); try { const r = H && H.room; FAM_ROOM = !!(r && r.fam); famSync(); famEndBtn(!!(r && r.fam && r.phase !== 'famcrown')); if (!(r && r.fam)) return;
     if (r.phase === 'famcrown') { famCrownStart(); return; }
     const v = $('#v-host'); if (!v) return;
+    { const off = $('#hTvOff'); if (off) off.remove(); }
     famLobbyTeams(r, v, true);
     if (r.phase === 'lobby' && !$('#famTot') && players(r).some(p => p.score)) { const d = document.createElement('div'); d.id = 'famTot'; d.className = 'panel'; d.style.marginTop = '16px'; d.innerHTML = `<h3 style="margin:0 0 10px">🏆 مجموع نقاط الجمعة</h3>${boardHtml(r)}`; v.appendChild(d); }
     if (r.phase === 'lobby' && !$('#famLob')) { const d = document.createElement('div'); d.id = 'famLob'; d.className = 'famWel'; d.innerHTML = `<h2>أهلًا وسهلًا في ${FAM_TITLE} 🌿</h2><p class="muted" style="margin:6px 0 0">الله يحييكم، ادخلوا من جوالاتكم ونبدأ</p>`; v.prepend(d); famSongUI(false); }
