@@ -204,6 +204,16 @@ select,.field input[type=number]{background:var(--field);border:2px solid var(--
 .narr{font-size:clamp(26px,4vw,46px);font-weight:900;text-align:center;line-height:1.25;margin:10px 0 20px;text-wrap:balance}
 .night{background:linear-gradient(180deg,#0c1714,#17302a);border-radius:28px;padding:clamp(20px,4vw,40px)}
 
+
+/* وضع آل سعد */
+#famBar{position:sticky;top:0;z-index:8000;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:linear-gradient(90deg,#0d3b2e,#145a45);border-bottom:2px solid var(--gold);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#famBar .ft{font-size:clamp(17px,2.6vw,30px);font-weight:900;color:var(--gold)}
+#famBar .fp{font-size:clamp(14px,2vw,22px);font-weight:900;color:#fff;background:#ffffff1a;padding:4px 12px;border-radius:999px}
+#v-home.famH .hero,#v-home.famH #seasonBox{display:none}
+#famHome h1{font-size:clamp(32px,6vw,64px);margin:6px 0;color:var(--gold)}
+#famSongBox{position:fixed;left:16px;bottom:16px;z-index:9500;width:min(420px,92vw);background:var(--bg2);border-radius:18px;padding:10px;box-shadow:0 10px 40px rgba(0,0,0,.5);border:2px solid var(--gold)}
+#famSongBox .fs{display:flex;justify-content:space-between;align-items:center;font-weight:900;margin-bottom:8px}
+#famSongBox iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
 /* وضع التلفزيون */
 body.tvmode{font-size:19px} body.tvmode header.top,body.tvmode footer,body.tvmode #wqWinBn{display:none} body.tvmode .roomcode{font-size:clamp(90px,13vw,220px)!important} body.tvmode #v-host .panel{font-size:1.1em} body.tvmode #v-host h2{font-size:clamp(30px,3.4vw,56px)}
 /* القائمة الجانبية */
@@ -1024,7 +1034,7 @@ async function createRoom(gid){
     if (!s.exists()) break;
   }
   const cu = CUSTOM_PENDING; CUSTOM_PENDING = null;
-  await R(code).set(Object.assign({ host: pid, game: gid || '', phase: 'lobby', created: firebase.database.ServerValue.TIMESTAMP }, cu ? Object.assign({ cust: { id: cu.id, name: cu.name, logo: cu.logo } }, cu.t10 ? { ct10: cu.t10 } : cu.ff ? { cffq: cu.ff } : { ccats: cu.cats }) : {}));
+  await R(code).set(Object.assign({ host: pid, game: gid || '', phase: 'lobby', created: firebase.database.ServerValue.TIMESTAMP }, famOn() ? { fam: 1 } : {}, cu ? Object.assign({ cust: { id: cu.id, name: cu.name, logo: cu.logo } }, cu.t10 ? { ct10: cu.t10 } : cu.ff ? { cffq: cu.ff } : { ccats: cu.cats }) : {}));
   history.replaceState(null, '', '?host=' + code);
   logE({ k: 'room', name: ls.get('jm_name') || '', code });
   notifyOwner('غرفة جديدة 🏠', `${ls.get('jm_name') || 'شخص'} فتح غرفة ${code}${gid ? ' للعبة ' + gameOf(gid).name : ''}\n🕒 ${nowTxt()}`, 'house');
@@ -1619,6 +1629,7 @@ function customPage(){
   $('#v-custom').innerHTML = `<div class="panel narrow center"><h2>🔑 عندي كود</h2><p class="muted">اكتب كود مسابقتك عشان تعدّلها.</p><form id="ccF" style="display:flex;gap:8px"><input id="ccIn" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;direction:ltr;text-transform:uppercase"><button class="btn teal">متابعة</button></form><p id="ccMsg" class="muted"></p><p>ما عندك كود؟ <button class="btn ghost sm" id="ccNew">🎉 سوّ مسابقة جديدة مجاناً</button></p></div>`;
   $('#ccNew').onclick = e => newFreeComp(e.target);
   $('#ccF').onsubmit = async e => { e.preventDefault(); const c = $('#ccIn').value.trim().toUpperCase(); const m = $('#ccMsg');
+    if (c === FAM_CODE) { ls.set('jm_fam', '1'); location.href = '/'; return; }
     try { const s = (await db.ref('ccodes/' + c).get()).val(); if (!s) { m.textContent = 'الكود غلط'; return; }
       let data = null; if (s.used) data = (await db.ref('custom/' + s.used).get()).val();
       CE = { code: c, days: s.days || 0, exp: data?.exp || 0, id: s.used || ('c' + Math.random().toString(36).slice(2, 9)), name: data?.name || '', logo: data?.logo || '', cats: data?.cats || [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: data?.type || (data ? 'sj' : ''), ff: data?.ff || null, codeType: s.type || '' }; if (!CE.type) customChooseType(); else if (CE.type === 'ff') ffEdit(); else customEdit();
@@ -2513,6 +2524,7 @@ function hostHhn(r){
   if (r.phase === 'write') b += `<p class="narr">${r.hstop ? esc((ps.find(p => p.id === r.hstop) || {}).name || '') + ' قال ستوب! ✋' : 'اكتبوا من جوالاتكم...'}</p>`;
   if (r.phase === 'review') b += `<p class="narr">تصويت على الإجابات اللي محتاجة تأكيد (${(r.hreview || []).length})</p><div class="center"><button class="btn ghost" id="hReveal">اعتمد النتيجة الحين</button></div>`;
   if (r.phase === 'reveal') b += hResTable(r) + `<div class="center" style="margin-top:16px"><button class="btn" id="hNext">${r.round + 1 >= r.letters.length ? 'النتيجة النهائية' : 'الجولة التالية'}</button></div>`;
+  b += `<div class="panel" style="margin-top:18px"><h3 style="margin:0 0 10px">🏆 ترتيب النقاط</h3>${boardHtml(r)}</div>`;
   return b;
 }
 function hostRace(r){
@@ -3154,7 +3166,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '107';
+const APP_V = '109';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3365,6 +3377,45 @@ async function weeklyReport(){ try {
   notifyOwner('📊 تقرير جمعتنا الأسبوعي', `👥 زوار الأسبوع (بدون تكرار): ${uniq.size}\n📅 أكثر يوم: ${new Date(Date.parse(days[best])).toLocaleDateString('ar-SA', { weekday: 'long' })} (${perDay[best]})\n🎮 ألعاب انلعبت: ${tot}${gl[0] ? `\n🥇 أكثر لعبة: ${gameOf(gl[0][0]).name} (${gl[0][1]})` : ''}${gl[1] ? `\n🥈 بعدها: ${gameOf(gl[1][0]).name} (${gl[1][1]})` : ''}\n💡 اقتراحات جديدة: ${sug}\n🎁 فايزين السحب: ${wins.length ? wins.join('، ') : 'ما فيه'}`, 'bar_chart');
 } catch(e){} }
 // ====== التوجيه ======
+
+// ====== كود آل سعد ======
+const FAM_CODE = 'SAAD', FAM_YT = 'N8FapvjrjV4';
+function famOn(){ return ls.get('jm_fam') === '1'; }
+let FAM_ROOM = false;
+function famBar(on){
+  let b = $('#famBar');
+  if (!on) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'famBar'; b.innerHTML = '<b class="ft">🌿 اجتماع آل سعد الأسبوعي</b><span class="fp">❤️ أمي وأبوي</span>'; document.body.prepend(b); }
+}
+function famPlay(){
+  let x = $('#famSongBox'); if (x) return;
+  x = document.createElement('div'); x.id = 'famSongBox';
+  x.innerHTML = `<div class="fs"><span>🎵 العب العب شد الهمة</span><button class="btn ghost sm" id="famSongX">✕</button></div><iframe src="https://www.youtube.com/embed/${FAM_YT}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  document.body.appendChild(x); $('#famSongX').onclick = () => x.remove();
+}
+function famHome(){
+  const h = $('#v-home'); if (!h) return; let x = $('#famHome');
+  if (!famOn()) { if (x) x.remove(); h.classList.remove('famH'); return; }
+  h.classList.add('famH'); if (x) return;
+  x = document.createElement('section'); x.id = 'famHome'; x.className = 'panel center'; x.style.marginTop = '14px';
+  x.innerHTML = `<p class="muted" style="margin:0">حيّاكم الله 🌿</p><h1>اجتماع آل سعد الأسبوعي</h1>
+    <p style="font-size:clamp(18px,3vw,26px);font-weight:900;margin:8px 0 18px">العب العب شد الهمة، العب العب لا يوقف 🎵</p>
+    <div class="cta" style="justify-content:center;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-new="">+ ابدأ مسابقة</button></div>
+    <form id="famJoin" style="display:flex;gap:8px;max-width:360px;margin:14px auto 0"><input id="famCode" inputmode="numeric" maxlength="4" placeholder="رمز الغرفة" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn teal">ادخل</button></form>
+    <p style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost sm" id="famSong">🎵 شغّل الأنشودة</button><button class="btn ghost sm" id="famOff">الخروج من وضع آل سعد</button></p>`;
+  h.insertBefore(x, h.querySelector('.hero'));
+  $('#famJoin').onsubmit = e => { e.preventDefault(); const c = $('#famCode').value.trim(); if (c) goJoin(c); };
+  $('#famSong').onclick = famPlay;
+  $('#famOff').onclick = () => { ls.set('jm_fam', ''); FAM_ROOM = false; famSync(); };
+}
+function famSync(){ famBar(famOn() || FAM_ROOM); famHome(); }
+{ const _show = show; show = function(v){ _show(v); if (v === 'home') FAM_ROOM = false; famSync(); }; }
+{ const _rh = renderHost; renderHost = function(){ _rh.apply(this, arguments); try { const r = H && H.room; FAM_ROOM = !!(r && r.fam); famSync();
+    if (r && r.fam) { if (r.phase === 'lobby' && !$('#famLob')) { const v = $('#v-host'); if (v) { const d = document.createElement('p'); d.id = 'famLob'; d.className = 'center'; d.innerHTML = '<button class="btn ghost sm">🎵 شغّل الأنشودة</button>'; d.firstChild.onclick = famPlay; v.prepend(d); } }
+      if (r.phase !== 'lobby' && H.famPlayed !== H.code) { H.famPlayed = H.code; famPlay(); } } } catch(e){} }; }
+{ const _rp = renderPlayer; renderPlayer = function(){ _rp.apply(this, arguments); try { FAM_ROOM = !!(P && P.room && P.room.fam); famSync(); } catch(e){} }; }
+if (new URLSearchParams(location.search).get('fam') === FAM_CODE) ls.set('jm_fam', '1');
+famSync();
 const qs = new URLSearchParams(location.search);
 trackVisit(); wqInit(); seasonInit(); loadWikiNames(); setTimeout(weeklyReport, 4000); setTimeout(sugReplies, 2500); checkVersion(); loadBoard();
 if (qs.get('p') === 'azan') location.replace('./');
