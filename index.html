@@ -3298,7 +3298,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '123';
+const APP_V = '124';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3574,7 +3574,7 @@ const FAM_LINES = {
   1: ['بطل اجتماع آل سعد الأسبوعي! الجمعة كلها تصفّق لك 👏']
 };
 function famLine(rank, n, seed){ const L = rank === 1 ? FAM_LINES[1] : rank === 2 ? FAM_LINES[2] : (rank === n && n > 2) ? FAM_LINES.last : rank === 3 ? FAM_LINES[3] : FAM_LINES.mid; return L[(seed + rank) % L.length]; }
-const FAM_STEP = 7000, FAM_CD = 3000;
+const FAM_STEP = 13000, FAM_CD = 5000;
 function famCrownHtml(r, host){
   const c = r.crown || {}, L = c.list || [], n = L.length;
   if (!n) return '<div class="famCrown"><p class="big">ما فيه لاعبين</p></div>';
@@ -3586,7 +3586,7 @@ function famCrownHtml(r, host){
   if (done) {
     h += `<div class="fconf">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 8) * .4}s">${['🎉', '✨', '👑', '🌿'][i % 4]}</i>`).join('')}</div>`;
     h += `<div class="fdone">${L.map((x, i) => `<div><span>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1} ${esc(x.name)}</span><span>${x.score}</span></div>`).join('')}</div>`;
-    if (host) h += `<div style="margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="famNewJ">🔁 جمعة جديدة (تصفير النقاط)</button><button class="btn ghost" id="famBack">🎮 نكمل لعب بنفس النقاط</button></div>`;
+    if (host) h += `<div style="margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="famNewJ">🔁 جمعة جديدة (تصفير النقاط)</button><button class="btn ghost" id="famBack">🎮 نكمل لعب بنفس النقاط</button><button class="btn ghost" id="famAgainC">🔁 أعد التتويج</button></div>`;
   } else if (k > 0 || within >= FAM_CD) {
     const shown = L.slice(idx + 1).reverse();
     if (shown.length) h += `<p class="muted" style="margin-top:20px">${shown.map(x => esc(x.name) + ' (' + x.score + ')').join(' · ')}</p>`;
@@ -3615,8 +3615,9 @@ function famCrownTick(){
   const html = famCrownHtml(room, isH); if (html === FAM_CR_LAST) return; FAM_CR_LAST = html;
   (hr ? hv : pv).innerHTML = html;
   if (isH) {
-    const a = $('#famNewJ'); if (a) a.onclick = () => { const up = { phase: 'lobby', crown: null, deadline: null }; players(room).forEach(p => { up['players/' + p.id + '/score'] = 0; up['players/' + p.id + '/famW'] = null; }); R(code).update(up); };
-    const b = $('#famBack'); if (b) b.onclick = () => R(code).update({ phase: 'lobby', crown: null, deadline: null });
+    const ag = $('#famAgainC'); if (ag) ag.onclick = () => R(code).child('crown/t0').set(now());
+    const a = $('#famNewJ'); if (a) a.onclick = () => { const up = { phase: 'lobby', crown: null, famLast: room.crown || null, deadline: null }; players(room).forEach(p => { up['players/' + p.id + '/score'] = 0; up['players/' + p.id + '/famW'] = null; }); R(code).update(up); };
+    const b = $('#famBack'); if (b) b.onclick = () => R(code).update({ phase: 'lobby', crown: null, famLast: room.crown || null, deadline: null });
   }
 }
 function famCrownStart(){ FAM_CR_LAST = ''; famCrownTick(); if (!FAM_CR_T) FAM_CR_T = setInterval(famCrownTick, 200); }
@@ -3625,6 +3626,7 @@ function famCrownStart(){ FAM_CR_LAST = ''; famCrownTick(); if (!FAM_CR_T) FAM_C
     if (r.phase === 'famcrown') { famCrownStart(); return; }
     const v = $('#v-host'); if (!v) return;
     { const off = $('#hTvOff'); if (off) off.remove(); }
+    if (r.phase === 'lobby' && r.famLast && !$('#famReplay')) { const d = document.createElement('p'); d.className = 'center'; d.innerHTML = '<button class="btn ghost" id="famReplay">🔁 أعد آخر تتويج</button>'; v.appendChild(d); $('#famReplay').onclick = () => R(H.code).update({ phase: 'famcrown', deadline: null, crown: Object.assign({}, r.famLast, { t0: now() }) }); }
     famLobbyTeams(r, v, true);
     if (r.phase === 'lobby' && !$('#famTot') && players(r).some(p => p.score)) { const d = document.createElement('div'); d.id = 'famTot'; d.className = 'panel'; d.style.marginTop = '16px'; d.innerHTML = `<h3 style="margin:0 0 10px">🏆 مجموع نقاط الجمعة</h3>${boardHtml(r)}`; v.appendChild(d); }
     if (r.phase === 'lobby' && !$('#famLob')) { const d = document.createElement('div'); d.id = 'famLob'; d.className = 'famWel'; d.innerHTML = `<h2>أهلًا وسهلًا في ${FAM_TITLE} 🌿</h2><p class="muted" style="margin:6px 0 0">الله يحييكم، ادخلوا من جوالاتكم ونبدأ</p>`; v.prepend(d); famSongUI(false); }
