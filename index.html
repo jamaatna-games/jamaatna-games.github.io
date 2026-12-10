@@ -220,7 +220,7 @@ html.famT .panel{border:1px solid #f2cf7c33}
 .famGames{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:760px;margin:16px auto 0}
 .famGames button{background:#ffffff12;border:1px solid #f2cf7c55;color:var(--ink);font:inherit;font-weight:900;font-size:18px;padding:16px 10px;border-radius:16px;cursor:pointer}
 .famGames button:hover{background:#f2cf7c22}
-#famSong{position:fixed;left:14px;bottom:14px;z-index:9500;display:flex;align-items:center;gap:8px;background:#0c2f26;border:2px solid var(--gold);border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 8px 30px #0009;font-weight:900}
+#famSong{position:fixed;right:14px;bottom:14px;z-index:9500;display:flex;align-items:center;gap:8px;background:#0c2f26;border:2px solid var(--gold);border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 8px 30px #0009;font-weight:900}
 #famSong button{border:0;border-radius:999px;width:44px;height:44px;font-size:20px;cursor:pointer;background:var(--gold);color:#2a1600}
 #famSong .x{background:#ffffff1a;color:var(--ink);width:32px;height:32px;font-size:14px}
 #famSong.pulse button.pp{animation:famP 1.2s infinite}
@@ -237,7 +237,7 @@ html.famT .panel{border:1px solid #f2cf7c33}
 .famRes{text-align:center;font-size:clamp(22px,4vw,38px);font-weight:900;margin:8px 0 14px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#6b521a,#2c220a);border:2px solid var(--gold);animation:famIn .5s}
 .famRes b{color:var(--gold)}
 
-#famEnd{position:fixed;right:14px;bottom:14px;z-index:9400;background:linear-gradient(135deg,#f2cf7c,#c99a3c);color:#2a1600;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 8px 28px #0009}
+#famEnd{position:fixed;left:14px;bottom:14px;z-index:9400;background:linear-gradient(135deg,#f2cf7c,#c99a3c);color:#2a1600;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 8px 28px #0009}
 .famModal{position:fixed;inset:0;z-index:9900;display:grid;place-items:center;background:#000b}
 .famModal>div{background:var(--bg2);border:2px solid var(--gold);border-radius:22px;padding:24px;max-width:420px;width:92vw;text-align:center}
 .famCrown{text-align:center;padding:10px 0 30px}
@@ -3295,7 +3295,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '118';
+const APP_V = '119';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
