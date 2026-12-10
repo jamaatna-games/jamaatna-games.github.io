@@ -179,7 +179,7 @@ select,.field input[type=number]{background:var(--field);border:2px solid var(--
 .stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.stc{background:var(--card);border-radius:18px;padding:16px;text-align:center}.stc b{display:block;font-size:36px;color:var(--gold);line-height:1.1}
 .strow{display:grid;grid-template-columns:72px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:5px 0;font-size:15px}.strow .sb{height:20px;border-radius:6px;background:linear-gradient(90deg,#2ee6c5,#4da3ff);min-width:2px}.strow .sn{text-align:left;font-weight:800;direction:ltr}
 .hletter{font-size:clamp(72px,20vw,120px);font-weight:900;color:var(--gold);line-height:1.1}
-.hform{max-width:520px;margin:0 auto}.hform .field span{font-weight:800}.hform input{background:var(--field);border:2px solid var(--line);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-size:20px;min-height:52px}.hform input:focus{outline:none;border-color:var(--gold)}
+.hform{max-width:520px;margin:0 auto}.hform .field span{font-weight:800}.hform input{background:var(--field);border:2px solid var(--line);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-size:20px;min-height:52px}.hform input:focus{outline:none;border-color:var(--gold)}.hform input.hEmpty{border-color:var(--coral);box-shadow:0 0 0 3px #ff5d7340}
 .hrev{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;padding:14px 18px}.hvbtn{display:flex;gap:8px}
 .htab{width:100%;border-collapse:collapse;min-width:560px}.htab th,.htab td{padding:8px;border-bottom:1px solid #ffffff1a;text-align:center;font-size:15px}.htab tr.me{background:#2ee6c51a}
 .wform{display:flex;gap:10px;max-width:420px;margin:0 auto}.wform input{flex:1;min-width:0;background:var(--field);border:2px solid var(--line);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-size:24px;font-weight:800;text-align:center;letter-spacing:.15em}.wform input:focus{outline:none;border-color:var(--gold)}
@@ -2294,7 +2294,7 @@ async function startGame(){
     ps.forEach((p, i) => { roles[p.id] = i < nm ? 'mafia' : i === nm ? 'doctor' : (i === nm + 1 && n >= 5) ? 'detective' : 'citizen'; alive[p.id] = true; });
     up.maf = { roles, alive, round: 1 }; up.phase = 'night'; up.deadline = now() + 60000; up.votes = null;
   }
-  if (r.game === 'hhn') { up.letters = shuffle(HLET).slice(0, 5); up.round = 0; up.phase = 'write'; up.deadline = now() + 120000; up.hw = null; up.hv = null; up.hres = null; up.hreview = null; up.hstop = null; up.hgrace = null; up.started = now(); }
+  if (r.game === 'hhn') { up.letters = shuffle(HLET).slice(0, 5); up.round = 0; up.phase = 'write'; up.deadline = now() + 120000; up.hw = null; up.hv = null; up.hres = null; up.hreview = null; up.hstop = null; up.hstopT = null; up.hgrace = null; up.started = now(); }
   if (r.game === 'wordle') { up.word = (await pickFresh('wordle', WORDS, w => hId(w), 1))[0]; up.wd = null; up.phase = 'play'; up.deadline = now() + 300000; up.started = now(); }
   if (r.game === 'md') { const sc = {}; players(r).forEach(p => sc[`players/${p.id}/score`] = MD_START); Object.assign(up, sc); up.md = mdDeal(r, 0); up.phase = 'mbid'; up.deadline = now() + MD_TURN; }
   if (r.game === 'race') { up.phase = 'countdown'; up.deadline = now() + 4000; const z = {}; players(r).forEach(p => z[p.id] = 0); up.race = z; }
@@ -2305,7 +2305,7 @@ function nextRound(){
   const r = H.room, n = (r.round || 0) + 1;
   if (r.game === 'md') return mdNext();
   if (r.game === 'draw') { if (n >= (r.dwords || []).length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update(drawStart(r, n)); }
-  if (r.game === 'hhn') { if (n >= (r.letters || []).length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update({ round: n, phase: 'write', deadline: now() + 120000, hstop: null, hgrace: null, hres: null, hreview: null }); }
+  if (r.game === 'hhn') { if (n >= (r.letters || []).length) return R(H.code).update({ phase: 'end', deadline: null }); return R(H.code).update({ round: n, phase: 'write', deadline: now() + 120000, hstop: null, hstopT: null, hgrace: null, hres: null, hreview: null }); }
   if (n >= (r.items || []).length) return R(H.code).update({ phase: 'end', deadline: null });
   R(H.code).update({ round: n, phase: 'q', deadline: now() + qDur(r.game) });
 }
@@ -2585,7 +2585,8 @@ setInterval(() => { try {
   if (r.host === pid) { // أنا المضيف بس رجعت للغرفة كلاعب (حدّثت الصفحة مثلاً): شغّل المضيف من جديد
     if (H) { try { R(H.code).off(); clearInterval(H.timer); } catch(e){} }
     H = { code: P.code, room: r, tv: false }; R(P.code).on('value', s2 => { if (H && H.code === P.code) H.room = s2.val(); }); H.timer = setInterval(hostTick, 300); return; }
-  if (!r.deadline || IDLE_PH.includes(r.phase) || now() - r.deadline < 8000) return;
+  const stuckStop = r.phase === 'write' && r.hstopT && now() - r.hstopT > 15000;
+  if (!stuckStop && (!r.deadline || IDLE_PH.includes(r.phase) || now() - r.deadline < 8000)) return;
   const cand = Object.entries(r.players || {}).filter(([id, p]) => p.on !== false && !isBot(id) && id !== r.host).map(([id]) => id).sort();
   if (cand[0] !== pid) return; const old = r.host;
   R(P.code).child('host').transaction(h => h === old ? pid : undefined).then(res => { if (!res.committed || (H && H.code === P.code)) return;
@@ -2797,8 +2798,9 @@ function hBind(){
     const r = P.room; if (!r || r.phase !== 'write') return;
     f.querySelectorAll('[data-h]').forEach(inp => P.hd[inp.dataset.h] = inp.value.slice(0, 30));
     const full = HCAT.every(([k]) => (P.hd[k] || '').trim());
-    if (!full) { $('#hStatus').textContent = 'عبّ الخمس خانات أول'; return; }
-    save(); if (!r.hstop) R(P.code).child('hstop').set(pid);
+    f.querySelectorAll('[data-h]').forEach(inp => inp.classList.toggle('hEmpty', !inp.value.trim()));
+    if (!full) { const st = $('#hStatus'); st.textContent = '⚠️ ما تقدر تقول ستوب إلا لما تعبّي الخمس خانات كلها'; st.style.color = 'var(--coral)'; const e1 = f.querySelector('.hEmpty'); if (e1) e1.focus(); if (navigator.vibrate) navigator.vibrate(150); return; }
+    save(); if (!r.hstop) R(P.code).update({ hstop: pid, hstopT: now() }); $('#hStatus').style.color = ''; $('#hStatus').textContent = '✋ قلت ستوب! ننتظر الكل...';
   };
 }
 function playWordle(r){
@@ -3166,7 +3168,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '109';
+const APP_V = '110';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3390,8 +3392,10 @@ function famBar(on){
 function famPlay(){
   let x = $('#famSongBox'); if (x) return;
   x = document.createElement('div'); x.id = 'famSongBox';
-  x.innerHTML = `<div class="fs"><span>🎵 العب العب شد الهمة</span><button class="btn ghost sm" id="famSongX">✕</button></div><iframe src="https://www.youtube.com/embed/${FAM_YT}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  x.innerHTML = `<div class="fs"><span>🎵 العب العب شد الهمة</span><button class="btn ghost sm" id="famSongX">✕</button></div><iframe id="famYt" src="https://www.youtube.com/embed/${FAM_YT}?autoplay=1&mute=1&enablejsapi=1&rel=0&playsinline=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="btn" id="famUnmute" style="width:100%;margin-top:8px;font-size:20px">🔊 اضغط هنا عشان يطلع الصوت</button>`;
   document.body.appendChild(x); $('#famSongX').onclick = () => x.remove();
+  const yt = (func, args = []) => { try { $('#famYt').contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch(e){} };
+  $('#famUnmute').onclick = () => { yt('unMute'); yt('setVolume', [100]); yt('playVideo'); $('#famUnmute').remove(); };
 }
 function famHome(){
   const h = $('#v-home'); if (!h) return; let x = $('#famHome');
