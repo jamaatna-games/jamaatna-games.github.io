@@ -1904,7 +1904,7 @@ async function ffHost(r){
     } else if (r.phase === 'ffrev' && exp) ffNext(r);
   } finally { ffBusy = false; }
 }
-function ffNext(r){ r = r || H.room; const n = r.ff.round + 1, fw = famDuel(r) ? famWinUp(r) : {}; if (n >= r.ff.rounds.length) return R(H.code).update(Object.assign({ phase: 'end', deadline: null, tnames: null, famPair: null, famQ: null }, fw)); return R(H.code).update(Object.assign(ffRoundUp(r, n), fw, famDuel(r) ? famPairUp(r, 'ff', 'ff/') : {})); }
+function ffNext(r){ r = r || H.room; const n = r.ff.round + 1, fw = famDuel(r) ? famWinUp(r) : {}; if (n >= r.ff.rounds.length) return R(H.code).update(Object.assign({ phase: 'end', deadline: null, tnames: null, famPair: null, famCnt: null }, fw)); return R(H.code).update(Object.assign(ffRoundUp(r, n), fw, famDuel(r) ? famPairUp(r, 'ff', 'ff/') : {})); }
 function ffBots(r, bots, K){
   const f = r.ff; if (!f || f.g || !['ffq', 'ffsteal'].includes(r.phase)) return; const t = r.phase === 'ffsteal' ? 1 - f.turn : f.turn, tb = bots.filter(b => ffTeam(r, b.id) === t); if (!tb.length) return;
   const humans = ffMembers(r, t).some(p => !isBot(p.id)), q = f.rounds[f.round], open = f.open || {};
@@ -2081,16 +2081,17 @@ const FAM_DUEL = ['t10', 'ff'], FAM_RCH = [6, 8, 10, 12, 15, 20], FAM_T10_RTIME 
 const famDuel = r => !!(r && r.fam && FAM_DUEL.includes(r.game));
 function famNextPair(r){
   const ids = players(r).filter(p => p.on !== false).map(p => p.id); if (ids.length < 2) return null;
-  let q = (r.famQ || []).filter(id => ids.includes(id)); const last = r.famPair || [];
-  if (q.length < 2) q = q.concat(shuffle(ids.filter(id => !q.includes(id))));
-  let a = q[0], b = q[1];
-  if (last.includes(a) && last.includes(b) && ids.length > 2) { const j = q.findIndex((id, i) => i > 1 && !last.includes(id)); if (j > 1) { b = q[j]; q.splice(j, 1, q[1]); } }
+  const cnt = Object.assign({}, r.famCnt || {}), last = r.famPair || [];
+  // اللي لعب أقل يدخل أول (تعويض لو العدد فردي)
+  const order = shuffle(ids).sort((x, y) => (cnt[x] || 0) - (cnt[y] || 0));
+  const a = order[0], b = order.find(id => id !== a && !(last.includes(a) && last.includes(id))) || order[1];
+  cnt[a] = (cnt[a] || 0) + 1; cnt[b] = (cnt[b] || 0) + 1;
   const nm = id => ((r.players || {})[id] || {}).name || '؟';
-  return { a, b, rest: q.slice(2), names: [nm(a), nm(b)] };
+  return { a, b, cnt, names: [nm(a), nm(b)] };
 }
 function famPairUp(r, kind, prefix){
   const p = famNextPair(r); if (!p) return {};
-  const up = { famQ: p.rest.length ? p.rest : null, famPair: [p.a, p.b], tnames: p.names };
+  const up = { famCnt: p.cnt, famPair: [p.a, p.b], tnames: p.names };
   up[prefix + 'team'] = { [p.a]: 0, [p.b]: 1 }; up[prefix + 'pts'] = [0, 0];
   if (kind === 't10') up[prefix + 'rEnd'] = now() + FAM_T10_RTIME;
   return up;
@@ -2156,7 +2157,7 @@ async function t10Host(r){
     else if (r.phase === 't10rev' && exp) await t10Next(r);
   } finally { t10Busy = false; }
 }
-function t10Next(r){ r = r || H.room; const n = r.t10.round + 1, fw = famDuel(r) ? famWinUp(r) : {}; if (n >= r.t10.items.length) return R(H.code).update(Object.assign({ phase: 'end', deadline: null, tnames: null, famPair: null, famQ: null }, fw)); return R(H.code).update(Object.assign(t10Round(r.t10, n), fw, famDuel(r) ? famPairUp(r, 't10', 't10/') : {})); }
+function t10Next(r){ r = r || H.room; const n = r.t10.round + 1, fw = famDuel(r) ? famWinUp(r) : {}; if (n >= r.t10.items.length) return R(H.code).update(Object.assign({ phase: 'end', deadline: null, tnames: null, famPair: null, famCnt: null }, fw)); return R(H.code).update(Object.assign(t10Round(r.t10, n), fw, famDuel(r) ? famPairUp(r, 't10', 't10/') : {})); }
 function t10Bots(r, bots, K){ const t = r.t10; if (!t || r.phase !== 't10q' || t.g) return; const tb = bots.filter(b => t10Team(r, b.id) === t.turn); if (!tb.length) return;
   const humans = t10Members(r, t.turn).some(p => !isBot(p.id)), q = t.items[t.round], open = t.open || {};
   botDo(K + 't10' + t.round + '-' + t10OpenN(open) + '-' + (t.wrong || []).length + '-' + t.turn, humans ? 20000 : 3000, humans ? 40000 : 9000, () => { const left = q.ans.map((a, i) => i).filter(i => open['a' + i] === undefined); const g = Math.random() < .55 && left.length ? q.ans[rnd(left)].t : rnd(['ما أدري', 'الكويت', 'لندن', 'البحر', 'القمر']); R(H.code).child('t10/g').transaction(x => x || { t: g, by: tb[0].id }); }); }
@@ -2424,7 +2425,7 @@ async function startGame(){
   if (r.game === 'md') { const sc = {}; players(r).forEach(p => sc[`players/${p.id}/score`] = MD_START); Object.assign(up, sc); up.md = mdDeal(r, 0); up.phase = 'mbid'; up.deadline = now() + MD_TURN; }
   if (r.game === 'race') { up.phase = 'countdown'; up.deadline = now() + 4000; const z = {}; players(r).forEach(p => z[p.id] = 0); up.race = z; }
   if (['quiz','flags','wyr','tf'].includes(r.game)) { up.phase = 'q'; up.deadline = now() + qDur(r.game); }
-  if (famDuel(r) && (up.t10 || up.ff)) { const k = up.t10 ? 't10' : 'ff', pu = famPairUp(Object.assign({}, r, { famPair: null }), k, ''); const o = up[k]; if (pu.team) { o.team = pu.team; o.pts = [0, 0]; if (k === 't10') o.rEnd = pu.rEnd; } up.famQ = pu.famQ || null; up.famPair = pu.famPair || null; up.tnames = pu.tnames || null; }
+  if (famDuel(r) && (up.t10 || up.ff)) { const k = up.t10 ? 't10' : 'ff', pu = famPairUp(Object.assign({}, r, { famPair: null, famCnt: null }), k, ''); const o = up[k]; if (pu.team) { o.team = pu.team; o.pts = [0, 0]; if (k === 't10') o.rEnd = pu.rEnd; } up.famCnt = pu.famCnt || null; up.famPair = pu.famPair || null; up.tnames = pu.tnames || null; }
   await R(H.code).update(up);
 }
 function nextRound(){
@@ -3294,7 +3295,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '117';
+const APP_V = '118';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
