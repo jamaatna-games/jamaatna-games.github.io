@@ -231,6 +231,26 @@ html.famT .panel{border:1px solid #f2cf7c33}
 .famToast div{background:linear-gradient(160deg,#145a45,#0c2f26);border:2px solid var(--gold);border-radius:24px;padding:28px 24px;text-align:center;max-width:90vw}
 .famToast b{display:block;color:var(--gold);font-size:clamp(24px,6vw,40px)}
 @keyframes famF{from{opacity:0}}
+#famEnd{position:fixed;right:14px;bottom:14px;z-index:9400;background:linear-gradient(135deg,#f2cf7c,#c99a3c);color:#2a1600;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 8px 28px #0009}
+.famModal{position:fixed;inset:0;z-index:9900;display:grid;place-items:center;background:#000b}
+.famModal>div{background:var(--bg2);border:2px solid var(--gold);border-radius:22px;padding:24px;max-width:420px;width:92vw;text-align:center}
+.famCrown{text-align:center;padding:10px 0 30px}
+.famCrown .fcd{font-size:clamp(120px,24vw,260px);font-weight:900;color:var(--gold);line-height:1;animation:famPop 1s infinite}
+.famCrown .fcl{font-size:clamp(22px,4vw,40px);font-weight:900;margin:6px 0 0}
+.famCrown .fcard{display:inline-block;min-width:min(620px,92vw);background:linear-gradient(160deg,#145a45,#0c2f26);border:2px solid #f2cf7c88;border-radius:28px;padding:clamp(18px,4vw,36px);animation:famIn .5s}
+.famCrown .fcard.gold{background:linear-gradient(160deg,#6b521a,#2c220a);border-color:var(--gold);box-shadow:0 0 60px #f2cf7c55}
+.famCrown .fcard h2{font-size:clamp(40px,8vw,90px);margin:6px 0;color:var(--gold)}
+.famCrown .fr{font-size:clamp(22px,3.6vw,36px);font-weight:900;margin:0}
+.famCrown .fs{font-size:clamp(20px,3vw,30px);font-weight:800;margin:0;opacity:.9}
+.famCrown .fl{font-size:clamp(18px,3vw,28px);font-weight:800;margin:14px 0 0}
+.famCrown .fdone{display:grid;gap:8px;max-width:560px;margin:22px auto 0}
+.famCrown .fdone div{display:flex;justify-content:space-between;background:#ffffff10;border-radius:14px;padding:10px 16px;font-weight:900;font-size:20px}
+.famCrown .fconf{position:fixed;inset:0;pointer-events:none;z-index:9300;overflow:hidden}
+.famCrown .fconf i{position:absolute;top:-20px;font-style:normal;font-size:28px;animation:famFall 3.5s linear infinite}
+@keyframes famPop{0%{transform:scale(.6);opacity:.3}40%{transform:scale(1.05);opacity:1}100%{transform:scale(1)}}
+@keyframes famIn{from{transform:translateY(30px) scale(.9);opacity:0}}
+@keyframes famFall{to{transform:translateY(110vh) rotate(360deg)}}
+
 /* وضع التلفزيون */
 body.tvmode{font-size:19px} body.tvmode header.top,body.tvmode footer,body.tvmode #wqWinBn{display:none} body.tvmode .roomcode{font-size:clamp(90px,13vw,220px)!important} body.tvmode #v-host .panel{font-size:1.1em} body.tvmode #v-host h2{font-size:clamp(30px,3.4vw,56px)}
 /* القائمة الجانبية */
@@ -2023,7 +2043,7 @@ const FAM_T10 = [
   ['أكبر ١٠ مدن في السعودية من ناحية السكان', ['الرياض', 'جدة|جده', 'مكة المكرمة|مكة|مكه', 'المدينة المنورة|المدينة', 'الدمام', 'الأحساء|الهفوف|الاحساء', 'الطائف|الطايف', 'تبوك', 'بريدة|بريده', 'خميس مشيط|خميس']],
   ['أشهر ١٠ مدن في المنطقة الشرقية', ['الدمام', 'الخبر', 'الأحساء|الاحساء|الهفوف', 'الجبيل', 'القطيف', 'الظهران', 'حفر الباطن|حفر', 'رأس تنورة|راس تنورة', 'الخفجي', 'بقيق|ابقيق']],
   ['أشهر ١٠ مدن في الجنوب', ['أبها|ابها', 'خميس مشيط|خميس', 'جازان|جيزان', 'نجران', 'الباحة', 'بيشة', 'محايل عسير|محايل', 'النماص', 'صبيا', 'أحد رفيدة|احد رفيدة']],
-  ['أشهر ١٠ مناطق في السعودية', ['الرياض|منطقة الرياض', 'مكة المكرمة|منطقة مكة|مكة', 'الشرقية|المنطقة الشرقية', 'المدينة المنورة|المدينة', 'عسير', 'القصيم', 'جازان|جيزان', 'تبوك', 'حائل|حايل', 'الجوف']],
+  ['أشهر ١٠ مناطق في السعودية', ['الرياض|منطقة الرياض', 'مكة المكرمة|منطقة مكة|مكة', 'الشرقية|المنطقة الشرقية', 'المدينة المنورة|المدينة', 'عسير', 'القصيم', 'جازان|جيزان', 'تبوك', 'حائل|حايل', 'حوطة بني تميم|الحوطة|حوطه بني تميم|حوطة']],
   ['أشهر ١٠ معالم في السعودية', ['المسجد الحرام|الحرم|الكعبة', 'المسجد النبوي|الحرم النبوي', 'برج الساعة|ابراج البيت', 'برج المملكة', 'برج الفيصلية|الفيصلية', 'قصر المصمك|المصمك', 'الدرعية|البجيري', 'العلا|مدائن صالح|الحجر', 'نافورة الملك فهد|نافورة جدة', 'حافة العالم|جبل طويق']],
   ['أشهر ١٠ مطاعم وجبات سريعة في السعودية', ['البيك|البيك', 'ماكدونالدز|ماك|ماكدونالز', 'كودو', 'هرفي', 'كنتاكي|KFC', 'برجر كنج|برقر كنق|برجر كينج', 'هارديز|هارديز', 'بيتزا هت', 'دومينوز|دومينوز بيتزا', 'شاورمر']],
   ['أشهر ١٠ مطاعم سعودية الأصل', ['البيك', 'كودو', 'هرفي', 'الرومانسية|الرومانسيه', 'الطازج', 'مايسترو بيتزا|مايسترو', 'شاورمر', 'ماما نورة|ماما نوره', 'بيت الشاورما', 'نجد فيلج|نجد فلج']],
@@ -2633,7 +2653,7 @@ function startPlayer(code){ wakeOn();
   R(code).on('value', s => { P.room = s.val(); renderPlayer(); });
 }
 // ===== لو جوال المضيف نام أو طلع: لاعب ثاني ياخذ دور المضيف تلقائي =====
-const IDLE_PH = ['lobby', 'pick', 'end', 'mend', 'gtour'];
+const IDLE_PH = ['lobby', 'pick', 'end', 'mend', 'gtour', 'famcrown'];
 setInterval(() => { try {
   if (!P || !P.room || (H && H.code === P.code)) return; const r = P.room;
   if (r.host === pid) { // أنا المضيف بس رجعت للغرفة كلاعب (حدّثت الصفحة مثلاً): شغّل المضيف من جديد
@@ -3222,7 +3242,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '115';
+const APP_V = '116';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3489,13 +3509,72 @@ function famSync(){
   if (on && !document.title.startsWith(FAM_TITLE)) document.title = FAM_TITLE + ' | جمعتنا';
 }
 function famToast(html){ const t = document.createElement('div'); t.className = 'famToast'; t.innerHTML = `<div>${html}</div>`; t.onclick = () => t.remove(); document.body.appendChild(t); setTimeout(() => t.remove(), 4500); }
-{ const _show = show; show = function(v){ _show(v); if (v === 'home') FAM_ROOM = false; famSync(); }; }
-{ const _rh = renderHost; renderHost = function(){ _rh.apply(this, arguments); try { const r = H && H.room; FAM_ROOM = !!(r && r.fam); famSync(); if (!(r && r.fam)) return;
+// ====== تتويج إنهاء الجمعة ======
+const FAM_LINES = {
+  last: ['الأخير… بس أهم شي المشاركة 😅', 'نقدّر حضورك، والنقاط بتجيك الأسبوع الجاي إن شاء الله 🤲', 'حتى الكبسة تبي وقت عشان تستوي، ونقاطك بعد 🍚'],
+  mid: ['لا فوق ولا تحت، ثابت مثل دلّة القهوة ☕', 'أداء محترم… بس يبي له شاهي زيادة 🫖', 'قريب من القمة، بس القمة زحمة 🚗', 'مجتهد، بس الحظ كان مشغول اليوم 📵', 'نص نص، مثل البطارية ٥٠٪ 🔋'],
+  3: ['البرونزية! تقريبًا ذهب بس لونه أغمق شوي 🥉'],
+  2: ['الفضية! كنت قريب… قريب مرة 😬'],
+  1: ['بطل اجتماع آل سعد الأسبوعي! الجمعة كلها تصفّق لك 👏']
+};
+function famLine(rank, n, seed){ const L = rank === 1 ? FAM_LINES[1] : rank === 2 ? FAM_LINES[2] : (rank === n && n > 2) ? FAM_LINES.last : rank === 3 ? FAM_LINES[3] : FAM_LINES.mid; return L[(seed + rank) % L.length]; }
+const FAM_STEP = 7000, FAM_CD = 3000;
+function famCrownHtml(r, host){
+  const c = r.crown || {}, L = c.list || [], n = L.length;
+  if (!n) return '<div class="famCrown"><p class="big">ما فيه لاعبين</p></div>';
+  const t = Math.max(0, now() - c.t0); let k = Math.min(n - 1, Math.floor(t / FAM_STEP)); const within = t - k * FAM_STEP, idx = n - 1 - k, rank = idx + 1, p = L[idx];
+  const done = k === n - 1 && within >= FAM_CD, medal = rank === 1 ? '👑' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🎖️';
+  let h = `<div class="famCrown"><p class="muted" style="margin:0 0 10px;font-size:20px">🏁 تتويج ${FAM_TITLE}</p>`;
+  if (within < FAM_CD) h += `<div class="fcd">${Math.ceil((FAM_CD - within) / 1000)}</div><p class="fcl">${rank === 1 ? 'والبطل هو…' : 'المركز ' + rank + '…'}</p>`;
+  else h += `<div class="fcard ${rank === 1 ? 'gold' : ''}"><p class="fr">${medal} المركز ${rank}</p><h2>${esc(p.name)}</h2><p class="fs">${p.score} نقطة</p><p class="fl">${famLine(rank, n, c.seed || 0)}</p></div>`;
+  if (done) {
+    h += `<div class="fconf">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 8) * .4}s">${['🎉', '✨', '👑', '🌿'][i % 4]}</i>`).join('')}</div>`;
+    h += `<div class="fdone">${L.map((x, i) => `<div><span>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1} ${esc(x.name)}</span><span>${x.score}</span></div>`).join('')}</div>`;
+    if (host) h += `<div style="margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="famNewJ">🔁 جمعة جديدة (تصفير النقاط)</button><button class="btn ghost" id="famBack">🎮 نكمل لعب بنفس النقاط</button></div>`;
+  } else if (k > 0 || within >= FAM_CD) {
+    const shown = L.slice(idx + 1).reverse();
+    if (shown.length) h += `<p class="muted" style="margin-top:20px">${shown.map(x => esc(x.name) + ' (' + x.score + ')').join(' · ')}</p>`;
+  }
+  return h + '</div>';
+}
+function famConfirm(text, yes){
+  const m = document.createElement('div'); m.className = 'famModal';
+  m.innerHTML = `<div><p style="font-size:22px;font-weight:900;margin:0 0 8px">${text}</p><p class="muted" style="margin:0 0 18px">بيطلع التتويج من الأخير للأول على الشاشة وعلى الجوالات.</p><div style="display:flex;gap:10px;justify-content:center"><button class="btn" data-y>إيه، أنهِ الجمعة</button><button class="btn ghost" data-n>لا، نكمل</button></div></div>`;
+  document.body.appendChild(m); m.querySelector('[data-n]').onclick = () => m.remove(); m.querySelector('[data-y]').onclick = () => { m.remove(); yes(); };
+}
+function famEndBtn(show){
+  let b = $('#famEnd'); if (!show) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'famEnd'; b.textContent = '🏁 إنهاء الجمعة'; document.body.appendChild(b);
+    b.onclick = () => famConfirm('متأكد تبي تنهي الجمعة؟', () => { const r = H && H.room; if (!r) return;
+      const list = ranked(r).filter(p => !isBot(p.id)).map(p => ({ id: p.id, name: p.name, score: p.score || 0 }));
+      R(H.code).update({ phase: 'famcrown', deadline: null, crown: { t0: now(), seed: Math.floor(Math.random() * 100), list } }); }); }
+}
+let FAM_CR_T = null, FAM_CR_LAST = '';
+function famCrownTick(){
+  const hv = $('#v-host'), pv = $('#v-play');
+  const hr = H && H.room && H.room.phase === 'famcrown' && hv && !hv.classList.contains('hide') ? H.room : null;
+  const pr = !hr && P && P.room && P.room.phase === 'famcrown' && pv && !pv.classList.contains('hide') ? P.room : null;
+  if (!hr && !pr) { clearInterval(FAM_CR_T); FAM_CR_T = null; FAM_CR_LAST = ''; return; }
+  const isH = !!hr || !!(H && P && H.code === P.code), code = hr ? H.code : P.code, room = hr || pr;
+  const html = famCrownHtml(room, isH); if (html === FAM_CR_LAST) return; FAM_CR_LAST = html;
+  (hr ? hv : pv).innerHTML = html;
+  if (isH) {
+    const a = $('#famNewJ'); if (a) a.onclick = () => { const up = { phase: 'lobby', crown: null, deadline: null }; players(room).forEach(p => up['players/' + p.id + '/score'] = 0); R(code).update(up); };
+    const b = $('#famBack'); if (b) b.onclick = () => R(code).update({ phase: 'lobby', crown: null, deadline: null });
+  }
+}
+function famCrownStart(){ FAM_CR_LAST = ''; famCrownTick(); if (!FAM_CR_T) FAM_CR_T = setInterval(famCrownTick, 200); }
+{ const _show = show; show = function(v){ _show(v); if (v === 'home') FAM_ROOM = false; if (v !== 'host' && v !== 'play') famEndBtn(false); famSync(); }; }
+{ const _rh = renderHost; renderHost = function(){ if (!(H && H.room && H.room.phase === 'famcrown')) _rh.apply(this, arguments); try { const r = H && H.room; FAM_ROOM = !!(r && r.fam); famSync(); famEndBtn(!!(r && r.fam && r.phase !== 'famcrown')); if (!(r && r.fam)) return;
+    if (r.phase === 'famcrown') { famCrownStart(); return; }
     const v = $('#v-host'); if (!v) return;
+    if (r.phase === 'lobby' && !$('#famTot') && players(r).some(p => p.score)) { const d = document.createElement('div'); d.id = 'famTot'; d.className = 'panel'; d.style.marginTop = '16px'; d.innerHTML = `<h3 style="margin:0 0 10px">🏆 مجموع نقاط الجمعة</h3>${boardHtml(r)}`; v.appendChild(d); }
     if (r.phase === 'lobby' && !$('#famLob')) { const d = document.createElement('div'); d.id = 'famLob'; d.className = 'famWel'; d.innerHTML = `<h2>أهلًا وسهلًا في ${FAM_TITLE} 🌿</h2><p class="muted" style="margin:6px 0 0">الله يحييكم، ادخلوا من جوالاتكم ونبدأ</p>`; v.prepend(d); famSongUI(false); }
     if ((r.phase === 'end' || r.phase === 'mend') && !$('#famWin')) { const top = ranked(r)[0]; if (top) { const d = document.createElement('div'); d.id = 'famWin'; d.className = 'famWel'; d.innerHTML = `<h2>🏆 بطل ${FAM_TITLE}: ${esc(top.name)}</h2>`; v.prepend(d); } }
     if (r.phase !== 'lobby' && H.famPlayed !== H.code) { H.famPlayed = H.code; famPlay(); } } catch(e){} }; }
-{ const _rp = renderPlayer; renderPlayer = function(){ _rp.apply(this, arguments); try { const r = P && P.room; FAM_ROOM = !!(r && r.fam); famSync();
+{ const _rp = renderPlayer; renderPlayer = function(){ if (!(P && P.room && P.room.phase === 'famcrown')) _rp.apply(this, arguments); try { const r = P && P.room; FAM_ROOM = !!(r && r.fam); famSync();
+    famEndBtn(!!(r && r.fam && r.phase !== 'famcrown' && H && H.code === P.code && r.host === pid));
+    if (r && r.phase === 'famcrown') { famCrownStart(); return; }
     if (r && r.fam && P.famHi !== P.code) { P.famHi = P.code; famToast(`🌿<b>حيّاك الله${ls.get('jm_name') ? ' يا ' + esc(ls.get('jm_name')) : ''}</b><p style="margin:8px 0 0;font-size:20px">في ${FAM_TITLE}</p>`); }
     const v = $('#v-play'); if (r && r.fam && v && (r.phase === 'end' || r.phase === 'mend') && !$('#famWinP')) { const top = ranked(r)[0]; if (top) { const d = document.createElement('div'); d.id = 'famWinP'; d.className = 'famWel'; d.innerHTML = `<h2>🏆 بطل الاجتماع: ${esc(top.name)}</h2>`; v.prepend(d); } } } catch(e){} }; }
 if (new URLSearchParams(location.search).get('fam') === FAM_CODE) ls.set('jm_fam', '1');
