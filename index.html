@@ -206,14 +206,31 @@ select,.field input[type=number]{background:var(--field);border:2px solid var(--
 
 
 /* وضع آل سعد */
+html.famT,html.famT[data-theme]{--bg:#0a2620;--bg2:#0f3129;--card:#143d33;--ink:#fbf4e4;--mut:#c9d6c9;--gold:#f2cf7c;--teal:#86e0c3;--coral:#f0a08a;--field:#08201a;--line:#2f6a56;--glow1:#1f5a46;--glow2:#4b3b12}
+html.famT body{background:radial-gradient(1200px 600px at 85% -10%,#2a5a3e55,transparent 60%),radial-gradient(900px 500px at 0% 110%,#6b521855,transparent 60%),var(--bg)}
+html.famT .panel{border:1px solid #f2cf7c33}
 #famBar{position:sticky;top:0;z-index:8000;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:linear-gradient(90deg,#0d3b2e,#145a45);border-bottom:2px solid var(--gold);box-shadow:0 4px 18px rgba(0,0,0,.35)}
 #famBar .ft{font-size:clamp(17px,2.6vw,30px);font-weight:900;color:var(--gold)}
 #famBar .fp{font-size:clamp(14px,2vw,22px);font-weight:900;color:#fff;background:#ffffff1a;padding:4px 12px;border-radius:999px}
-#v-home.famH .hero,#v-home.famH #seasonBox{display:none}
-#famHome h1{font-size:clamp(32px,6vw,64px);margin:6px 0;color:var(--gold)}
-#famSongBox{position:fixed;left:16px;bottom:16px;z-index:9500;width:min(420px,92vw);background:var(--bg2);border-radius:18px;padding:10px;box-shadow:0 10px 40px rgba(0,0,0,.5);border:2px solid var(--gold)}
-#famSongBox .fs{display:flex;justify-content:space-between;align-items:center;font-weight:900;margin-bottom:8px}
-#famSongBox iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+#v-home.famH>*:not(#famHome){display:none!important}
+#famHome{text-align:center;padding:clamp(18px,4vw,40px);background:linear-gradient(160deg,#145a45,#0c2f26 60%,#3b2f10);border:2px solid #f2cf7c66}
+#famHome h1{font-size:clamp(34px,7vw,72px);margin:4px 0;color:var(--gold);text-shadow:0 4px 24px #0008}
+#famHome .fdate{color:var(--mut);margin:0 0 6px}
+#famHome .fchant{font-size:clamp(18px,3vw,26px);font-weight:900;margin:10px 0 20px}
+.famGames{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:760px;margin:16px auto 0}
+.famGames button{background:#ffffff12;border:1px solid #f2cf7c55;color:var(--ink);font:inherit;font-weight:900;font-size:18px;padding:16px 10px;border-radius:16px;cursor:pointer}
+.famGames button:hover{background:#f2cf7c22}
+#famSong{position:fixed;left:14px;bottom:14px;z-index:9500;display:flex;align-items:center;gap:8px;background:#0c2f26;border:2px solid var(--gold);border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 8px 30px #0009;font-weight:900}
+#famSong button{border:0;border-radius:999px;width:44px;height:44px;font-size:20px;cursor:pointer;background:var(--gold);color:#2a1600}
+#famSong .x{background:#ffffff1a;color:var(--ink);width:32px;height:32px;font-size:14px}
+#famSong.pulse button.pp{animation:famP 1.2s infinite}
+@keyframes famP{50%{transform:scale(1.15);box-shadow:0 0 0 8px #f2cf7c33}}
+#famYt{position:fixed;left:0;bottom:0;width:200px;height:120px;opacity:0;pointer-events:none;z-index:-1;border:0}
+.famWel{text-align:center;margin:0 0 14px}.famWel h2{color:var(--gold);font-size:clamp(26px,4vw,48px);margin:0}
+.famToast{position:fixed;inset:0;z-index:9800;display:grid;place-items:center;background:#000a;animation:famF .3s}
+.famToast div{background:linear-gradient(160deg,#145a45,#0c2f26);border:2px solid var(--gold);border-radius:24px;padding:28px 24px;text-align:center;max-width:90vw}
+.famToast b{display:block;color:var(--gold);font-size:clamp(24px,6vw,40px)}
+@keyframes famF{from{opacity:0}}
 /* وضع التلفزيون */
 body.tvmode{font-size:19px} body.tvmode header.top,body.tvmode footer,body.tvmode #wqWinBn{display:none} body.tvmode .roomcode{font-size:clamp(90px,13vw,220px)!important} body.tvmode #v-host .panel{font-size:1.1em} body.tvmode #v-host h2{font-size:clamp(30px,3.4vw,56px)}
 /* القائمة الجانبية */
@@ -3205,7 +3222,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '113';
+const APP_V = '114';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3418,43 +3435,69 @@ async function weeklyReport(){ try {
 // ====== التوجيه ======
 
 // ====== كود آل سعد ======
-const FAM_CODE = 'SAAD', FAM_YT = 'N8FapvjrjV4';
+const FAM_CODE = 'SAAD', FAM_YT = 'N8FapvjrjV4', FAM_TITLE = 'اجتماع آل سعد الأسبوعي';
+const FAM_FAV = [['t10', '🔟 التوب ١٠'], ['ff', '📊 سألنا ١٠٠ شخص'], ['huroof', '🔠 حروف'], ['sj', '🟨 سين جيم'], ['hhn', '📝 إنسان حيوان نبات'], ['bra', '🤫 برا السالفة']];
 function famOn(){ return ls.get('jm_fam') === '1'; }
-let FAM_ROOM = false;
+let FAM_ROOM = false, FAM_PLAYING = false, FAM_ORIG = null;
 function famBar(on){
   let b = $('#famBar');
   if (!on) { if (b) b.remove(); return; }
-  if (!b) { b = document.createElement('div'); b.id = 'famBar'; b.innerHTML = '<b class="ft">🌿 اجتماع آل سعد الأسبوعي</b><span class="fp">❤️ أمي وأبوي</span>'; document.body.prepend(b); }
+  if (!b) { b = document.createElement('div'); b.id = 'famBar'; b.innerHTML = `<b class="ft">🌿 ${FAM_TITLE}</b><span class="fp">❤️ أمي وأبوي</span>`; document.body.prepend(b); }
 }
-function famPlay(){
-  let x = $('#famSongBox'); if (x) return;
-  x = document.createElement('div'); x.id = 'famSongBox';
-  x.innerHTML = `<div class="fs"><span>🎵 العب العب شد الهمة</span><button class="btn ghost sm" id="famSongX">✕</button></div><iframe id="famYt" src="https://www.youtube.com/embed/${FAM_YT}?autoplay=1&mute=1&enablejsapi=1&rel=0&playsinline=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="btn" id="famUnmute" style="width:100%;margin-top:8px;font-size:20px">🔊 اضغط هنا عشان يطلع الصوت</button>`;
-  document.body.appendChild(x); $('#famSongX').onclick = () => x.remove();
-  const yt = (func, args = []) => { try { $('#famYt').contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch(e){} };
-  $('#famUnmute').onclick = () => { yt('unMute'); yt('setVolume', [100]); yt('playVideo'); $('#famUnmute').remove(); };
+function famYt(func, args = []){ try { $('#famYt').contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch(e){} }
+function famSongUI(attention){
+  let x = $('#famSong');
+  if (!x) {
+    const f = document.createElement('iframe'); f.id = 'famYt'; f.allow = 'autoplay; encrypted-media'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    f.src = `https://www.youtube.com/embed/${FAM_YT}?autoplay=1&mute=1&enablejsapi=1&controls=0&rel=0&playsinline=1&origin=${encodeURIComponent(location.origin)}`;
+    document.body.appendChild(f);
+    x = document.createElement('div'); x.id = 'famSong';
+    x.innerHTML = `<span>🎵 العب العب شد الهمة</span><button class="pp" aria-label="تشغيل">▶️</button><button class="x" aria-label="إغلاق">✕</button>`;
+    document.body.appendChild(x);
+    x.querySelector('.pp').onclick = () => { const b = x.querySelector('.pp'); x.classList.remove('pulse');
+      if (FAM_PLAYING) { famYt('pauseVideo'); FAM_PLAYING = false; b.textContent = '▶️'; }
+      else { famYt('seekTo', [0, true]); famYt('unMute'); famYt('setVolume', [100]); famYt('playVideo'); FAM_PLAYING = true; b.textContent = '⏸'; } };
+    x.querySelector('.x').onclick = () => { famYt('stopVideo'); x.remove(); const fy = $('#famYt'); if (fy) fy.remove(); FAM_PLAYING = false; };
+  }
+  if (attention) x.classList.add('pulse');
 }
+function famPlay(){ famSongUI(true); }
 function famHome(){
   const h = $('#v-home'); if (!h) return; let x = $('#famHome');
   if (!famOn()) { if (x) x.remove(); h.classList.remove('famH'); return; }
   h.classList.add('famH'); if (x) return;
-  x = document.createElement('section'); x.id = 'famHome'; x.className = 'panel center'; x.style.marginTop = '14px';
-  x.innerHTML = `<p class="muted" style="margin:0">حيّاكم الله 🌿</p><h1>اجتماع آل سعد الأسبوعي</h1>
-    <p style="font-size:clamp(18px,3vw,26px);font-weight:900;margin:8px 0 18px">العب العب شد الهمة، العب العب لا يوقف 🎵</p>
-    <div class="cta" style="justify-content:center;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-new="">+ ابدأ مسابقة</button></div>
-    <form id="famJoin" style="display:flex;gap:8px;max-width:360px;margin:14px auto 0"><input id="famCode" inputmode="numeric" maxlength="4" placeholder="رمز الغرفة" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn teal">ادخل</button></form>
-    <p style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost sm" id="famSong">🎵 شغّل الأنشودة</button><button class="btn ghost sm" id="famOff">الخروج من وضع آل سعد</button></p>`;
-  h.insertBefore(x, h.querySelector('.hero'));
+  const hr = new Date().getHours(), greet = hr < 12 ? 'صباح الخير' : 'مساء الخير', nm = ls.get('jm_name');
+  let hij = ''; try { hij = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch(e){}
+  x = document.createElement('section'); x.id = 'famHome'; x.className = 'panel'; x.style.marginTop = '14px';
+  x.innerHTML = `<p class="fdate">${esc(hij)}</p><p style="margin:0;font-size:20px;font-weight:800">${greet}${nm ? ' يا ' + esc(nm) : ''} 🌿</p><h1>${FAM_TITLE}</h1>
+    <p class="fchant">العب العب شد الهمة، العب العب لا يوقف 🎵</p>
+    <p class="muted" style="margin:0">اختاروا لعبة وتبدأ الجمعة 👇</p>
+    <div class="famGames">${FAM_FAV.map(([g, n]) => `<button data-new="${g}">${n}</button>`).join('')}</div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn" data-new="">+ ألعاب ثانية</button><button class="btn ghost" id="famSongBtn">🎵 الأنشودة</button></div>
+    <form id="famJoin" style="display:flex;gap:8px;max-width:360px;margin:16px auto 0"><input id="famCode" inputmode="numeric" maxlength="4" placeholder="عندك رمز غرفة؟ اكتبه هنا" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn teal">ادخل</button></form>
+    <p style="margin:18px 0 0"><button class="btn ghost sm" id="famOff" style="opacity:.6">الخروج من وضع آل سعد</button></p>`;
+  h.prepend(x);
   $('#famJoin').onsubmit = e => { e.preventDefault(); const c = $('#famCode').value.trim(); if (c) goJoin(c); };
-  $('#famSong').onclick = famPlay;
+  $('#famSongBtn').onclick = famPlay;
   $('#famOff').onclick = () => { ls.set('jm_fam', ''); FAM_ROOM = false; famSync(); };
 }
-function famSync(){ famBar(famOn() || FAM_ROOM); famHome(); }
+function famSync(){
+  const on = famOn() || FAM_ROOM;
+  document.documentElement.classList.toggle('famT', on); famBar(on); famHome();
+  const lg = document.querySelector('header.top .logo');
+  if (lg) { if (FAM_ORIG === null) FAM_ORIG = lg.lastChild.textContent; lg.lastChild.textContent = on ? ' 🌿 ' + FAM_TITLE : FAM_ORIG; }
+  if (on && !document.title.startsWith(FAM_TITLE)) document.title = FAM_TITLE + ' | جمعتنا';
+}
+function famToast(html){ const t = document.createElement('div'); t.className = 'famToast'; t.innerHTML = `<div>${html}</div>`; t.onclick = () => t.remove(); document.body.appendChild(t); setTimeout(() => t.remove(), 4500); }
 { const _show = show; show = function(v){ _show(v); if (v === 'home') FAM_ROOM = false; famSync(); }; }
-{ const _rh = renderHost; renderHost = function(){ _rh.apply(this, arguments); try { const r = H && H.room; FAM_ROOM = !!(r && r.fam); famSync();
-    if (r && r.fam) { if (r.phase === 'lobby' && !$('#famLob')) { const v = $('#v-host'); if (v) { const d = document.createElement('p'); d.id = 'famLob'; d.className = 'center'; d.innerHTML = '<button class="btn ghost sm">🎵 شغّل الأنشودة</button>'; d.firstChild.onclick = famPlay; v.prepend(d); } }
-      if (r.phase !== 'lobby' && H.famPlayed !== H.code) { H.famPlayed = H.code; famPlay(); } } } catch(e){} }; }
-{ const _rp = renderPlayer; renderPlayer = function(){ _rp.apply(this, arguments); try { FAM_ROOM = !!(P && P.room && P.room.fam); famSync(); } catch(e){} }; }
+{ const _rh = renderHost; renderHost = function(){ _rh.apply(this, arguments); try { const r = H && H.room; FAM_ROOM = !!(r && r.fam); famSync(); if (!(r && r.fam)) return;
+    const v = $('#v-host'); if (!v) return;
+    if (r.phase === 'lobby' && !$('#famLob')) { const d = document.createElement('div'); d.id = 'famLob'; d.className = 'famWel'; d.innerHTML = `<h2>أهلًا وسهلًا في ${FAM_TITLE} 🌿</h2><p class="muted" style="margin:6px 0 0">الله يحييكم، ادخلوا من جوالاتكم ونبدأ</p>`; v.prepend(d); famSongUI(false); }
+    if ((r.phase === 'end' || r.phase === 'mend') && !$('#famWin')) { const top = ranked(r)[0]; if (top) { const d = document.createElement('div'); d.id = 'famWin'; d.className = 'famWel'; d.innerHTML = `<h2>🏆 بطل ${FAM_TITLE}: ${esc(top.name)}</h2>`; v.prepend(d); } }
+    if (r.phase !== 'lobby' && H.famPlayed !== H.code) { H.famPlayed = H.code; famPlay(); } } catch(e){} }; }
+{ const _rp = renderPlayer; renderPlayer = function(){ _rp.apply(this, arguments); try { const r = P && P.room; FAM_ROOM = !!(r && r.fam); famSync();
+    if (r && r.fam && P.famHi !== P.code) { P.famHi = P.code; famToast(`🌿<b>حيّاك الله${ls.get('jm_name') ? ' يا ' + esc(ls.get('jm_name')) : ''}</b><p style="margin:8px 0 0;font-size:20px">في ${FAM_TITLE}</p>`); }
+    const v = $('#v-play'); if (r && r.fam && v && (r.phase === 'end' || r.phase === 'mend') && !$('#famWinP')) { const top = ranked(r)[0]; if (top) { const d = document.createElement('div'); d.id = 'famWinP'; d.className = 'famWel'; d.innerHTML = `<h2>🏆 بطل الاجتماع: ${esc(top.name)}</h2>`; v.prepend(d); } } } catch(e){} }; }
 if (new URLSearchParams(location.search).get('fam') === FAM_CODE) ls.set('jm_fam', '1');
 famSync();
 const qs = new URLSearchParams(location.search);
