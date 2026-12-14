@@ -2788,7 +2788,7 @@ function renderPlayer(){ applyTeamNames(P && P.room);
   });
   el.querySelectorAll('[data-vote]').forEach(btn => btn.onclick = () => R(P.code).child('votes/' + pid).set(btn.dataset.vote));
   el.querySelectorAll('[data-bg]').forEach(btn => btn.onclick = () => { if (r.spy && r.spy.who === pid) R(P.code).child('bg').set(btn.dataset.bg); });
-  { const gs = $('#gShow'); if (gs) gs.onclick = () => { const w = $('#gGuessWrap'); if (w) { w.style.display = 'block'; const i = $('#gIn'); if (i) i.focus(); } gs.style.display = 'none'; }; const gf = $('#gForm'); if (gf) gf.onsubmit = e => { e.preventDefault(); const v = ($('#gIn').value || '').trim(); if (v) guessTry(v); }; const gp = $('#gPass'); if (gp) gp.onclick = () => { if (r.gss && r.gss.turn === pid) R(P.code).child('gss/turn').set(guessNext(r)); }; const gt = r.game === 'guess' && isHost ? el.querySelectorAll('[data-gtopic]') : []; gt.forEach(b => b.onclick = () => R(P.code).update({ gtopic: b.dataset.gtopic })); }
+  { const gaf = $('#gAskForm'); if (gaf) gaf.onsubmit = e => { e.preventDefault(); const v = ($('#gAsk').value || '').trim(); if (v) guessAsk(v); }; el.querySelectorAll('[data-gans]').forEach(b => b.onclick = () => guessAnswer(b.dataset.gans === '1')); const gs = $('#gShow'); if (gs) gs.onclick = () => { const w = $('#gGuessWrap'); if (w) { w.style.display = 'block'; const i = $('#gIn'); if (i) i.focus(); } gs.style.display = 'none'; }; const gf = $('#gForm'); if (gf) gf.onsubmit = e => { e.preventDefault(); const v = ($('#gIn').value || '').trim(); if (v) guessTry(v); }; const gt = r.game === 'guess' && isHost ? el.querySelectorAll('[data-gtopic]') : []; gt.forEach(b => b.onclick = () => R(P.code).update({ gtopic: b.dataset.gtopic })); }
   el.querySelectorAll('[data-mact]').forEach(btn => btn.onclick = () => {
     const ro = mRole(r, pid), t = btn.dataset.mact;
     if (r.phase === 'night') R(P.code).child(ro === 'mafia' ? 'maf/night/mafia/' + pid : ro === 'doctor' ? 'maf/night/doc' : 'maf/night/det').set(t);
@@ -3316,7 +3316,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '131';
+const APP_V = '132';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3596,36 +3596,49 @@ function guessHost(r){
     return `<div class="panel center"><p class="big" style="font-size:40px">🎉 فاز ${esc(w ? w.name : '')}!</p><p class="muted">عرف شخصيته أول</p>
       <div class="chips" style="justify-content:center;margin:16px 0">${ps.map(p => `<span class="chip">${esc(p.name)}: <b style="color:var(--gold)">${esc(r.gss.id[p.id].t)}</b></span>`).join('')}</div>
       ${boardHtml(r)}<div style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" id="hAgain">🔁 جولة جديدة</button><button class="btn ghost" id="hSwitch">لعبة ثانية</button></div></div>`; }
-  return `<div class="panel center"><p class="muted" style="margin:0">تحدي التخمين — من أنا؟</p><p class="big" style="font-size:38px">دور ${nm(r.gss.turn)} يسأل</p>
-    <p class="lead" style="margin-inline:auto">كل واحد عنده شخصية (لاعب أو دولة) ما يعرفها، ويشوفها في جوال خصمه. اسأل أسئلة جوابها نعم أو لا، ولمّا تعرف نفسك اضغط «عرفت نفسي».</p>
-    <div class="chips" style="justify-content:center">${ps.map(p => `<span class="chip ${p.id === r.gss.turn ? '' : 'off'}">${esc(p.name)}</span>`).join('')}</div>
-    <div style="margin-top:16px"><button class="btn ghost sm" id="gSkip">⏭️ تخطَّ الدور</button> <button class="btn ghost sm" id="hSwitch">إنهاء</button></div></div>`;
+  const q = r.gss.q, log = (r.gss.log || []).slice(-8);
+  let mid = '';
+  if (q) mid = `<div class="panel center"><p class="muted">${nm(q.by)} يسأل:</p><p class="big" style="font-size:34px">${esc(q.text)}؟</p><p class="muted">ينتظر جواب الخصم (نعم/لا)</p></div>`;
+  else mid = `<div class="panel center"><p class="big" style="font-size:36px">دور ${nm(r.gss.turn)} يكتب سؤال</p></div>`;
+  return `<div class="panel center"><p class="muted" style="margin:0">تحدي التخمين — ${r.gss.topic === 'b' ? '🌍 دول' : '⚽ لاعبين'}</p><div class="chips" style="justify-content:center">${ps.map(p => `<span class="chip ${p.id === r.gss.turn ? '' : 'off'}">${esc(p.name)}</span>`).join('')}</div></div>
+    ${mid}
+    ${log.length ? `<div class="panel"><h3 style="margin:0 0 8px">الأسئلة السابقة</h3>${log.map(l => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #ffffff14"><span>${nm(l.by)}: ${esc(l.text)}؟</span><b style="color:${l.ans ? 'var(--teal)' : 'var(--coral)'}">${l.ans ? 'نعم' : 'لا'}</b></div>`).join('')}</div>` : ''}
+    <div style="margin-top:10px"><button class="btn ghost sm" id="gSkip">⏭️ تخطَّ الدور</button> <button class="btn ghost sm" id="hSwitch">إنهاء</button></div>`;
 }
+function guessLog(r, nm){ const log = (r.gss.log || []).slice(-8); return log.length ? `<div class="panel"><h3 style="margin:0 0 8px">الأسئلة والأجوبة</h3>${log.map(l => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #ffffff14"><span>${nm(l.by)}: ${esc(l.text)}؟</span><b style="color:${l.ans ? 'var(--teal)' : 'var(--coral)'}">${l.ans ? 'نعم ✅' : 'لا ❌'}</b></div>`).join('')}</div>` : ''; }
 function guessPlay(r){
   const me = r.gss.id[pid]; if (!me) return '<div class="panel center"><p class="big">تدخل الجولة الجاية</p><p class="muted">انتظر لين تخلص الجولة الحالية.</p></div>';
-  const ps = guessActive(r), others = ps.filter(p => p.id !== pid);
+  const ps = guessActive(r), others = ps.filter(p => p.id !== pid), nm = id => esc((ps.find(p => p.id === id) || {}).name || '');
   if (r.phase === 'gend') { const w = ps.find(p => p.id === r.gss.winner), iWon = r.gss.winner === pid;
     return `<div class="panel center"><p class="big">${iWon ? '🎉 فزت! عرفت نفسك' : 'فاز ' + esc(w ? w.name : '')}</p>
       <div class="card-reveal" style="max-width:420px;margin:14px auto">أنت كنت: ${esc(me.t)}</div>
       <div class="chips" style="justify-content:center">${others.map(p => `<span class="chip">${esc(p.name)}: ${esc(r.gss.id[p.id].t)}</span>`).join('')}</div>${boardHtml(r, pid)}</div>`; }
-  const myTurn = r.gss.turn === pid;
-  let h = `<div class="card-reveal" style="max-width:460px;margin:0 auto 14px">أنت: <div style="font-size:52px">؟؟؟</div><div style="font-size:15px;font-weight:500">اسأل عشان تعرف نفسك</div></div>`;
-  h += `<div class="panel"><h3 style="margin:0 0 8px">شخصيات خصومك (جاوب عنها بنعم/لا)</h3>${others.map(p => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ffffff14"><b>${esc(p.name)}</b><span style="color:var(--gold);font-weight:900">${esc(r.gss.id[p.id].t)} ${r.gss.id[p.id].topic === 'b' ? '🌍' : '⚽'}</span></div>`).join('')}</div>`;
-  if (myTurn) h += `<div class="panel center" style="margin-top:12px"><p class="big" style="font-size:24px">دورك! اسأل خصمك سؤال جوابه نعم أو لا</p><p class="muted" style="margin:4px 0 0">خصمك يجاوبك بصوته. لمّا تعرف نفسك اضغط «أعرف شخصيتي».</p>
-    <div id="gGuessWrap" style="display:none;margin-top:10px"><form id="gForm" style="display:flex;gap:8px"><input id="gIn" placeholder="اكتب مين شخصيتك" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn teal">تأكيد</button></form></div>
-    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><button class="btn" id="gShow">🎯 أعرف شخصيتي</button><button class="btn ghost" id="gPass">➡️ مرّر الدور</button></div></div>`;
-  else h += `<div class="panel center" style="margin-top:12px"><p class="big">دور ${esc((ps.find(p => p.id === r.gss.turn) || {}).name || '')} يسأل</p><p class="muted">جاوب عن أسئلته بنعم أو لا</p></div>`;
+  const q = r.gss.q;
+  let h = `<div class="panel"><h3 style="margin:0 0 8px">شخصية خصمك (جاوب عنها بصدق)</h3>${others.map(p => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ffffff14"><b>${esc(p.name)}</b><span style="color:var(--gold);font-weight:900">${esc(r.gss.id[p.id].t)} ${r.gss.id[p.id].topic === 'b' ? '🌍' : '⚽'}</span></div>`).join('')}<p class="muted" style="margin:8px 0 0;font-size:13px">شخصيتك أنت مخفية عنك 🤫</p></div>`;
+  h += guessLog(r, nm);
+  if (q && q.by !== pid) {
+    h += `<div class="panel center" style="margin-top:12px"><p class="muted">${nm(q.by)} يسألك:</p><p class="big" style="font-size:26px">${esc(q.text)}؟</p><div style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button class="btn teal" data-gans="1">✅ نعم</button><button class="btn coral" data-gans="0">❌ لا</button></div></div>`;
+  } else if (q && q.by === pid) {
+    h += `<div class="panel center" style="margin-top:12px"><p class="big">أرسلت سؤالك</p><p class="lead" style="margin-inline:auto">${esc(q.text)}؟</p><p class="muted">ننتظر جواب خصمك...</p></div>`;
+  } else if (r.gss.turn === pid) {
+    h += `<div class="panel center" style="margin-top:12px"><p class="big" style="font-size:22px">دورك! اكتب سؤال جوابه نعم أو لا</p>
+      <form id="gAskForm" style="display:flex;gap:8px;margin:10px 0"><input id="gAsk" maxlength="120" placeholder="مثال: هل أنا لاعب هجوم؟" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn teal">📨 أرسل</button></form>
+      <div id="gGuessWrap" style="display:none;margin:4px 0 8px"><form id="gForm" style="display:flex;gap:8px"><input id="gIn" placeholder="اكتب مين شخصيتك" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn" style="background:var(--gold);color:#2a1600">تأكيد التخمين</button></form></div>
+      <button class="btn ghost" id="gShow">🎯 أعرف شخصيتي؟ خمّن</button></div>`;
+  } else {
+    h += `<div class="panel center" style="margin-top:12px"><p class="big">دور ${nm(r.gss.turn)} يكتب سؤال</p><p class="muted">بيوصلك سؤاله وتجاوب نعم/لا</p></div>`;
+  }
   return h;
 }
+function guessAsk(v){ const r = P.room; if (!r.gss || r.gss.turn !== pid || r.gss.q) return; R(P.code).update({ 'gss/q': { by: pid, text: String(v).slice(0, 120) } }); }
+function guessAnswer(ans){ const r = P.room, q = r.gss && r.gss.q; if (!q || q.by === pid) return; const log = (r.gss.log || []).slice(-14); log.push({ by: q.by, text: q.text, ans: ans ? 1 : 0 }); R(P.code).update({ 'gss/log': log, 'gss/q': null, 'gss/turn': pid }); }
 function guessTry(v){
   const r = P.room, me = r.gss.id[pid]; if (!me || r.gss.turn !== pid) return;
   if (ffMatch(v, [{ t: me.t, alt: me.alt }]) === 0) {
     const sc = ((r.players || {})[pid] || {}).score || 0;
     R(P.code).update({ phase: 'gend', 'gss/winner': pid, ['players/' + pid + '/score']: sc + 100 });
-    gToast('🎉 صح! عرفت نفسك');
-  } else { R(P.code).child('gss/turn').set(guessNext(r)); }
+  } else { R(P.code).update({ 'gss/turn': guessNext(r), 'gss/q': null }); }
 }
-
 // ====== كود آل سعد ======
 const FAM_CODE = 'SAAD', FAM_YT = 'N8FapvjrjV4', FAM_TITLE = 'اجتماع آل سعد الأسبوعي';
 const FAM_FAV = [['t10', '🔟 التوب ١٠'], ['ff', '📊 سألنا ١٠٠ شخص'], ['huroof', '🔠 حروف'], ['sj', '🟨 سين جيم'], ['hhn', '📝 إنسان حيوان نبات'], ['bra', '🤫 برا السالفة']];
