@@ -1170,7 +1170,7 @@ function renderHost(){ applyTeamNames(H && H.room);
       <div class="panel"><h3 style="margin-bottom:12px">اللاعبين</h3><div class="chips">${ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}</span>`).join('') || '<span class="muted">بانتظار اللاعبين...</span>'}</div>
       <h3 style="margin:24px 0 10px">${r.game ? 'اللعبة المختارة' : 'اختر اللعبة'}</h3>
       <div class="chips">${GAMES.filter(x => r.cffq ? x.id === 'ff' : r.ccats ? ['sj', 'quiz'].includes(x.id) : (!x.priv || (x.id === 'ff' && FF_PUBLIC) || (x.id === 'guess' && COWBOY())) && (!x.off || amOwner())).map(x => `<button class="chip pickg" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${!r.game || ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button><button class="btn ghost" id="hTvOff">ارجع ألعب من جوالي</button></div>
+      ${r.game === 'guess' ? guessTopicUI(r, true) : ''}<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${!r.game || ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button><button class="btn ghost" id="hTvOff">ارجع ألعب من جوالي</button></div>
       ${!r.game ? '<p class="muted">اختر لعبة عشان تبدأ.</p>' : ps.length < g.min ? `<p class="muted">${g.name} تحتاج ${g.min} لاعبين على الأقل.</p>` : ''}${nightPanel(r)}</div></div>`;
   } else if (r.phase === 'pick') {
     body = `<div class="grid">${GAMES.filter(x => (!x.priv || (x.id === 'ff' && FF_PUBLIC) || (x.id === 'guess' && COWBOY())) && (!x.off || amOwner())).map(x => `<button class="game ${x.cls}" data-pick="${x.id}"><span class="ico">${ICON[x.id]}</span><h3>${x.name}</h3><p>${x.desc}</p></button>`).join('')}</div>`;
@@ -1208,6 +1208,7 @@ function bindHost(){
   on('hNoBot', () => clearBots());
   on('hSwitch', () => R(H.code).update({ phase: 'lobby', deadline: null }));
   on('gSkip', () => { try { R(H.code).child('gss/turn').set(guessNext(H.room)); } catch(e){} });
+  document.querySelectorAll('[data-gtopic]').forEach(b => b.onclick = () => R(H.code).update({ gtopic: b.dataset.gtopic }));
   on('hFs', () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch(e){} });
   nightBind();
   on('hEnd', () => { if (confirm('تبي تنهي اللعبة الحين وتطلع النتيجة؟')) R(H.code).update({ phase: 'end', deadline: null }); });
@@ -2787,7 +2788,7 @@ function renderPlayer(){ applyTeamNames(P && P.room);
   });
   el.querySelectorAll('[data-vote]').forEach(btn => btn.onclick = () => R(P.code).child('votes/' + pid).set(btn.dataset.vote));
   el.querySelectorAll('[data-bg]').forEach(btn => btn.onclick = () => { if (r.spy && r.spy.who === pid) R(P.code).child('bg').set(btn.dataset.bg); });
-  { const gf = $('#gForm'); if (gf) gf.onsubmit = e => { e.preventDefault(); const v = ($('#gIn').value || '').trim(); if (v) guessTry(v); }; const gp = $('#gPass'); if (gp) gp.onclick = () => { if (r.gss && r.gss.turn === pid) R(P.code).child('gss/turn').set(guessNext(r)); }; }
+  { const gs = $('#gShow'); if (gs) gs.onclick = () => { const w = $('#gGuessWrap'); if (w) { w.style.display = 'block'; const i = $('#gIn'); if (i) i.focus(); } gs.style.display = 'none'; }; const gf = $('#gForm'); if (gf) gf.onsubmit = e => { e.preventDefault(); const v = ($('#gIn').value || '').trim(); if (v) guessTry(v); }; const gp = $('#gPass'); if (gp) gp.onclick = () => { if (r.gss && r.gss.turn === pid) R(P.code).child('gss/turn').set(guessNext(r)); }; const gt = r.game === 'guess' && isHost ? el.querySelectorAll('[data-gtopic]') : []; gt.forEach(b => b.onclick = () => R(P.code).update({ gtopic: b.dataset.gtopic })); }
   el.querySelectorAll('[data-mact]').forEach(btn => btn.onclick = () => {
     const ro = mRole(r, pid), t = btn.dataset.mact;
     if (r.phase === 'night') R(P.code).child(ro === 'mafia' ? 'maf/night/mafia/' + pid : ro === 'doctor' ? 'maf/night/doc' : 'maf/night/det').set(t);
@@ -2816,7 +2817,7 @@ function lobbyHtml(r, isHost){
   if (isHost) {
     h += `<div class="panel" style="margin-top:14px"><h3 style="margin-bottom:10px">${g ? 'اللعبة: ' + g.name : 'اختر اللعبة'}</h3><div class="chips">${GAMES.filter(x => r.cffq ? x.id === 'ff' : r.ccats ? ['sj', 'quiz'].includes(x.id) : (!x.priv || (x.id === 'ff' && FF_PUBLIC) || (x.id === 'guess' && COWBOY())) && (!x.off || amOwner())).map(x => `<button class="chip" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
       ${['quiz', 'tf'].includes(r.game) && !r.ccats ? `<h3 style="margin:16px 0 8px">الموضوع</h3><div class="chips">${QTOP.concat(myPacks().filter(k => PACKS[k]).map(k => [k, PACKS[k].n + ' 💎'])).map(([k, v]) => `<button class="chip" data-qcat="${k}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${(r.qcat || 'all') === k ? 'background:var(--teal);color:#062b25' : ''}">${v}</button>`).join('')}</div>` : ''}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn ghost sm" id="hBot">🤖 أضف لاعب كمبيوتر</button>${ps.some(p => isBot(p.id)) ? '<button class="btn ghost sm" id="hNoBot">شيل لاعبين الكمبيوتر</button>' : ''}</div>${r.game && !BOT_OK.includes(r.game) && ps.some(p => isBot(p.id)) ? `<p class="muted" style="margin:6px 0 0;font-size:14px">لاعبين الكمبيوتر ما يلعبون ${g.name}، بيطلعون لما تبدأ.</p>` : ''}
+      ${r.game === 'guess' ? guessTopicUI(r, isHost) : ''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn ghost sm" id="hBot">🤖 أضف لاعب كمبيوتر</button>${ps.some(p => isBot(p.id)) ? '<button class="btn ghost sm" id="hNoBot">شيل لاعبين الكمبيوتر</button>' : ''}</div>${r.game && !BOT_OK.includes(r.game) && ps.some(p => isBot(p.id)) ? `<p class="muted" style="margin:6px 0 0;font-size:14px">لاعبين الكمبيوتر ما يلعبون ${g.name}، بيطلعون لما تبدأ.</p>` : ''}
       <button class="btn teal" id="hStart" style="width:100%;margin-top:18px" ${!g || ps.length < need ? 'disabled' : ''}>ابدأ اللعب</button>
       <p class="muted center" style="margin:8px 0 0">${!g ? 'اختر لعبة عشان تبدأ' : ps.length < need ? `${g.name} تحتاج ${need} لاعبين على الأقل` : 'كل شي جاهز!'}</p></div>
       ${nightPanel(r)}
@@ -3315,7 +3316,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '130';
+const APP_V = '131';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3568,9 +3569,13 @@ const GUESS_COUNTRIES = [
   ['السعودية','المملكة|السعوديه|المملكة العربية السعودية'],['مصر','مصر'],['الإمارات','الامارات'],['قطر','قطر'],['الكويت','الكويت'],['البحرين','البحرين'],['عُمان','عمان|سلطنة عمان'],['الأردن','الاردن'],['العراق','العراق'],['سوريا','سوريا|سورية'],['لبنان','لبنان'],['اليمن','اليمن'],['فلسطين','فلسطين'],['المغرب','المغرب'],['الجزائر','الجزائر'],['تونس','تونس'],['ليبيا','ليبيا'],['السودان','السودان'],['أمريكا','امريكا|الولايات المتحدة|امريكه'],['بريطانيا','بريطانيا|انجلترا|انكلترا'],['فرنسا','فرنسا'],['ألمانيا','المانيا'],['إيطاليا','ايطاليا'],['إسبانيا','اسبانيا'],['البرتغال','البرتغال'],['هولندا','هولندا'],['بلجيكا','بلجيكا'],['البرازيل','البرازيل'],['الأرجنتين','الارجنتين'],['اليابان','اليابان'],['الصين','الصين'],['الهند','الهند'],['روسيا','روسيا'],['تركيا','تركيا'],['إيران','ايران'],['كندا','كندا'],['أستراليا','استراليا'],['المكسيك','المكسيك'],['كوريا الجنوبية','كوريا'],['سويسرا','سويسرا']
 ].map(([t,alt])=>({t,alt:alt||'',topic:'b'}));
 const guessPool = topic => topic === 'p' ? GUESS_PLAYERS : topic === 'b' ? GUESS_COUNTRIES : GUESS_PLAYERS.concat(GUESS_COUNTRIES);
+function guessTopicUI(r, canEdit){
+  const cur = r.gtopic || 'p', opt = [['p', '⚽ لاعبين'], ['b', '🌍 دول']];
+  return `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">نوع الشخصيات</h3><div class="chips">${opt.map(([k, n]) => `<button class="chip" ${canEdit ? `data-gtopic="${k}"` : 'disabled'} style="border:0;cursor:${canEdit ? 'pointer' : 'default'};font:inherit;font-weight:800;${cur === k ? 'background:var(--gold);color:#2a1600' : 'color:inherit'}">${n}</button>`).join('')}</div>${canEdit ? '' : '<p class="muted" style="font-size:13px;margin:6px 0 0">المضيف يختار النوع</p>'}</div>`;
+}
 function guessStart(r){
   const ps = players(r).filter(p => p.on !== false && !isBot(p.id));
-  const topic = r.gtopic || 'mix', pool = guessPool(topic);
+  const topic = r.gtopic || 'p', pool = guessPool(topic);
   let used = new Set(r.gused || []);
   let avail = pool.filter(x => !used.has(x.t));
   if (avail.length < ps.length) { used = new Set(); avail = pool.slice(); }
@@ -3606,9 +3611,9 @@ function guessPlay(r){
   const myTurn = r.gss.turn === pid;
   let h = `<div class="card-reveal" style="max-width:460px;margin:0 auto 14px">أنت: <div style="font-size:52px">؟؟؟</div><div style="font-size:15px;font-weight:500">اسأل عشان تعرف نفسك</div></div>`;
   h += `<div class="panel"><h3 style="margin:0 0 8px">شخصيات خصومك (جاوب عنها بنعم/لا)</h3>${others.map(p => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ffffff14"><b>${esc(p.name)}</b><span style="color:var(--gold);font-weight:900">${esc(r.gss.id[p.id].t)} ${r.gss.id[p.id].topic === 'b' ? '🌍' : '⚽'}</span></div>`).join('')}</div>`;
-  if (myTurn) h += `<div class="panel center" style="margin-top:12px"><p class="big" style="font-size:24px">دورك! اسأل سؤال جوابه نعم أو لا</p>
-    <form id="gForm" style="display:flex;gap:8px;margin:10px 0"><input id="gIn" placeholder="تعرف نفسك؟ اكتب تخمينك" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn teal">✅ خمّن</button></form>
-    <button class="btn ghost" id="gPass">➡️ مرّر الدور</button></div>`;
+  if (myTurn) h += `<div class="panel center" style="margin-top:12px"><p class="big" style="font-size:24px">دورك! اسأل خصمك سؤال جوابه نعم أو لا</p><p class="muted" style="margin:4px 0 0">خصمك يجاوبك بصوته. لمّا تعرف نفسك اضغط «أعرف شخصيتي».</p>
+    <div id="gGuessWrap" style="display:none;margin-top:10px"><form id="gForm" style="display:flex;gap:8px"><input id="gIn" placeholder="اكتب مين شخصيتك" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn teal">تأكيد</button></form></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><button class="btn" id="gShow">🎯 أعرف شخصيتي</button><button class="btn ghost" id="gPass">➡️ مرّر الدور</button></div></div>`;
   else h += `<div class="panel center" style="margin-top:12px"><p class="big">دور ${esc((ps.find(p => p.id === r.gss.turn) || {}).name || '')} يسأل</p><p class="muted">جاوب عن أسئلته بنعم أو لا</p></div>`;
   return h;
 }
@@ -3618,7 +3623,7 @@ function guessTry(v){
     const sc = ((r.players || {})[pid] || {}).score || 0;
     R(P.code).update({ phase: 'gend', 'gss/winner': pid, ['players/' + pid + '/score']: sc + 100 });
     gToast('🎉 صح! عرفت نفسك');
-  } else { gToast('غلط 🙈 دورك راح', true); R(P.code).child('gss/turn').set(guessNext(r)); }
+  } else { R(P.code).child('gss/turn').set(guessNext(r)); }
 }
 
 // ====== كود آل سعد ======
