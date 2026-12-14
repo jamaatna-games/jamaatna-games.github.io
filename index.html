@@ -1786,6 +1786,7 @@ async function adminCtl(){
     try { await db.ref('cfg').set(v); $('#cMsg').textContent = '✅ انحفظ وتطبّق على الموقع للكل'; } catch(e){ $('#cMsg').textContent = 'ما انحفظ: ' + e.message; } };
   $('#cDl').onclick = async () => { const t = await fetch('./?dl=' + Date.now()).then(r => r.text()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = 'jamaatna-index-' + new Date().toISOString().slice(0, 10) + '.html'; a.click(); };
 }
+const tNorm = s => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 function adminPage(){
   show('admin'); history.replaceState(null, '', '?p=admin');
   const el = $('#v-admin'); el.innerHTML = '<p class="muted center">لحظة...</p>';
@@ -1795,7 +1796,7 @@ function adminPage(){
     off();
     if (!u) { if (ls.get('jm_team') === '1') { teamPanel(); return; } el.innerHTML = `<div class="panel narrow center"><h2>🔐 دخول</h2><form id="adF" style="display:flex;gap:8px;margin-top:10px"><input id="adCode" type="password" autocomplete="current-password" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn">دخول</button></form><p id="adMsg" class="muted"></p><button id="adG" style="background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;opacity:.6">دخول بحساب قوقل</button></div>`;
       $('#adG').onclick = () => au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(() => adminPage()).catch(e => $('#adMsg').textContent = e.message);
-      $('#adF').onsubmit = async e => { e.preventDefault(); const c = ($('#adCode').value || '').trim(); if (!c) return; $('#adMsg').textContent = '...'; let tc = null; try { tc = (await db.ref('cfg/teamCode').get()).val(); } catch(x){} if (tc && c === tc) { ls.set('jm_team', '1'); teamPanel(); return; } au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
+      $('#adF').onsubmit = async e => { e.preventDefault(); const c = ($('#adCode').value || '').trim(); if (!c) return; $('#adMsg').textContent = '...'; let tc = null; try { tc = (await db.ref('cfg/teamCode').get()).val(); } catch(x){} if (tc && tNorm(c) && tNorm(c) === tNorm(tc)) { ls.set('jm_team', '1'); teamPanel(); return; } au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
       <div class="panel" style="margin-top:14px"><h3>🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف في الموقع (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p><textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
@@ -3305,7 +3306,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '128';
+const APP_V = '129';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
