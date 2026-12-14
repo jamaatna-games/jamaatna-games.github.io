@@ -1806,7 +1806,7 @@ function adminPage(){
       <div class="panel" style="margin-top:14px"><h3>🎉 كل المسابقات</h3><div id="adList" class="muted">نحمّل...</div></div>${ownCodesHtml()}</div>`;
     adminStats(); adminCtl(); adminComps(); adminRooms(); adminWq(); { const bS = $('#aiS'); if (bS) bS.onclick = async () => { const t = ($('#aiT').value || '').trim(); if (t.length < 5) { $('#aiM').textContent = 'اكتب الطلب بالتفصيل'; return; } bS.disabled = true; $('#aiM').textContent = '...';
       const who = (u.email || '').split('@')[0] || 'الأدمن';
-      try { await db.ref('sug').push({ n: '🤖 ' + who, txt: ('[طلب للذكاء الاصطناعي] ' + t).slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); notifyOwner('🤖 طلب للذكاء الاصطناعي', who + ': ' + t.slice(0, 300), 'robot'); $('#aiT').value = ''; $('#aiM').textContent = '✅ وصل الطلب'; adminSug(); }
+      try { await db.ref('sug').push({ n: '🤖 ' + who, txt: ('[طلب للذكاء الاصطناعي] ' + t).slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🤖 طلب للذكاء الاصطناعي', message: who + ': ' + t.slice(0, 300), tags: ['robot'], click: 'https://jamaatna-games.github.io/?p=admin', actions: [{ action: 'view', label: '✅❌ افتح للموافقة أو الرفض', url: 'https://jamaatna-games.github.io/?p=admin' }] }) }).catch(() => {}); } catch(e){} $('#aiT').value = ''; $('#aiM').textContent = '✅ وصل الطلب'; adminSug(); }
       catch(e){ $('#aiM').textContent = 'ما انرسل، جرب مرة ثانية'; } bS.disabled = false; }; }
     adminSug(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
@@ -3303,7 +3303,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '126';
+const APP_V = '127';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3421,8 +3421,15 @@ async function sugReplies(){ try { if (!db || STAGE) return; const all = (await 
 async function adminSug(){
   const el = $('#adSug'); if (!el) return;
   try { const all = Object.entries((await db.ref('sug').orderByKey().limitToLast(100).get()).val() || {}).reverse();
-    el.innerHTML = all.length ? all.map(([id, x]) => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>${esc(x.n || 'بدون اسم')}</b> <span class="muted" style="font-size:13px">${x.t ? new Date(x.t).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }) : ''}</span><div>${esc(x.txt || '')}</div>${x.ref ? '<div class="muted" style="font-size:13px">↩️ رد على رسالتك</div>' : ''}${x.reply ? `<div style="margin-top:4px;color:var(--teal)">💬 ردّك: ${esc(x.reply)}</div>` : ''}${x.pid ? `<div class="sgR" style="display:flex;gap:6px;margin-top:6px"><input data-sgin="${id}" maxlength="300" placeholder="اكتب رد يوصله..." style="flex:1;font:inherit;padding:6px 10px;border-radius:10px;border:0"><button class="btn sm" data-sgrep="${id}">💬 أرسل</button></div>` : ''}</div><button class="btn ghost sm" data-sgdel="${id}">🗑️</button></div>`).join('') : '<p class="muted">ما فيه اقتراحات للحين</p>';
+    el.innerHTML = all.length ? all.map(([id, x]) => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>${esc(x.n || 'بدون اسم')}</b> <span class="muted" style="font-size:13px">${x.t ? new Date(x.t).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }) : ''}</span><div>${esc(x.txt || '')}</div>${x.ref ? '<div class="muted" style="font-size:13px">↩️ رد على رسالتك</div>' : ''}${x.reply ? `<div style="margin-top:4px;color:var(--teal)">💬 ردّك: ${esc(x.reply)}</div>` : ''}${String(x.txt || '').startsWith('[طلب للذكاء الاصطناعي]') ? (x.st ? `<div style="margin-top:6px;font-weight:800;color:${x.st === 'ok' ? 'var(--teal)' : 'var(--coral)'}">${x.st === 'ok' ? '✅ وافقت عليه، أرسله لـ Claude عشان يتنفذ' : '❌ رفضته'}</div>` : `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" data-aiok="${id}">✅ موافقة</button><button class="btn ghost sm" data-aino="${id}">❌ رفض</button></div>`) : ''}${x.pid ? `<div class="sgR" style="display:flex;gap:6px;margin-top:6px"><input data-sgin="${id}" maxlength="300" placeholder="اكتب رد يوصله..." style="flex:1;font:inherit;padding:6px 10px;border-radius:10px;border:0"><button class="btn sm" data-sgrep="${id}">💬 أرسل</button></div>` : ''}</div><button class="btn ghost sm" data-sgdel="${id}">🗑️</button></div>`).join('') : '<p class="muted">ما فيه اقتراحات للحين</p>';
     el.querySelectorAll('[data-sgdel]').forEach(b => b.onclick = async () => { await db.ref('sug/' + b.dataset.sgdel).remove(); adminSug(); });
+    const aiDecide = async (id, ok) => { const x = (all.find(a => a[0] === id) || [])[1]; if (!x) return;
+      try { await db.ref(`sug/${id}/st`).set(ok ? 'ok' : 'no');
+        if (x.pid) await db.ref(`sugr/${x.pid}/${id}`).set({ q: x.txt || '', r: ok ? '✅ صاحب الموقع وافق على طلبك، وبيتنفذ قريب إن شاء الله.' : '❌ صاحب الموقع ما وافق على هالطلب.', t: firebase.database.ServerValue.TIMESTAMP });
+        if (ok) { const t = String(x.txt || '').replace('[طلب للذكاء الاصطناعي] ', ''); try { await navigator.clipboard.writeText('طلب موافق عليه من ' + (x.n || '') + ': ' + t); alertBox('✅ وافقت. نسخت لك الطلب، أرسله لـ Claude في المحادثة عشان يبرمجه.'); } catch(e){ alertBox('✅ وافقت. أرسل الطلب لـ Claude في المحادثة عشان يبرمجه.'); } }
+        adminSug(); } catch(e){ alertBox('ما انحفظ: ' + e.message); } };
+    el.querySelectorAll('[data-aiok]').forEach(b => b.onclick = () => aiDecide(b.dataset.aiok, true));
+    el.querySelectorAll('[data-aino]').forEach(b => b.onclick = () => aiDecide(b.dataset.aino, false));
     el.querySelectorAll('[data-sgrep]').forEach(b => b.onclick = async () => { const id = b.dataset.sgrep, x = all.find(a => a[0] === id)[1], t = el.querySelector(`[data-sgin="${id}"]`).value.trim(); if (!t || !x.pid) return;
       b.disabled = true; try { await db.ref(`sugr/${x.pid}/${id}`).set({ q: x.txt || '', r: t, t: firebase.database.ServerValue.TIMESTAMP }); await db.ref(`sug/${id}/reply`).set(t); adminSug(); } catch(e){ b.disabled = false; alertBox('ما وصل الرد: ' + e.message); } });
   } catch(e){ el.innerHTML = '<p class="muted">ما قدرت أقرا الاقتراحات</p>'; }
