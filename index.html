@@ -1775,12 +1775,14 @@ async function adminCtl(){
     <p style="margin:14px 0 6px"><b>🎮 الألعاب اللي تطلع في الموقع</b> <span class="muted">(شيل العلامة عشان تخفيها)</span></p>
     <div class="chips">${GAMES_ALL.filter(g => !g.off).map(g => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-cg="${g.id}" ${hid[g.id] ? '' : 'checked'}> ${g.name}</label>`).join('')}</div>
     <div class="panel" style="background:var(--bg);margin-top:14px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="cClosed" ${c.closed ? 'checked' : ''}> <b>🔴 اقفل الموقع للصيانة</b></label><p class="muted" style="font-size:14px;margin:6px 0">الناس يشوفون رسالة بس، وأنت تقدر تدخل عادي.</p><input id="cClosedMsg" maxlength="200" placeholder="رسالة الإقفال" value="${esc(c.closedMsg || '')}" style="width:100%"></div>
+    <label class="field" style="margin-top:14px">🧑‍💼 رمز دخول فريق العمل (فاضي = مقفل)<input id="cTeam" maxlength="40" value="${esc(c.teamCode || '')}"></label>
+    <p class="muted" style="font-size:13px">أعطِ هذا الرمز لأي شخص تثق فيه. يدخله في صفحة الدخول، ويقدر يرسل طلبات للذكاء الاصطناعي، بدون ما يشوف إعداداتك أو يغيّر شي.</p>
     <label class="field" style="margin-top:14px">🧩 كود مخصص (HTML / CSS / JavaScript)<textarea id="cCode" rows="6" dir="ltr" style="width:100%;font-family:monospace;font-size:13px" placeholder="&lt;style&gt;...&lt;/style&gt; أو &lt;script&gt;...&lt;/script&gt;">${esc(c.code || '')}</textarea></label>
     <p class="muted" style="font-size:13px">أي شي تبي تضيفه للموقع: اطلب من أي ذكاء اصطناعي يكتب لك كود، والصقه هنا. ينطبق على الموقع كامل للكل.</p>
     <button class="btn teal" id="cSave" style="width:100%;margin-top:10px">💾 احفظ وطبّق على الموقع</button><p id="cMsg" class="muted center"></p>
     <hr style="opacity:.2;margin:18px 0"><button class="btn ghost" id="cDl" style="width:100%">⬇️ نزّل نسخة كاملة من الموقع (احتياط)</button>`;
   $('#cSave').onclick = async () => { const hidden = {}; document.querySelectorAll('[data-cg]').forEach(x => { if (!x.checked) hidden[x.dataset.cg] = true; });
-    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, t: Date.now() };
+    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), t: Date.now() };
     try { await db.ref('cfg').set(v); $('#cMsg').textContent = '✅ انحفظ وتطبّق على الموقع للكل'; } catch(e){ $('#cMsg').textContent = 'ما انحفظ: ' + e.message; } };
   $('#cDl').onclick = async () => { const t = await fetch('./?dl=' + Date.now()).then(r => r.text()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = 'jamaatna-index-' + new Date().toISOString().slice(0, 10) + '.html'; a.click(); };
 }
@@ -1791,9 +1793,9 @@ function adminPage(){
   const au = firebase.auth();
   const off = au.onAuthStateChanged(async u => {
     off();
-    if (!u) { el.innerHTML = `<div class="panel narrow center"><h2>🔐 دخول</h2><form id="adF" style="display:flex;gap:8px;margin-top:10px"><input id="adCode" type="password" autocomplete="current-password" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn">دخول</button></form><p id="adMsg" class="muted"></p><button id="adG" style="background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;opacity:.6">دخول بحساب قوقل</button></div>`;
+    if (!u) { if (ls.get('jm_team') === '1') { teamPanel(); return; } el.innerHTML = `<div class="panel narrow center"><h2>🔐 دخول</h2><form id="adF" style="display:flex;gap:8px;margin-top:10px"><input id="adCode" type="password" autocomplete="current-password" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn">دخول</button></form><p id="adMsg" class="muted"></p><button id="adG" style="background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;opacity:.6">دخول بحساب قوقل</button></div>`;
       $('#adG').onclick = () => au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(() => adminPage()).catch(e => $('#adMsg').textContent = e.message);
-      $('#adF').onsubmit = e => { e.preventDefault(); const c = $('#adCode').value; if (!c) return; $('#adMsg').textContent = '...'; au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
+      $('#adF').onsubmit = async e => { e.preventDefault(); const c = ($('#adCode').value || '').trim(); if (!c) return; $('#adMsg').textContent = '...'; let tc = null; try { tc = (await db.ref('cfg/teamCode').get()).val(); } catch(x){} if (tc && c === tc) { ls.set('jm_team', '1'); teamPanel(); return; } au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
       <div class="panel" style="margin-top:14px"><h3>🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف في الموقع (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p><textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
@@ -3303,7 +3305,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '127';
+const APP_V = '128';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3435,6 +3437,32 @@ async function adminSug(){
   } catch(e){ el.innerHTML = '<p class="muted">ما قدرت أقرا الاقتراحات</p>'; }
 }
 
+function bindAiBox(whoFn){
+  const bS = $('#aiS'); if (!bS) return;
+  bS.onclick = async () => {
+    const t = ($('#aiT').value || '').trim(); if (t.length < 5) { $('#aiM').textContent = 'اكتب الطلب بالتفصيل'; return; }
+    bS.disabled = true; $('#aiM').textContent = '...';
+    const who = (typeof whoFn === 'function' ? whoFn() : whoFn) || 'فريق العمل';
+    try { await db.ref('sug').push({ n: '🤖 ' + who, txt: ('[طلب للذكاء الاصطناعي] ' + t).slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid });
+      try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🤖 طلب للذكاء الاصطناعي', message: who + ': ' + t.slice(0, 300), tags: ['robot'], click: 'https://jamaatna-games.github.io/?p=admin', actions: [{ action: 'view', label: '✅❌ افتح للموافقة أو الرفض', url: 'https://jamaatna-games.github.io/?p=admin' }] }) }).catch(() => {}); } catch(x){}
+      $('#aiT').value = ''; $('#aiM').textContent = '✅ وصل الطلب لصاحب الموقع'; }
+    catch(e){ $('#aiM').textContent = 'ما انرسل، جرب مرة ثانية'; }
+    bS.disabled = false;
+  };
+}
+function teamPanel(){
+  show('admin'); history.replaceState(null, '', '?p=admin');
+  const el = $('#v-admin'); const nm = ls.get('jm_tnm') || '';
+  el.innerHTML = `<div class="narrow"><div class="panel center"><h2>🧑‍💼 أهلًا فريق جمعتنا</h2><p class="muted">تقدر ترسل طلباتك للذكاء الاصطناعي من هنا، وصاحب الموقع يوافق عليها.</p></div>
+    <div class="panel" style="margin-top:14px"><label class="field">اسمك<input id="tNm" maxlength="30" value="${esc(nm)}" placeholder="اكتب اسمك عشان يعرف صاحب الموقع مين طلب"></label>
+    <h3 style="margin:10px 0 6px">🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p>
+    <textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
+    <p class="center" style="margin-top:14px"><button class="btn ghost sm" id="tOut">خروج</button></p></div>`;
+  const tn = $('#tNm'); if (tn) tn.oninput = () => ls.set('jm_tnm', tn.value.trim());
+  bindAiBox(() => (tn ? tn.value.trim() : '') || 'فريق العمل');
+  const to = $('#tOut'); if (to) to.onclick = () => { ls.set('jm_team', ''); location.href = './'; };
+}
 // ====== القائمة الجانبية + الألوان ======
 const THEMES = { green: '#13231f', navy: '#111a2e', maroon: '#22141a' };
 function setTheme(t){ if (!THEMES[t]) t = 'green'; if (t === 'green') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
