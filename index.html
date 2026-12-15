@@ -1033,6 +1033,16 @@ const R = code => db.ref('rooms/' + code);
 const FF_PUBLIC = true; // لما صاحب الموقع يقول "نزلها" تصير true
 const COWBOY = () => { try { return localStorage.getItem('jm_cowboy') === '1'; } catch(e){ return false; } };
 const amOwner = () => { try { return !!(window.firebase && firebase.auth && isOwner(firebase.auth().currentUser)); } catch(e){ return false; } };
+let KICKED = false;
+const canKick = r => amOwner() || !!(r && r.mods && r.mods[pid]);
+function pChip(r, p){
+  const isMod = !!(r.mods && r.mods[p.id]);
+  const showKick = canKick(r) && p.id !== r.host && p.id !== pid;
+  const showMod = amOwner() && p.id !== r.host && p.id !== pid;
+  return `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}${p.id === r.host ? ' 👑' : ''}${isMod ? ' 🛡️' : ''}${showMod ? `<button data-mod="${p.id}" title="صلاحية الطرد" style="margin-inline-start:6px;border:0;background:#ffffff22;color:inherit;border-radius:8px;cursor:pointer;font:inherit;padding:1px 7px">${isMod ? '★' : '☆'}</button>` : ''}${showKick ? `<button data-kick="${p.id}" title="اطرد" style="margin-inline-start:4px;border:0;background:var(--coral);color:#2a1600;border-radius:8px;cursor:pointer;font:inherit;padding:1px 8px;font-weight:900">✕</button>` : ''}</span>`;
+}
+function doKick(code, tid){ if (confirm('تطرد هذا اللاعب من الغرفة؟')) R(code).update({ ['kicked/' + tid]: Date.now(), ['players/' + tid]: null }); }
+function toggleMod(code, room, tid){ if (!amOwner()) return; const cur = (room.mods || {})[tid]; R(code).child('mods/' + tid).set(cur ? null : true); }
 function renderGrid(){
 const OWN = amOwner(), hidC = (() => { try { return CFG.hidden || {}; } catch(e){ return {}; } })(), LIST = OWN ? GAMES_FULL : GAMES.filter(g => !g.off);
 $('#gameGrid').innerHTML = GAMES.filter(g => g.priv && FF_PUBLIC).map(g => `
@@ -1088,7 +1098,7 @@ async function createRoom(gid){
   if (cu && cu.bg) bgFill(code, cu.bg.kind, cu.bg.topic, cu.bg.target);
 }
 let KEEP = null;
-function keepOn(me){ if (KEEP) KEEP.off(); KEEP = db.ref('.info/connected'); KEEP.on('value', s => { if (s.val() === true) { me.child('on').onDisconnect().set(false); me.child('on').set(true); } }); }
+function keepOn(me){ if (KEEP) KEEP.off(); KEEP = db.ref('.info/connected'); KEEP.on('value', s => { if (s.val() === true && !KICKED) { me.child('on').onDisconnect().set(false); me.child('on').set(true); } }); }
 let WAKE = null;
 async function wakeOn(){ try { if ('wakeLock' in navigator && !WAKE && document.visibilityState === 'visible') { WAKE = await navigator.wakeLock.request('screen'); WAKE.addEventListener('release', () => WAKE = null); } } catch(e){} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && /[?&](r|host)=/.test(location.search)) wakeOn(); });
@@ -1167,7 +1177,7 @@ function renderHost(){ applyTeamNames(H && H.room);
   if (r.phase === 'gtour') body = '';
   else if (r.phase === 'lobby') {
     body = `<div class="lobby"><div class="panel center"><p class="muted" style="margin:0">ادخلوا من الجوال على الموقع واكتبوا الرمز</p><div class="roomcode">${H.code}</div>${gameHowHtml(r)}<div id="qr" style="margin-inline:auto"></div><p class="muted" style="direction:ltr;word-break:break-all">${esc(joinUrl(H.code))}</p></div>
-      <div class="panel"><h3 style="margin-bottom:12px">اللاعبين</h3><div class="chips">${ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}</span>`).join('') || '<span class="muted">بانتظار اللاعبين...</span>'}</div>
+      <div class="panel"><h3 style="margin-bottom:12px">اللاعبين</h3><div class="chips">${ps.map(p => pChip(r, p)).join('') || '<span class="muted">بانتظار اللاعبين...</span>'}</div>
       <h3 style="margin:24px 0 10px">${r.game ? 'اللعبة المختارة' : 'اختر اللعبة'}</h3>
       <div class="chips">${GAMES.filter(x => r.cffq ? x.id === 'ff' : r.ccats ? ['sj', 'quiz'].includes(x.id) : (!x.priv || (x.id === 'ff' && FF_PUBLIC) || (x.id === 'guess' && COWBOY())) && (!x.off || amOwner())).map(x => `<button class="chip pickg" data-pick="${x.id}" style="border:0;cursor:pointer;color:inherit;font:inherit;font-weight:700;${x.id === r.game ? 'background:var(--gold);color:#2a1600' : ''}">${x.name}</button>`).join('')}</div>
       ${r.game === 'guess' ? guessTopicUI(r, true) : ''}<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><button class="btn teal" id="hStart" ${!r.game || ps.length < g.min ? 'disabled' : ''}>ابدأ اللعب</button><button class="btn ghost" id="hTvOff">ارجع ألعب من جوالي</button></div>
@@ -1220,6 +1230,8 @@ function bindHost(){
   on('mDay', () => R(H.code).update({ phase: 'day', deadline: now() + 120000 }));
   on('mVote', () => R(H.code).update({ phase: 'dvote', deadline: now() + 60000, votes: null }));
   on('mNight', () => R(H.code).update({ phase: 'night', deadline: now() + 60000, 'maf/round': (H.room.maf.round || 1) + 1, 'maf/night': null }));
+  document.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => doKick(H.code, b.dataset.kick));
+  document.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => toggleMod(H.code, H.room, b.dataset.mod));
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => R(H.code).update({ game: b.dataset.pick, phase: 'lobby' }));
   document.querySelectorAll('[data-tmv]').forEach(b => b.onclick = () => { const m = teamMap(H.room); R(H.code).child('tmap/' + b.dataset.tmv).set(1 - (m[b.dataset.tmv] || 0)); });
   document.querySelectorAll('[data-tname]').forEach(i => i.onchange = () => R(H.code).child('tnames/' + i.dataset.tname).set(i.value.trim().slice(0, 24)));
@@ -2708,6 +2720,7 @@ $('#joinForm').onsubmit = async e => {
   if (!/^\d{4}$/.test(code) || !name) { $('#jErr').textContent = 'اكتب رمز من ٤ أرقام واسمك.'; return; }
   const s = await R(code).child('host').get();
   if (!s.exists()) { $('#jErr').textContent = 'ما لقينا غرفة بهذا الرمز.'; return; }
+  if ((await R(code).child('kicked/' + pid).get()).val()) { $('#jErr').textContent = 'صاحب الغرفة طردك من هالغرفة.'; return; }
   ls.set('jm_name', name); countVisit(name);
   const me = R(code).child('players/' + pid);
   const old = (await me.get()).val();
@@ -2718,7 +2731,7 @@ $('#joinForm').onsubmit = async e => {
   history.replaceState(null, '', '?r=' + code);
   startPlayer(code);
 };
-function startPlayer(code){ wakeOn();
+function startPlayer(code){ wakeOn(); KICKED = false;
   if (P) R(P.code).off();
   P = { code, room: null, taps: 0, sent: 0 };
   show('play');
@@ -2743,6 +2756,7 @@ setInterval(() => { try {
 function renderPlayer(){ applyTeamNames(P && P.room);
   const r = P.room, el = $('#v-play');
   if (!r) { el.innerHTML = '<p class="big">الغرفة انتهت</p>'; return; }
+  if (r.kicked && r.kicked[pid]) { KICKED = true; try { R(P.code).off(); } catch(e){} try { if (KEEP) KEEP.off(); } catch(e){} el.innerHTML = '<div class="panel center"><p class="big">🚫 صاحب الغرفة طردك من الغرفة</p><p class="muted">تقدر تدخل غرفة ثانية.</p><p style="margin-top:14px"><button class="btn" data-go="home">الرئيسية</button></p></div>'; return; }
   const me = (r.players || {})[pid]; const g = r.game ? gameOf(r.game) : { name: 'غرفة جديدة' };
   const isHost = !!(H && H.code === P.code && r.host === pid);
   const showT = r.deadline && !['reveal', 'morning', 'dreveal', 'mend', 'end', 'lobby'].includes(r.phase);
@@ -2798,6 +2812,8 @@ function renderPlayer(){ applyTeamNames(P && P.room);
   const rc = el.querySelector('.rolecard'); if (rc) rc.onclick = () => { P.showRole = !P.showRole; renderPlayer(); };
   wBind(); hBind(); mdBind(); if (r.game === 'draw') drawBind(r); if (r.game === 'agent') agBind(r); sjBind(r); if (r.game === 'ff') ffBind(r); if (r.game === 't10') t10Bind(r); if (r.game === 'pic') picBind(r); if (r.game === 'huroof') hrBind(r);
   el.querySelectorAll('[data-hv]').forEach(btn => btn.onclick = () => R(P.code).child(`hv/${r.round}/${btn.dataset.hv}/${pid}`).set(+btn.dataset.x));
+  document.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => doKick(P.code, b.dataset.kick));
+  document.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => toggleMod(P.code, P.room, b.dataset.mod));
   const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
 }
 
@@ -2808,7 +2824,7 @@ function gameHowHtml(r){ if (!r || !r.game) return ''; const g = gameOf(r.game),
 function lobbyHtml(r, isHost){
   const ps = players(r), g = r.game ? gameOf(r.game) : null, need = g ? g.min : 99;
   if (r.ccats && isHost) { /* custom: only sj or quiz */ }
-  const chips = ps.map(p => `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}${p.id === r.host ? ' 👑' : ''}</span>`).join('');
+  const chips = ps.map(p => pChip(r, p)).join('');
   let h = custBanner(r) + `<div class="panel center"><p class="muted" style="margin:0">رمز الغرفة</p><div class="roomcode" style="font-size:clamp(56px,16vw,96px)">${esc(P.code)}</div>`;
   h += gameHowHtml(r);
   if (isHost) h += `<div id="qr" style="background:#fff;padding:8px;border-radius:14px;width:max-content;margin:10px auto"></div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn teal sm" target="_blank" rel="noopener" href="${waLink('تعال العب معنا في جمعتنا 🎮 رمز الغرفة ' + P.code + '\n' + joinUrl(P.code))}">📲 أرسل في الواتساب</a><button class="btn ghost sm" id="hShare">شارك رابط الدخول</button></div>`;
@@ -3316,7 +3332,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '132';
+const APP_V = '133';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
