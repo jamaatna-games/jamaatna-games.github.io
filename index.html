@@ -282,6 +282,7 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
 <aside id="sideNav" aria-label="القائمة الرئيسية" aria-hidden="true">
   <div class="sh"><span>☰ القائمة</span><button class="btn ghost sm" id="menuX" aria-label="إغلاق">✕</button></div>
   <a class="mi" href="./">🏠 الرئيسية</a>
+  <button class="mi" id="menuName">👤 اسمي: <b id="menuNameV"></b> — غيّر</button>
   <details open><summary>🎮 ابدأ اللعب</summary><div class="sub">
     <button class="mi" data-new="">➕ إنشاء غرفة</button>
     <button class="mi" data-go="join">🚪 دخول غرفة برمز</button>
@@ -1025,6 +1026,7 @@ if (ready) {
   firebase.initializeApp(firebaseConfig);
   db = firebase.database();
   db.ref('.info/serverTimeOffset').on('value', s => offset = s.val() || 0);
+  if (ls.get('jm_name')) { try { db.ref('names/' + pid).set(ls.get('jm_name')); } catch(e){} }
   db.ref('banned/' + pid).on('value', s => { if (s.val()) { BANNED = true; try { if (P) R(P.code).off(); } catch(e){} try { if (H) R(H.code).off(); } catch(e){} try { if (KEEP) KEEP.off(); } catch(e){} document.body.innerHTML = '<div style=\'min-height:100vh;display:grid;place-items:center;text-align:center;padding:30px\'><div><div style=\'font-size:64px\'>🚫</div><h1 style=\'color:#f0a08a;margin:10px 0\'>تم حظرك من الموقع</h1><p style=\'opacity:.75\'>إذا تعتقد إنه خطأ، تواصل مع صاحب الموقع.</p></div></div>'; } });
 } else $('#cfgWarn').classList.remove('hide');
 const now = () => Date.now() + offset;
@@ -1035,6 +1037,8 @@ const FF_PUBLIC = true; // لما صاحب الموقع يقول "نزلها" ت
 const COWBOY = () => { try { return localStorage.getItem('jm_cowboy') === '1'; } catch(e){ return false; } };
 const amOwner = () => { try { return !!(window.firebase && firebase.auth && isOwner(firebase.auth().currentUser)); } catch(e){ return false; } };
 let KICKED = false, BANNED = false;
+function setName(nm){ nm = (nm || '').trim().slice(0, 14); if (!nm) return false; ls.set('jm_name', nm); try { if (db) db.ref('names/' + pid).set(nm); } catch(e){} try { if (typeof P !== 'undefined' && P && P.code) R(P.code).child('players/' + pid + '/name').set(nm); } catch(e){} try { if (typeof H !== 'undefined' && H && H.code) R(H.code).child('players/' + pid + '/name').set(nm); } catch(e){} return true; }
+function changeName(){ const cur = ls.get('jm_name') || ''; const nm = prompt('اكتب اسمك الجديد (بيتغير في كل مكان، حتى اقتراحاتك القديمة):', cur); if (nm && nm.trim() && setName(nm)) { try { menuFill(); } catch(e){} try { if (typeof P !== 'undefined' && P) renderPlayer(); } catch(e){} try { alertBox('✅ صار اسمك: ' + nm.trim().slice(0, 14)); } catch(e){ } } }
 const canKick = r => amOwner() || !!(r && r.mods && r.mods[pid]);
 function pChip(r, p){
   const isMod = !!(r.mods && r.mods[p.id]);
@@ -2755,7 +2759,7 @@ $('#joinForm').onsubmit = async e => {
   const s = await R(code).child('host').get();
   if (!s.exists()) { $('#jErr').textContent = 'ما لقينا غرفة بهذا الرمز.'; return; }
   if ((await R(code).child('kicked/' + pid).get()).val()) { $('#jErr').textContent = 'صاحب الغرفة طردك من هالغرفة.'; return; }
-  ls.set('jm_name', name); countVisit(name);
+  ls.set('jm_name', name); countVisit(name); try { db.ref('names/' + pid).set(name); } catch(e){}
   const me = R(code).child('players/' + pid);
   const old = (await me.get()).val();
   await me.update({ name, on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
@@ -3366,7 +3370,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '137';
+const APP_V = '138';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3483,8 +3487,8 @@ async function sugReplies(){ try { if (!db || STAGE) return; const all = (await 
 } catch(e){} }
 async function adminSug(){
   const el = $('#adSug'); if (!el) return;
-  try { const all = Object.entries((await db.ref('sug').orderByKey().limitToLast(100).get()).val() || {}).reverse();
-    el.innerHTML = all.length ? all.map(([id, x]) => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>${esc(x.n || 'بدون اسم')}</b> <span class="muted" style="font-size:13px">${x.t ? new Date(x.t).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }) : ''}</span><div>${esc(x.txt || '')}</div>${x.ref ? '<div class="muted" style="font-size:13px">↩️ رد على رسالتك</div>' : ''}${x.reply ? `<div style="margin-top:4px;color:var(--teal)">💬 ردّك: ${esc(x.reply)}</div>` : ''}${String(x.txt || '').startsWith('[طلب للذكاء الاصطناعي]') ? (x.st ? `<div style="margin-top:6px;font-weight:800;color:${x.st === 'ok' ? 'var(--teal)' : 'var(--coral)'}">${x.st === 'ok' ? '✅ وافقت عليه، أرسله لـ Claude عشان يتنفذ' : '❌ رفضته'}</div>` : `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" data-aiok="${id}">✅ موافقة</button><button class="btn ghost sm" data-aino="${id}">❌ رفض</button></div>`) : ''}${x.pid ? `<div class="sgR" style="display:flex;gap:6px;margin-top:6px"><input data-sgin="${id}" maxlength="300" placeholder="اكتب رد يوصله..." style="flex:1;font:inherit;padding:6px 10px;border-radius:10px;border:0"><button class="btn sm" data-sgrep="${id}">💬 أرسل</button></div>` : ''}</div>${x.pid ? `<button class="btn ghost sm" data-sgban="${esc(x.pid)}" data-sgbn="${esc(x.n || "")}" style="color:var(--coral)" title="احظر صاحب الاقتراح">🚫</button>` : ``}<button class="btn ghost sm" data-sgdel="${id}">🗑️</button></div>`).join('') : '<p class="muted">ما فيه اقتراحات للحين</p>';
+  try { const all = Object.entries((await db.ref('sug').orderByKey().limitToLast(100).get()).val() || {}).reverse(); const names = (await db.ref('names').get()).val() || {};
+    el.innerHTML = all.length ? all.map(([id, x]) => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>${esc((x.pid && names[x.pid]) || x.n || 'بدون اسم')}</b> <span class="muted" style="font-size:13px">${x.t ? new Date(x.t).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }) : ''}</span><div>${esc(x.txt || '')}</div>${x.ref ? '<div class="muted" style="font-size:13px">↩️ رد على رسالتك</div>' : ''}${x.reply ? `<div style="margin-top:4px;color:var(--teal)">💬 ردّك: ${esc(x.reply)}</div>` : ''}${String(x.txt || '').startsWith('[طلب للذكاء الاصطناعي]') ? (x.st ? `<div style="margin-top:6px;font-weight:800;color:${x.st === 'ok' ? 'var(--teal)' : 'var(--coral)'}">${x.st === 'ok' ? '✅ وافقت عليه، أرسله لـ Claude عشان يتنفذ' : '❌ رفضته'}</div>` : `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" data-aiok="${id}">✅ موافقة</button><button class="btn ghost sm" data-aino="${id}">❌ رفض</button></div>`) : ''}${x.pid ? `<div class="sgR" style="display:flex;gap:6px;margin-top:6px"><input data-sgin="${id}" maxlength="300" placeholder="اكتب رد يوصله..." style="flex:1;font:inherit;padding:6px 10px;border-radius:10px;border:0"><button class="btn sm" data-sgrep="${id}">💬 أرسل</button></div>` : ''}</div>${x.pid ? `<button class="btn ghost sm" data-sgban="${esc(x.pid)}" data-sgbn="${esc(x.n || "")}" style="color:var(--coral)" title="احظر صاحب الاقتراح">🚫</button>` : ``}<button class="btn ghost sm" data-sgdel="${id}">🗑️</button></div>`).join('') : '<p class="muted">ما فيه اقتراحات للحين</p>';
     el.querySelectorAll('[data-sgdel]').forEach(b => b.onclick = async () => { await db.ref('sug/' + b.dataset.sgdel).remove(); adminSug(); });
     el.querySelectorAll('[data-sgban]').forEach(b => b.onclick = async () => { if (confirm('تحظر ' + (b.dataset.sgbn || 'صاحب الاقتراح') + ' من الموقع كامل؟')) { try { await db.ref('banned/' + b.dataset.sgban).set({ t: Date.now(), name: b.dataset.sgbn || '' }); alertBox('🚫 انحظر.'); adminBanned(); } catch(e){ alertBox('ما انحظر: ' + e.message); } } });
     const aiDecide = async (id, ok) => { const x = (all.find(a => a[0] === id) || [])[1]; if (!x) return;
@@ -3537,6 +3541,7 @@ function menuFill(){
     return items.length ? `<div class="lbl">${t}</div>` + items.map(g => `<button class="mi" data-new="${g.id}">${ICON[g.id] && ICON[g.id].length < 8 ? ICON[g.id] + ' ' : ''}${esc(g.name)}${g.off || hid[g.id] ? ' 👑' : ''}</button>`).join('') : ''; }).join('');
   const rest = GAMES_FULL.filter(g => ok(g) && !used.has(g.id)); if (rest.length) h += '<div class="lbl">🎯 ألعاب ثانية</div>' + rest.map(g => `<button class="mi" data-new="${g.id}">${esc(g.name)}${g.off || hid[g.id] ? ' 👑' : ''}</button>`).join('');
   const mg = $('#menuGames'); if (mg) mg.innerHTML = h;
+  const mnv = $('#menuNameV'); if (mnv) mnv.textContent = ls.get('jm_name') || 'بدون اسم'; const mn = $('#menuName'); if (mn) mn.onclick = changeName;
   const ms = $('#menuSeasons'); if (ms) { const list = Object.keys(SEASONS).filter(k => seasonActive(k) || own); ms.innerHTML = list.map(k => `<button class="mi" data-season-m="${k}">${SEASONS[k].name}</button>`).join(''); }
   const ma = $('#menuAdmin'); if (ma) ma.classList.toggle('hide', !own);
 }
