@@ -1046,6 +1046,24 @@ function doKick(code, tid, name){
   if (amOwner()) { if (confirm('تحظر ' + (name || 'هذا الشخص') + ' من الموقع كامل؟ ما بيقدر يفتح الموقع مرة ثانية.')) { db.ref('banned/' + tid).set({ t: Date.now(), name: name || '' }).catch(() => {}); R(code).update({ ['kicked/' + tid]: Date.now(), ['players/' + tid]: null }); } }
   else if (confirm('تطرد هذا اللاعب من الغرفة؟')) R(code).update({ ['kicked/' + tid]: Date.now(), ['players/' + tid]: null });
 }
+async function adminActive(){
+  const el = $('#adActive'); if (!el) return;
+  try {
+    const rooms = (await db.ref('rooms').get()).val() || {};
+    const seen = {}, list = [];
+    for (const [code, r] of Object.entries(rooms)) {
+      if (!r || !r.players) continue;
+      for (const [id, pl] of Object.entries(r.players)) {
+        if (pl && pl.on === false) continue; if (seen[id]) continue; seen[id] = 1;
+        list.push({ id, name: (pl && pl.name) || 'لاعب', code });
+      }
+    }
+    if (!list.length) { el.innerHTML = '<span class="muted">ما فيه لاعبين نشطين الحين.</span>'; return; }
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 8px"><span class="muted">${list.length} لاعب الحين في الغرف</span><button class="btn ghost sm" id="adActiveR">🔄 حدّث</button></div>` + list.slice(0, 80).map(p => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff14"><span>${esc(p.name)} <span class="muted" style="font-size:12px">غرفة ${esc(p.code)}</span></span><button class="btn ghost sm" data-aban="${esc(p.id)}" data-aname="${esc(p.name)}" style="color:var(--coral)">🚫 احظر</button></div>`).join('');
+    const rf = $('#adActiveR'); if (rf) rf.onclick = adminActive;
+    el.querySelectorAll('[data-aban]').forEach(b => b.onclick = async () => { if (confirm('تحظر ' + (b.dataset.aname || 'هذا الشخص') + ' من الموقع كامل؟')) { try { await db.ref('banned/' + b.dataset.aban).set({ t: Date.now(), name: b.dataset.aname || '' }); b.closest('div').remove(); adminBanned(); } catch(e){ alertBox('ما انحظر: ' + e.message); } } });
+  } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل اللاعبين.</span>'; }
+}
 async function adminBanned(){
   const el = $('#adBan'); if (!el) return;
   try {
@@ -1833,6 +1851,7 @@ function adminPage(){
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
       <div class="panel" style="margin-top:14px"><h3>🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف في الموقع (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p><textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
+      <div class="panel" style="margin-top:14px"><h3>🎮 اللاعبين النشطين الحين</h3><p class="muted" style="margin:0 0 8px;font-size:13px">كل اللاعبين في كل الغرف الحين. تقدر تحظر أي واحد مباشرة.</p><div id="adActive"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🚫 المحظورين من الموقع</h3><div id="adBan"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>💡 اقتراحات الزوار</h3><div id="adSug"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>❓ سؤال الأسبوع</h3><div id="adWq"><span class="muted">نحمّل...</span></div></div>
@@ -1845,7 +1864,7 @@ function adminPage(){
       const who = (u.email || '').split('@')[0] || 'الأدمن';
       try { await db.ref('sug').push({ n: '🤖 ' + who, txt: ('[طلب للذكاء الاصطناعي] ' + t).slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🤖 طلب للذكاء الاصطناعي', message: who + ': ' + t.slice(0, 300), tags: ['robot'], click: 'https://jamaatna-games.github.io/?p=admin', actions: [{ action: 'view', label: '✅❌ افتح للموافقة أو الرفض', url: 'https://jamaatna-games.github.io/?p=admin' }] }) }).catch(() => {}); } catch(e){} $('#aiT').value = ''; $('#aiM').textContent = '✅ وصل الطلب'; adminSug(); }
       catch(e){ $('#aiM').textContent = 'ما انرسل، جرب مرة ثانية'; } bS.disabled = false; }; }
-    adminSug(); adminBanned(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminSug(); adminBanned(); adminActive(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -3347,7 +3366,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '135';
+const APP_V = '136';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
