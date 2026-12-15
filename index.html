@@ -1025,6 +1025,7 @@ if (ready) {
   firebase.initializeApp(firebaseConfig);
   db = firebase.database();
   db.ref('.info/serverTimeOffset').on('value', s => offset = s.val() || 0);
+  db.ref('banned/' + pid).on('value', s => { if (s.val()) { BANNED = true; try { if (P) R(P.code).off(); } catch(e){} try { if (H) R(H.code).off(); } catch(e){} try { if (KEEP) KEEP.off(); } catch(e){} document.body.innerHTML = '<div style=\'min-height:100vh;display:grid;place-items:center;text-align:center;padding:30px\'><div><div style=\'font-size:64px\'>🚫</div><h1 style=\'color:#f0a08a;margin:10px 0\'>تم حظرك من الموقع</h1><p style=\'opacity:.75\'>إذا تعتقد إنه خطأ، تواصل مع صاحب الموقع.</p></div></div>'; } });
 } else $('#cfgWarn').classList.remove('hide');
 const now = () => Date.now() + offset;
 const R = code => db.ref('rooms/' + code);
@@ -1033,15 +1034,28 @@ const R = code => db.ref('rooms/' + code);
 const FF_PUBLIC = true; // لما صاحب الموقع يقول "نزلها" تصير true
 const COWBOY = () => { try { return localStorage.getItem('jm_cowboy') === '1'; } catch(e){ return false; } };
 const amOwner = () => { try { return !!(window.firebase && firebase.auth && isOwner(firebase.auth().currentUser)); } catch(e){ return false; } };
-let KICKED = false;
+let KICKED = false, BANNED = false;
 const canKick = r => amOwner() || !!(r && r.mods && r.mods[pid]);
 function pChip(r, p){
   const isMod = !!(r.mods && r.mods[p.id]);
   const showKick = canKick(r) && p.id !== r.host && p.id !== pid;
   const showMod = amOwner() && p.id !== r.host && p.id !== pid;
-  return `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}${p.id === r.host ? ' 👑' : ''}${isMod ? ' 🛡️' : ''}${showMod ? `<button data-mod="${p.id}" title="صلاحية الطرد" style="margin-inline-start:6px;border:0;background:#ffffff22;color:inherit;border-radius:8px;cursor:pointer;font:inherit;padding:1px 7px">${isMod ? '★' : '☆'}</button>` : ''}${showKick ? `<button data-kick="${p.id}" title="اطرد" style="margin-inline-start:4px;border:0;background:var(--coral);color:#2a1600;border-radius:8px;cursor:pointer;font:inherit;padding:1px 8px;font-weight:900">✕</button>` : ''}</span>`;
+  return `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}${p.id === r.host ? ' 👑' : ''}${isMod ? ' 🛡️' : ''}${showMod ? `<button data-mod="${p.id}" title="صلاحية الطرد" style="margin-inline-start:6px;border:0;background:#ffffff22;color:inherit;border-radius:8px;cursor:pointer;font:inherit;padding:1px 7px">${isMod ? '★' : '☆'}</button>` : ''}${showKick ? `<button data-kick="${p.id}" data-kname="${esc(p.name)}" title="اطرد" style="margin-inline-start:4px;border:0;background:var(--coral);color:#2a1600;border-radius:8px;cursor:pointer;font:inherit;padding:1px 8px;font-weight:900">✕</button>` : ''}</span>`;
 }
-function doKick(code, tid){ if (confirm('تطرد هذا اللاعب من الغرفة؟')) R(code).update({ ['kicked/' + tid]: Date.now(), ['players/' + tid]: null }); }
+function doKick(code, tid, name){
+  if (amOwner()) { if (confirm('تحظر ' + (name || 'هذا الشخص') + ' من الموقع كامل؟ ما بيقدر يفتح الموقع مرة ثانية.')) { db.ref('banned/' + tid).set({ t: Date.now(), name: name || '' }).catch(() => {}); R(code).update({ ['kicked/' + tid]: Date.now(), ['players/' + tid]: null }); } }
+  else if (confirm('تطرد هذا اللاعب من الغرفة؟')) R(code).update({ ['kicked/' + tid]: Date.now(), ['players/' + tid]: null });
+}
+async function adminBanned(){
+  const el = $('#adBan'); if (!el) return;
+  try {
+    const v = (await db.ref('banned').get()).val() || {};
+    const ids = Object.keys(v);
+    if (!ids.length) { el.innerHTML = '<span class="muted">ما فيه محظورين.</span>'; return; }
+    el.innerHTML = ids.map(id => { const b = v[id] || {}, nm = (typeof b === 'object' ? b.name : '') || 'بدون اسم'; return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff14"><span>🚫 ${esc(nm)} <span class="muted" style="font-size:12px">(${esc(id)})</span></span><button class="btn ghost sm" data-unban="${esc(id)}">فك الحظر</button></div>`; }).join('');
+    el.querySelectorAll('[data-unban]').forEach(b => b.onclick = async () => { await db.ref('banned/' + b.dataset.unban).remove(); adminBanned(); });
+  } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل المحظورين.</span>'; }
+}
 function toggleMod(code, room, tid){ if (!amOwner()) return; const cur = (room.mods || {})[tid]; R(code).child('mods/' + tid).set(cur ? null : true); }
 function renderGrid(){
 const OWN = amOwner(), hidC = (() => { try { return CFG.hidden || {}; } catch(e){ return {}; } })(), LIST = OWN ? GAMES_FULL : GAMES.filter(g => !g.off);
@@ -1167,7 +1181,7 @@ function podiumHtml(r){
   return `<p class="big">🏆 الفايز: ${esc(t[0]?.name || '-')}</p><div class="podium">${cell(t[1], 'p2')}${cell(t[0], 'p1')}${cell(t[2], 'p3')}</div>`;
 }
 
-function renderHost(){ applyTeamNames(H && H.room);
+function renderHost(){ if (BANNED) return; applyTeamNames(H && H.room);
   if (!H.tv) return;
   const r = H.room, ps = players(r), el = $('#v-host');
   const g = r.game ? gameOf(r.game) : { name: 'غرفة جديدة', min: 99 };
@@ -1230,7 +1244,7 @@ function bindHost(){
   on('mDay', () => R(H.code).update({ phase: 'day', deadline: now() + 120000 }));
   on('mVote', () => R(H.code).update({ phase: 'dvote', deadline: now() + 60000, votes: null }));
   on('mNight', () => R(H.code).update({ phase: 'night', deadline: now() + 60000, 'maf/round': (H.room.maf.round || 1) + 1, 'maf/night': null }));
-  document.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => doKick(H.code, b.dataset.kick));
+  document.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => doKick(H.code, b.dataset.kick, b.dataset.kname));
   document.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => toggleMod(H.code, H.room, b.dataset.mod));
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => R(H.code).update({ game: b.dataset.pick, phase: 'lobby' }));
   document.querySelectorAll('[data-tmv]').forEach(b => b.onclick = () => { const m = teamMap(H.room); R(H.code).child('tmap/' + b.dataset.tmv).set(1 - (m[b.dataset.tmv] || 0)); });
@@ -1819,6 +1833,7 @@ function adminPage(){
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
       <div class="panel" style="margin-top:14px"><h3>🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف في الموقع (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p><textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
+      <div class="panel" style="margin-top:14px"><h3>🚫 المحظورين من الموقع</h3><div id="adBan"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>💡 اقتراحات الزوار</h3><div id="adSug"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>❓ سؤال الأسبوع</h3><div id="adWq"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🟢 الغرف الشغالة الحين</h3><p class="muted" style="margin:0 0 8px">تقدر تدخل أي غرفة وتلعب معهم، حتى لو اللعبة بادية.</p><div id="adRooms"><span class="muted">نحمّل...</span></div></div>
@@ -1830,7 +1845,7 @@ function adminPage(){
       const who = (u.email || '').split('@')[0] || 'الأدمن';
       try { await db.ref('sug').push({ n: '🤖 ' + who, txt: ('[طلب للذكاء الاصطناعي] ' + t).slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🤖 طلب للذكاء الاصطناعي', message: who + ': ' + t.slice(0, 300), tags: ['robot'], click: 'https://jamaatna-games.github.io/?p=admin', actions: [{ action: 'view', label: '✅❌ افتح للموافقة أو الرفض', url: 'https://jamaatna-games.github.io/?p=admin' }] }) }).catch(() => {}); } catch(e){} $('#aiT').value = ''; $('#aiM').textContent = '✅ وصل الطلب'; adminSug(); }
       catch(e){ $('#aiM').textContent = 'ما انرسل، جرب مرة ثانية'; } bS.disabled = false; }; }
-    adminSug(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminSug(); adminBanned(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -2753,7 +2768,7 @@ setInterval(() => { try {
     H = { code: P.code, room: r, tv: false }; R(P.code).on('value', s2 => { if (H && H.code === P.code) H.room = s2.val(); }); H.timer = setInterval(hostTick, 300);
     try { notifyOwner('🔁 تبديل المضيف', 'غرفة ' + P.code + ': المضيف ما يرد، وصار ' + (((r.players || {})[pid] || {}).name || '') + ' هو المضيف', 'arrows_counterclockwise'); } catch(e){} });
 } catch(e){} }, 3000);
-function renderPlayer(){ applyTeamNames(P && P.room);
+function renderPlayer(){ if (BANNED) return; applyTeamNames(P && P.room);
   const r = P.room, el = $('#v-play');
   if (!r) { el.innerHTML = '<p class="big">الغرفة انتهت</p>'; return; }
   if (r.kicked && r.kicked[pid]) { KICKED = true; try { R(P.code).off(); } catch(e){} try { if (KEEP) KEEP.off(); } catch(e){} el.innerHTML = '<div class="panel center"><p class="big">🚫 صاحب الغرفة طردك من الغرفة</p><p class="muted">تقدر تدخل غرفة ثانية.</p><p style="margin-top:14px"><button class="btn" data-go="home">الرئيسية</button></p></div>'; return; }
@@ -2812,7 +2827,7 @@ function renderPlayer(){ applyTeamNames(P && P.room);
   const rc = el.querySelector('.rolecard'); if (rc) rc.onclick = () => { P.showRole = !P.showRole; renderPlayer(); };
   wBind(); hBind(); mdBind(); if (r.game === 'draw') drawBind(r); if (r.game === 'agent') agBind(r); sjBind(r); if (r.game === 'ff') ffBind(r); if (r.game === 't10') t10Bind(r); if (r.game === 'pic') picBind(r); if (r.game === 'huroof') hrBind(r);
   el.querySelectorAll('[data-hv]').forEach(btn => btn.onclick = () => R(P.code).child(`hv/${r.round}/${btn.dataset.hv}/${pid}`).set(+btn.dataset.x));
-  document.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => doKick(P.code, b.dataset.kick));
+  document.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => doKick(P.code, b.dataset.kick, b.dataset.kname));
   document.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => toggleMod(P.code, P.room, b.dataset.mod));
   const tb = $('#tapBtn'); if (tb) { P.taps = 0; P.sent = 0; tb.addEventListener('pointerdown', tap); }
 }
@@ -3332,7 +3347,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '133';
+const APP_V = '135';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
