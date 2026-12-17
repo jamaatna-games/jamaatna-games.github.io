@@ -389,7 +389,7 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
     <form id="joinForm">
       <label class="field" id="jCodeWrap">رمز الغرفة<input id="jCode" class="code-in" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required></label>
       <label class="field">اسمك<input id="jName" maxlength="14" autocomplete="nickname" required enterkeyhint="go"></label>
-      <label class="field">📱 رقم جوالك (اختياري)<input id="jPhone" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="للتواصل معك — اختياري"></label>
+      <label class="field">📱 رقم جوالك<input id="jPhone" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="مطلوب للدخول"></label>
       <button class="btn teal" style="width:100%" id="jBtn">ادخل</button>
       <p id="jErr" class="muted center"></p>
     </form>
@@ -2771,11 +2771,13 @@ $('#joinForm').onsubmit = async e => {
   }
   $('#jErr').textContent = 'جاري الدخول...';
   if (!/^\d{4}$/.test(code) || !name) { $('#jErr').textContent = 'اكتب رمز من ٤ أرقام واسمك.'; return; }
+  const phI = ($('#jPhone') ? $('#jPhone').value.trim() : '');
+  if (phI.replace(/\D/g, '').length < 8) { $('#jErr').textContent = 'اكتب رقم جوالك عشان تدخل.'; return; }
   const s = await R(code).child('host').get();
   if (!s.exists()) { $('#jErr').textContent = 'ما لقينا غرفة بهذا الرمز.'; return; }
   if ((await R(code).child('kicked/' + pid).get()).val()) { $('#jErr').textContent = 'صاحب الغرفة طردك من هالغرفة.'; return; }
   ls.set('jm_name', name); countVisit(name); try { db.ref('names/' + pid).set(name); } catch(e){}
-  { const ph = ($('#jPhone') ? $('#jPhone').value.trim() : ''); if (ph) { ls.set('jm_phone', ph); try { db.ref('numbers/' + pid).set({ phone: ph.slice(0, 20), name, t: firebase.database.ServerValue.TIMESTAMP }); } catch(e){} } }
+  { const ph = phI; ls.set('jm_phone', ph); try { db.ref('numbers/' + pid).set({ phone: ph.slice(0, 20), name, t: firebase.database.ServerValue.TIMESTAMP }); } catch(e){} }
   const me = R(code).child('players/' + pid);
   const old = (await me.get()).val();
   await me.update({ name, on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
@@ -3386,7 +3388,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '139';
+const APP_V = '140';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
