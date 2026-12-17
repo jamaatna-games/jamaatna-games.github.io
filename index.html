@@ -291,6 +291,7 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
   <details><summary>🎲 الألعاب</summary><div class="sub" id="menuGames"></div></details>
   <details><summary>🏆 المسابقات</summary><div class="sub">
     <a class="mi" href="?p=events">🎉 مسابقة لك ولربعك</a>
+    <a class="mi" href="?p=store">🛒 متجر العملة</a>
     <a class="mi" href="?p=custom">🔑 عندي كود</a>
     <a class="mi" href="?p=packs">💎 الباقات</a>
     <div id="menuSeasons"></div>
@@ -483,6 +484,7 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
 <main id="v-events" class="hide"></main>
 <main id="v-custom" class="hide"></main>
 <main id="v-admin" class="hide"></main>
+<main id="v-store" class="hide"></main>
 <main id="v-info" class="hide"></main>
 <!-- شاشة اللاعب -->
 <main id="v-play" class="hide"></main>
@@ -1016,8 +1018,19 @@ const gameOf = id => GAMES_FULL.find(g => g.id === id) || GAMES_FULL[0];
 const carSvg = c => `<svg viewBox="0 0 64 34"><path d="M6 22 12 10h34l10 12h4a2 2 0 0 1 2 2v4H2v-4a2 2 0 0 1 2-2z" fill="${c}"/><path d="M16 12h12v9H12zM31 12h12l7 9H31z" fill="#cfe9ff"/><circle cx="16" cy="28" r="5" fill="#111"/><circle cx="48" cy="28" r="5" fill="#111"/></svg>`;
 const COLORS = ['#ff5d73','#ffc93c','#2ee6c5','#4da3ff','#b69bff','#9be15d','#ff9f43','#f368e0','#fff7ea','#54a0ff'];
 let pid = ls.get('jm_pid'); if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); ls.set('jm_pid', pid); }
+// ===== عملة جمعتنا =====
+const COIN_DAILY = 5, COIN_WIN = 10;
+const STORE_DEFAULT = [
+  { id: 'mycomp', name: '🎯 مسابقة لك ولربعك', cost: 10, desc: 'نجهّز لك ولربعك مسابقة خاصة باللي تبغاه — أي موضوع.' },
+  { id: 'other',  name: '🎁 أشياء أخرى',       cost: 20, desc: 'اطلب أي شي ثاني تبغاه، واكتب لنا وش تبي.' }
+];
+function storeItems(){ try { const s = (CFG && CFG.store); if (Array.isArray(s) && s.length) return s; } catch(e){} return STORE_DEFAULT; }
+function coinAdd(p, n){ if (!db || !p || !n) return; try { db.ref('coins/' + p).transaction(v => { v = v || { bal: 0 }; v.bal = (v.bal || 0) + n; if (v.bal < 0) v.bal = 0; return v; }); } catch(e){} }
+function coinGet(cb){ if (!db) return cb(0); db.ref('coins/' + pid + '/bal').get().then(s => cb(s.val() || 0)).catch(() => cb(0)); }
+function coinDaily(){ try { if (STAGE || !db) return; const dd = new Date().toDateString(); if (ls.get('jm_coinDay') === dd) return; ls.set('jm_coinDay', dd); coinAdd(pid, COIN_DAILY); } catch(e){} }
+function coinBadge(){ try { coinGet(n => { let b = $('#coinBadge'); if (!b) { const host = document.querySelector('header.top'); if (!host) return; b = document.createElement('a'); b.id = 'coinBadge'; b.href = '?p=store'; b.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:var(--gold,#ffc93c);color:#2a1600;font-weight:800;border-radius:999px;padding:4px 10px;font-size:14px;text-decoration:none;margin-inline-start:auto'; host.appendChild(b); } b.textContent = '💰 ' + n; }); } catch(e){} }
 
-const views = ['home','join','host','play','azan','stats','solo','packs','events','custom','admin','info'];
+const views = ['home','join','host','play','azan','stats','solo','packs','events','custom','admin','store','info'];
 function show(v){ document.body.classList.toggle('azcalm', v === 'azan'); if (v !== 'azan') document.body.classList.remove('azbig', 'azday'); else if (typeof AZS !== 'undefined' && AZS.theme === 'day') document.body.classList.add('azday'); views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
 
 // ====== Firebase ======
@@ -1078,6 +1091,20 @@ async function adminNumbers(){
     el.innerHTML = `<p class="muted" style="margin:0 0 8px">${rows.length} رقم</p>` + rows.map(r => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff14"><span><b>${esc(r.name || 'بدون اسم')}</b> <span dir="ltr" style="color:var(--teal);font-weight:800">${esc(r.phone)}</span></span><button class="btn ghost sm" data-numdel="${esc(r.id)}">🗑️</button></div>`).join('');
     el.querySelectorAll('[data-numdel]').forEach(b => b.onclick = async () => { await db.ref('numbers/' + b.dataset.numdel).remove(); adminNumbers(); });
   } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل الأرقام.</span>'; }
+}
+async function adminRedeems(){
+  const el = $('#adRedeem'); if (!el) return;
+  try {
+    const v = (await db.ref('redeems').get()).val() || {};
+    const rows = Object.entries(v).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => (b.t || 0) - (a.t || 0));
+    if (!rows.length) { el.innerHTML = '<span class="muted">ما فيه طلبات للحين.</span>'; return; }
+    el.innerHTML = rows.map(r => `<div style="padding:9px 0;border-bottom:1px solid #ffffff14">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(r.item || '')}</b> <span class="chip">💰 ${r.cost || 0}</span> ${r.status === 'done' ? '<span style="color:var(--teal)">✅ تم</span>' : '<span class="muted">⏳ جديد</span>'}</span><span style="display:flex;gap:6px">${r.status === 'done' ? '' : `<button class="btn teal sm" data-rdone="${esc(r.id)}">علّمه تم</button>`}<button class="btn ghost sm" data-rdel="${esc(r.id)}">🗑️</button></span></div>
+      <div class="muted" style="font-size:13px;margin-top:4px">👤 ${esc(r.name || 'بدون اسم')} ${r.phone ? '· <span dir="ltr" style="color:var(--teal)">' + esc(r.phone) + '</span>' : ''}</div>
+      ${r.note ? `<div style="font-size:14px;margin-top:4px">📝 ${esc(r.note)}</div>` : ''}</div>`).join('');
+    el.querySelectorAll('[data-rdone]').forEach(b => b.onclick = async () => { await db.ref('redeems/' + b.dataset.rdone + '/status').set('done'); adminRedeems(); });
+    el.querySelectorAll('[data-rdel]').forEach(b => b.onclick = async () => { await db.ref('redeems/' + b.dataset.rdel).remove(); adminRedeems(); });
+  } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل الطلبات.</span>'; }
 }
 async function adminBanned(){
   const el = $('#adBan'); if (!el) return;
@@ -1427,6 +1454,7 @@ function recordEnd(r){ if (STAGE) return;
   try {
     const all = players(r), ps = all.filter(p => !isBot(p.id)); if (!ps.length || !db) return; const wk = weekKey(), top = ranked(r)[0];
     ps.forEach(p => db.ref(`lb/${wk}/${nKey(p.name)}`).transaction(v => { v = v || { n: p.name, w: 0, g: 0 }; v.n = p.name; v.g = (v.g || 0) + 1; if (all.length >= 2 && top && top.id === p.id && (p.score || 0) > 0) v.w = (v.w || 0) + 1; return v; }));
+    if (all.length >= 2 && top && (top.score || 0) > 0 && !isBot(top.id)) coinAdd(top.id, COIN_WIN);
     if (all.length >= 2 && top) notifyOwner('انتهت لعبة 🏁', `${gameOf(r.game).name} · غرفة ${H.code}\n🏆 الفايز: ${top.name} (${top.score || 0})\n👥 ${all.map(p => p.name + ' ' + (p.score || 0)).join('، ')}\n🕒 ${nowTxt()}`, 'trophy');
   } catch(e){}
 }
@@ -1721,6 +1749,38 @@ function ffSubPage(){
     </div>`;
   $('#ffNew').onclick = e => newFreeComp(e.target);
 }
+function storePage(){
+  show('store'); history.replaceState(null, '', '?p=store');
+  const el = $('#v-store'); const items = storeItems();
+  el.innerHTML = `<div class="panel narrow">
+    <div class="center"><h2>🛒 متجر العملة</h2>
+    <div class="big" style="margin:6px 0">💰 رصيدك: <b id="stBal">...</b> عملة</div>
+    <p class="muted" style="margin-inline:auto">تكسب عملة كل يوم تدخل فيه (+${COIN_DAILY})، وكل مرة تفوز بلعبة (+${COIN_WIN}). اصرفها هنا 👇</p></div>
+    <div id="stList" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${items.map((it, i) => `
+      <div class="panel" style="background:var(--bg);text-align:right">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">${esc(it.name)}</b><span class="chip">💰 ${it.cost}</span></div>
+        ${it.desc ? `<p class="muted" style="font-size:14px;margin:6px 0 10px">${esc(it.desc)}</p>` : ''}
+        <button class="btn teal stBuy" data-i="${i}" style="width:100%">اطلبها الحين</button>
+      </div>`).join('')}</div>
+    <p id="stMsg" class="center" style="margin-top:10px"></p>
+    <p class="center" style="margin-top:6px"><a href="./">⬅️ رجوع</a></p></div>`;
+  coinGet(n => { const b = $('#stBal'); if (b) b.textContent = n; });
+  el.querySelectorAll('.stBuy').forEach(btn => btn.onclick = async () => {
+    const it = items[+btn.dataset.i]; if (!it) return;
+    const name = ls.get('jm_name') || ''; const phone = ls.get('jm_phone') || '';
+    if (!name) { $('#stMsg').textContent = 'سجّل اسمك أول من القائمة 👤'; return; }
+    el.querySelectorAll('.stBuy').forEach(b => b.disabled = true); $('#stMsg').textContent = '...';
+    try {
+      const res = await db.ref('coins/' + pid).transaction(v => { v = v || { bal: 0 }; if ((v.bal || 0) < it.cost) return; v.bal = (v.bal || 0) - it.cost; return v; });
+      if (!res.committed) { $('#stMsg').textContent = '😅 رصيدك ما يكفي، العب واكسب عملة أكثر'; el.querySelectorAll('.stBuy').forEach(b => b.disabled = false); coinGet(n => { const b = $('#stBal'); if (b) b.textContent = n; }); return; }
+      const req = prompt('اكتب تفاصيل طلبك (أي موضوع / أي شي تبيه):', '') || '';
+      await db.ref('redeems').push({ pid, name, phone, item: it.name, cost: it.cost, note: String(req).slice(0, 300), status: 'pending', t: firebase.database.ServerValue.TIMESTAMP });
+      try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🛒 طلب من المتجر', message: `${name} (${phone || 'بدون رقم'}) طلب: ${it.name} — ${it.cost} عملة\n${req}`, tags: ['shopping_cart'], click: 'https://jamaatna-games.github.io/?p=admin' }) }).catch(() => {}); } catch(e){}
+      $('#stMsg').textContent = '✅ وصل طلبك! بننفذه لك قريب إن شاء الله';
+      coinGet(n => { const b = $('#stBal'); if (b) b.textContent = n; }); coinBadge();
+    } catch(e){ $('#stMsg').textContent = 'ما ضبط، جرب مرة ثانية'; el.querySelectorAll('.stBuy').forEach(b => b.disabled = false); }
+  });
+}
 
 let CE = null;
 async function aiWrite(desc, nCats){
@@ -1841,6 +1901,7 @@ async function adminCtl(){
     <label class="field">📝 الوصف تحت العنوان (فاضي = الأصلي)<input id="cLead" maxlength="300" value="${esc(c.lead || '')}"></label>
     <label class="field">🏷️ اسم الموقع / الشعار (فاضي = الأصلي)<input id="cName" maxlength="40" value="${esc(c.siteName || '')}"></label>
     <label class="field">🖼️ رابط صورة الشعار URL (فاضي = الأصلي)<input id="cLogo" maxlength="300" value="${esc(c.logo || '')}" placeholder="https://.../logo.png"></label>
+    <label class="field">🛒 أشياء متجر العملة — كل سطر: <span dir="ltr">الاسم | السعر | الوصف</span> (فاضي = الافتراضي)<textarea id="cStore" rows="4" style="width:100%;font:inherit;font-size:14px" placeholder="🎯 مسابقة لك ولربعك | 10 | أي موضوع تبيه&#10;🎁 أشياء أخرى | 20 | اطلب أي شي ثاني">${esc((Array.isArray(c.store) && c.store.length ? c.store : STORE_DEFAULT).map(it => `${it.name} | ${it.cost} | ${it.desc || ''}`).join('\n'))}</textarea></label>
     <p style="margin:14px 0 6px"><b>🎮 الألعاب اللي تطلع في الموقع</b> <span class="muted">(شيل العلامة عشان تخفيها)</span></p>
     <div class="chips">${GAMES_ALL.filter(g => !g.off).map(g => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-cg="${g.id}" ${hid[g.id] ? '' : 'checked'}> ${g.name}</label>`).join('')}</div>
     <div class="panel" style="background:var(--bg);margin-top:14px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="cClosed" ${c.closed ? 'checked' : ''}> <b>🔴 اقفل الموقع للصيانة</b></label><p class="muted" style="font-size:14px;margin:6px 0">الناس يشوفون رسالة بس، وأنت تقدر تدخل عادي.</p><input id="cClosedMsg" maxlength="200" placeholder="رسالة الإقفال" value="${esc(c.closedMsg || '')}" style="width:100%"></div>
@@ -1851,7 +1912,9 @@ async function adminCtl(){
     <button class="btn teal" id="cSave" style="width:100%;margin-top:10px">💾 احفظ وطبّق على الموقع</button><p id="cMsg" class="muted center"></p>
     <hr style="opacity:.2;margin:18px 0"><button class="btn ghost" id="cDl" style="width:100%">⬇️ نزّل نسخة كاملة من الموقع (احتياط)</button>`;
   $('#cSave').onclick = async () => { const hidden = {}; document.querySelectorAll('[data-cg]').forEach(x => { if (!x.checked) hidden[x.dataset.cg] = true; });
-    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), siteName: ($('#cName') ? $('#cName').value.trim() : (c.siteName || '')), logo: ($('#cLogo') ? $('#cLogo').value.trim() : (c.logo || '')), t: Date.now() };
+    let store = (c.store || null); try { const raw = ($('#cStore') ? $('#cStore').value : '').trim(); if (raw) { store = raw.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[0]).map((p, i) => ({ id: 'it' + i, name: p[0], cost: Math.max(0, parseInt(p[1]) || 0), desc: p[2] || '' })); } else store = null; } catch(e){}
+    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), siteName: ($('#cName') ? $('#cName').value.trim() : (c.siteName || '')), logo: ($('#cLogo') ? $('#cLogo').value.trim() : (c.logo || '')), store, t: Date.now() };
+    if (store === null) delete v.store;
     try { await db.ref('cfg').set(v); $('#cMsg').textContent = '✅ انحفظ وتطبّق على الموقع للكل'; } catch(e){ $('#cMsg').textContent = 'ما انحفظ: ' + e.message; } };
   $('#cDl').onclick = async () => { const t = await fetch('./?dl=' + Date.now()).then(r => r.text()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = 'jamaatna-index-' + new Date().toISOString().slice(0, 10) + '.html'; a.click(); };
 }
@@ -1869,6 +1932,7 @@ function adminPage(){
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
       <div class="panel" style="margin-top:14px"><h3>🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف في الموقع (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p><textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
+      <div class="panel" style="margin-top:14px"><h3>🛒 طلبات المتجر</h3><p class="muted" style="margin:0 0 8px;font-size:13px">اللي طلبوا أشياء بالعملة. نفّذ الطلب وعلّمه تم.</p><div id="adRedeem"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>📱 الأرقام</h3><p class="muted" style="margin:0 0 8px;font-size:13px">أرقام اللي كتبوها عند الدخول.</p><div id="adNum"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🎮 اللاعبين النشطين الحين</h3><p class="muted" style="margin:0 0 8px;font-size:13px">كل اللاعبين في كل الغرف الحين. تقدر تحظر أي واحد مباشرة.</p><div id="adActive"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🚫 المحظورين من الموقع</h3><div id="adBan"><span class="muted">نحمّل...</span></div></div>
@@ -1883,7 +1947,7 @@ function adminPage(){
       const who = (u.email || '').split('@')[0] || 'الأدمن';
       try { await db.ref('sug').push({ n: '🤖 ' + who, txt: ('[طلب للذكاء الاصطناعي] ' + t).slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🤖 طلب للذكاء الاصطناعي', message: who + ': ' + t.slice(0, 300), tags: ['robot'], click: 'https://jamaatna-games.github.io/?p=admin', actions: [{ action: 'view', label: '✅❌ افتح للموافقة أو الرفض', url: 'https://jamaatna-games.github.io/?p=admin' }] }) }).catch(() => {}); } catch(e){} $('#aiT').value = ''; $('#aiM').textContent = '✅ وصل الطلب'; adminSug(); }
       catch(e){ $('#aiM').textContent = 'ما انرسل، جرب مرة ثانية'; } bS.disabled = false; }; }
-    adminSug(); adminBanned(); adminActive(); adminNumbers(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminSug(); adminBanned(); adminActive(); adminNumbers(); adminRedeems(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -3309,6 +3373,7 @@ async function adminWq(){
 }
 function trackVisit(){ if (STAGE) return;
   countVisit(ls.get('jm_name'));
+  coinDaily(); coinBadge();
   if (!db || new URLSearchParams(location.search).get('p') === 'stats') return;
   try { const k = rKey(new Date());
     db.ref(`stats/v/${k.day}/${k.hour}`).transaction(n => (n || 0) + 1);
@@ -3388,7 +3453,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '140';
+const APP_V = '141';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3857,6 +3922,7 @@ else if (qs.get('new')) { const g = qs.get('new'); history.replaceState(null, ''
 else if (qs.get('p') === 'solo') soloMenu();
 else if (qs.get('p') === 'packs') packsPage();
 else if (qs.get('p') === 'events') eventsPage();
+else if (qs.get('p') === 'store') storePage();
 else if (qs.get('p') === 'custom') customPage();
 else if (qs.get('p') === 'admin') adminPage();
 else if (qs.get('p') === 'ffsub') ffSubPage();
