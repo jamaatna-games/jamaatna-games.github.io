@@ -389,6 +389,7 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
     <form id="joinForm">
       <label class="field" id="jCodeWrap">رمز الغرفة<input id="jCode" class="code-in" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required></label>
       <label class="field">اسمك<input id="jName" maxlength="14" autocomplete="nickname" required enterkeyhint="go"></label>
+      <label class="field">📱 رقم جوالك (اختياري)<input id="jPhone" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="للتواصل معك — اختياري"></label>
       <button class="btn teal" style="width:100%" id="jBtn">ادخل</button>
       <p id="jErr" class="muted center"></p>
     </form>
@@ -1067,6 +1068,16 @@ async function adminActive(){
     const rf = $('#adActiveR'); if (rf) rf.onclick = adminActive;
     el.querySelectorAll('[data-aban]').forEach(b => b.onclick = async () => { if (confirm('تحظر ' + (b.dataset.aname || 'هذا الشخص') + ' من الموقع كامل؟')) { try { await db.ref('banned/' + b.dataset.aban).set({ t: Date.now(), name: b.dataset.aname || '' }); b.closest('div').remove(); adminBanned(); } catch(e){ alertBox('ما انحظر: ' + e.message); } } });
   } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل اللاعبين.</span>'; }
+}
+async function adminNumbers(){
+  const el = $('#adNum'); if (!el) return;
+  try {
+    const v = (await db.ref('numbers').get()).val() || {};
+    const rows = Object.entries(v).map(([id, x]) => ({ id, phone: (x && x.phone) || '', name: (x && x.name) || '', t: (x && x.t) || 0 })).filter(r => r.phone).sort((a, b) => (b.t || 0) - (a.t || 0));
+    if (!rows.length) { el.innerHTML = '<span class="muted">ما فيه أرقام للحين.</span>'; return; }
+    el.innerHTML = `<p class="muted" style="margin:0 0 8px">${rows.length} رقم</p>` + rows.map(r => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff14"><span><b>${esc(r.name || 'بدون اسم')}</b> <span dir="ltr" style="color:var(--teal);font-weight:800">${esc(r.phone)}</span></span><button class="btn ghost sm" data-numdel="${esc(r.id)}">🗑️</button></div>`).join('');
+    el.querySelectorAll('[data-numdel]').forEach(b => b.onclick = async () => { await db.ref('numbers/' + b.dataset.numdel).remove(); adminNumbers(); });
+  } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل الأرقام.</span>'; }
 }
 async function adminBanned(){
   const el = $('#adBan'); if (!el) return;
@@ -1792,6 +1803,7 @@ function applyCfg(c){
   const h1 = document.querySelector('#v-home .hero h1'), ld = document.querySelector('#v-home .hero .lead');
   if (h1) { h1.dataset.o = h1.dataset.o || h1.textContent; h1.textContent = CFG.title || h1.dataset.o; }
   if (ld) { ld.dataset.o = ld.dataset.o || ld.textContent; ld.textContent = CFG.lead || ld.dataset.o; }
+  try { const lg = document.querySelector('header.top .logo'); if (lg) { const img = lg.querySelector('img'); const txt = [...lg.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!lg.dataset.o && txt) lg.dataset.o = txt.textContent; if (img && !lg.dataset.oi) lg.dataset.oi = img.getAttribute('src'); if (txt) txt.textContent = CFG.siteName ? ' ' + CFG.siteName + ' ' : (lg.dataset.o || txt.textContent); if (img) img.src = CFG.logo || lg.dataset.oi || img.src; } } catch(e){}
   let bn = $('#cfgBanner'); if (!bn) { bn = document.createElement('div'); bn.id = 'cfgBanner'; bn.style.cssText = 'background:var(--gold);color:#2a1600;text-align:center;padding:10px 14px;font-weight:800;font-size:16px'; document.body.prepend(bn); }
   bn.textContent = CFG.banner || ''; bn.style.display = CFG.banner ? '' : 'none';
   let cl = $('#cfgClosed'); const owner = window.firebase && firebase.auth && isOwner(firebase.auth().currentUser);
@@ -1827,6 +1839,8 @@ async function adminCtl(){
     <label class="field">📢 شريط إعلان فوق الموقع (اتركه فاضي عشان يختفي)<input id="cBanner" maxlength="200" value="${esc(c.banner || '')}"></label>
     <label class="field">🏠 العنوان الكبير في الرئيسية (فاضي = الأصلي)<input id="cTitle" maxlength="100" value="${esc(c.title || '')}"></label>
     <label class="field">📝 الوصف تحت العنوان (فاضي = الأصلي)<input id="cLead" maxlength="300" value="${esc(c.lead || '')}"></label>
+    <label class="field">🏷️ اسم الموقع / الشعار (فاضي = الأصلي)<input id="cName" maxlength="40" value="${esc(c.siteName || '')}"></label>
+    <label class="field">🖼️ رابط صورة الشعار URL (فاضي = الأصلي)<input id="cLogo" maxlength="300" value="${esc(c.logo || '')}" placeholder="https://.../logo.png"></label>
     <p style="margin:14px 0 6px"><b>🎮 الألعاب اللي تطلع في الموقع</b> <span class="muted">(شيل العلامة عشان تخفيها)</span></p>
     <div class="chips">${GAMES_ALL.filter(g => !g.off).map(g => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-cg="${g.id}" ${hid[g.id] ? '' : 'checked'}> ${g.name}</label>`).join('')}</div>
     <div class="panel" style="background:var(--bg);margin-top:14px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="cClosed" ${c.closed ? 'checked' : ''}> <b>🔴 اقفل الموقع للصيانة</b></label><p class="muted" style="font-size:14px;margin:6px 0">الناس يشوفون رسالة بس، وأنت تقدر تدخل عادي.</p><input id="cClosedMsg" maxlength="200" placeholder="رسالة الإقفال" value="${esc(c.closedMsg || '')}" style="width:100%"></div>
@@ -1837,7 +1851,7 @@ async function adminCtl(){
     <button class="btn teal" id="cSave" style="width:100%;margin-top:10px">💾 احفظ وطبّق على الموقع</button><p id="cMsg" class="muted center"></p>
     <hr style="opacity:.2;margin:18px 0"><button class="btn ghost" id="cDl" style="width:100%">⬇️ نزّل نسخة كاملة من الموقع (احتياط)</button>`;
   $('#cSave').onclick = async () => { const hidden = {}; document.querySelectorAll('[data-cg]').forEach(x => { if (!x.checked) hidden[x.dataset.cg] = true; });
-    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), t: Date.now() };
+    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), siteName: ($('#cName') ? $('#cName').value.trim() : (c.siteName || '')), logo: ($('#cLogo') ? $('#cLogo').value.trim() : (c.logo || '')), t: Date.now() };
     try { await db.ref('cfg').set(v); $('#cMsg').textContent = '✅ انحفظ وتطبّق على الموقع للكل'; } catch(e){ $('#cMsg').textContent = 'ما انحفظ: ' + e.message; } };
   $('#cDl').onclick = async () => { const t = await fetch('./?dl=' + Date.now()).then(r => r.text()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = 'jamaatna-index-' + new Date().toISOString().slice(0, 10) + '.html'; a.click(); };
 }
@@ -1855,6 +1869,7 @@ function adminPage(){
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
       <div class="panel" style="margin-top:14px"><h3>🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف في الموقع (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p><textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
+      <div class="panel" style="margin-top:14px"><h3>📱 الأرقام</h3><p class="muted" style="margin:0 0 8px;font-size:13px">أرقام اللي كتبوها عند الدخول.</p><div id="adNum"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🎮 اللاعبين النشطين الحين</h3><p class="muted" style="margin:0 0 8px;font-size:13px">كل اللاعبين في كل الغرف الحين. تقدر تحظر أي واحد مباشرة.</p><div id="adActive"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🚫 المحظورين من الموقع</h3><div id="adBan"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>💡 اقتراحات الزوار</h3><div id="adSug"><span class="muted">نحمّل...</span></div></div>
@@ -1868,7 +1883,7 @@ function adminPage(){
       const who = (u.email || '').split('@')[0] || 'الأدمن';
       try { await db.ref('sug').push({ n: '🤖 ' + who, txt: ('[طلب للذكاء الاصطناعي] ' + t).slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🤖 طلب للذكاء الاصطناعي', message: who + ': ' + t.slice(0, 300), tags: ['robot'], click: 'https://jamaatna-games.github.io/?p=admin', actions: [{ action: 'view', label: '✅❌ افتح للموافقة أو الرفض', url: 'https://jamaatna-games.github.io/?p=admin' }] }) }).catch(() => {}); } catch(e){} $('#aiT').value = ''; $('#aiM').textContent = '✅ وصل الطلب'; adminSug(); }
       catch(e){ $('#aiM').textContent = 'ما انرسل، جرب مرة ثانية'; } bS.disabled = false; }; }
-    adminSug(); adminBanned(); adminActive(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminSug(); adminBanned(); adminActive(); adminNumbers(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -2738,7 +2753,7 @@ let P = null;
 const toLatin = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
 function goJoin(code){
   code = toLatin(code); pendingCreate = null; joinMode(false);
-  show('join'); $('#jCode').value = code; $('#jName').value = ls.get('jm_name') || ''; $('#jErr').textContent = '';
+  show('join'); $('#jCode').value = code; $('#jName').value = ls.get('jm_name') || ''; $('#jErr').textContent = ''; if ($('#jPhone')) $('#jPhone').value = ls.get('jm_phone') || '';
   if (code.length === 4 && $('#jName').value) $('#joinForm').requestSubmit();
   else if (code.length === 4) $('#jName').focus(); else $('#jCode').focus();
 }
@@ -2760,6 +2775,7 @@ $('#joinForm').onsubmit = async e => {
   if (!s.exists()) { $('#jErr').textContent = 'ما لقينا غرفة بهذا الرمز.'; return; }
   if ((await R(code).child('kicked/' + pid).get()).val()) { $('#jErr').textContent = 'صاحب الغرفة طردك من هالغرفة.'; return; }
   ls.set('jm_name', name); countVisit(name); try { db.ref('names/' + pid).set(name); } catch(e){}
+  { const ph = ($('#jPhone') ? $('#jPhone').value.trim() : ''); if (ph) { ls.set('jm_phone', ph); try { db.ref('numbers/' + pid).set({ phone: ph.slice(0, 20), name, t: firebase.database.ServerValue.TIMESTAMP }); } catch(e){} } }
   const me = R(code).child('players/' + pid);
   const old = (await me.get()).val();
   await me.update({ name, on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
@@ -3370,7 +3386,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '138';
+const APP_V = '139';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
