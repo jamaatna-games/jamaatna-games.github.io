@@ -1771,9 +1771,10 @@ function storePage(){
     if (!name) { $('#stMsg').textContent = 'سجّل اسمك أول من القائمة 👤'; return; }
     el.querySelectorAll('.stBuy').forEach(b => b.disabled = true); $('#stMsg').textContent = '...';
     try {
-      const res = await db.ref('coins/' + pid).transaction(v => { v = v || { bal: 0 }; if ((v.bal || 0) < it.cost) return; v.bal = (v.bal || 0) - it.cost; return v; });
-      if (!res.committed) { $('#stMsg').textContent = '😅 رصيدك ما يكفي، العب واكسب عملة أكثر'; el.querySelectorAll('.stBuy').forEach(b => b.disabled = false); coinGet(n => { const b = $('#stBal'); if (b) b.textContent = n; }); return; }
+      const cur = (await db.ref('coins/' + pid + '/bal').get()).val() || 0;
+      if (cur < it.cost) { $('#stMsg').textContent = '😅 رصيدك ما يكفي، العب واكسب عملة أكثر'; el.querySelectorAll('.stBuy').forEach(b => b.disabled = false); const b = $('#stBal'); if (b) b.textContent = cur; return; }
       const req = prompt('اكتب تفاصيل طلبك (أي موضوع / أي شي تبيه):', '') || '';
+      await db.ref('coins/' + pid + '/bal').set(cur - it.cost);
       await db.ref('redeems').push({ pid, name, phone, item: it.name, cost: it.cost, note: String(req).slice(0, 300), status: 'pending', t: firebase.database.ServerValue.TIMESTAMP });
       try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🛒 طلب من المتجر', message: `${name} (${phone || 'بدون رقم'}) طلب: ${it.name} — ${it.cost} عملة\n${req}`, tags: ['shopping_cart'], click: 'https://jamaatna-games.github.io/?p=admin' }) }).catch(() => {}); } catch(e){}
       $('#stMsg').textContent = '✅ وصل طلبك! بننفذه لك قريب إن شاء الله';
@@ -3453,7 +3454,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '141';
+const APP_V = '142';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
