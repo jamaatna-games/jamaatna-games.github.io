@@ -1028,6 +1028,14 @@ function storeItems(){ try { const s = (CFG && CFG.store); if (Array.isArray(s) 
 function coinAdd(p, n){ if (!db || !p || !n) return; try { db.ref('coins/' + p).transaction(v => { v = v || { bal: 0 }; v.bal = (v.bal || 0) + n; if (v.bal < 0) v.bal = 0; return v; }); } catch(e){} }
 function coinGet(cb){ if (!db) return cb(0); db.ref('coins/' + pid + '/bal').get().then(s => cb(s.val() || 0)).catch(() => cb(0)); }
 function coinDaily(){ try { if (STAGE || !db) return; const dd = new Date().toDateString(); if (ls.get('jm_coinDay') === dd) return; ls.set('jm_coinDay', dd); coinAdd(pid, COIN_DAILY); } catch(e){} }
+function waPhone(ph){ let d = String(ph || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '966' + d.slice(1); else if (!d.startsWith('966') && d.length <= 9) d = '966' + d; return 'https://wa.me/' + d; }
+function phoneGate(){ try { if (STAGE || !db) return; if (qs.get('p') === 'admin') return; if (ls.get('jm_phone')) return; if (document.getElementById('phGate')) return;
+  const o = document.createElement('div'); o.id = 'phGate'; o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(6,20,17,.97);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML = `<div class="panel narrow center" style="max-width:420px;width:100%"><h2>📱 رقم جوالك</h2><p class="muted">عشان تدخل جمعتنا وتلعب، اكتب رقم جوالك أول.</p><input id="phGI" inputmode="tel" maxlength="20" placeholder="05xxxxxxxx" style="width:100%;font:inherit;font-size:20px;text-align:center;padding:12px;border-radius:12px;border:0;margin:10px 0"><button class="btn teal" id="phGB" style="width:100%">دخول</button><p id="phGM" class="muted" style="margin-top:8px"></p></div>`;
+  document.body.appendChild(o); const inp = o.querySelector('#phGI'); try { inp.focus(); } catch(e){}
+  const go = () => { const ph = inp.value.trim(); if (ph.replace(/\D/g, '').length < 8) { o.querySelector('#phGM').textContent = 'اكتب رقم صحيح'; return; } ls.set('jm_phone', ph); try { db.ref('numbers/' + pid).set({ phone: ph.slice(0, 20), name: ls.get('jm_name') || '', t: firebase.database.ServerValue.TIMESTAMP }); } catch(e){} o.remove(); };
+  o.querySelector('#phGB').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+} catch(e){} }
 function coinBadge(){ try { coinGet(n => { let b = $('#coinBadge'); if (!b) { const host = document.querySelector('header.top'); if (!host) return; b = document.createElement('a'); b.id = 'coinBadge'; b.href = '?p=store'; b.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:var(--gold,#ffc93c);color:#2a1600;font-weight:800;border-radius:999px;padding:4px 10px;font-size:14px;text-decoration:none;margin-inline-start:auto'; host.appendChild(b); } b.textContent = '💰 ' + n; }); } catch(e){} }
 
 const views = ['home','join','host','play','azan','stats','solo','packs','events','custom','admin','store','info'];
@@ -1105,6 +1113,18 @@ async function adminRedeems(){
     el.querySelectorAll('[data-rdone]').forEach(b => b.onclick = async () => { await db.ref('redeems/' + b.dataset.rdone + '/status').set('done'); adminRedeems(); });
     el.querySelectorAll('[data-rdel]').forEach(b => b.onclick = async () => { await db.ref('redeems/' + b.dataset.rdel).remove(); adminRedeems(); });
   } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل الطلبات.</span>'; }
+}
+async function adminWins(){
+  const el = $('#adWins'); if (!el) return;
+  try {
+    const v = (await db.ref('wins').get()).val() || {};
+    const rows = Object.entries(v).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 100);
+    if (!rows.length) { el.innerHTML = '<span class="muted">ما فيه فائزين للحين.</span>'; return; }
+    el.innerHTML = rows.map(r => { const wa = waPhone(r.phone); return `<div style="padding:9px 0;border-bottom:1px solid #ffffff14">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>🏆 <b>${esc(r.name || '')}</b> <span class="muted" style="font-size:13px">· ${esc(r.gameName || '')} · ${r.t ? new Date(r.t).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }) : ''}</span></span><button class="btn ghost sm" data-wdel="${esc(r.id)}">🗑️</button></div>
+      <div style="margin-top:4px">${r.phone ? `<span dir="ltr" style="color:var(--teal);font-weight:800">${esc(r.phone)}</span> ${wa ? `<a class="btn teal sm" href="${wa}" target="_blank" rel="noopener" style="margin-inline-start:8px">💬 واتساب</a>` : ''}` : '<span class="muted">ما حط رقم</span>'}</div></div>`; }).join('');
+    el.querySelectorAll('[data-wdel]').forEach(b => b.onclick = async () => { await db.ref('wins/' + b.dataset.wdel).remove(); adminWins(); });
+  } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل الفائزين.</span>'; }
 }
 async function adminBanned(){
   const el = $('#adBan'); if (!el) return;
@@ -1454,7 +1474,8 @@ function recordEnd(r){ if (STAGE) return;
   try {
     const all = players(r), ps = all.filter(p => !isBot(p.id)); if (!ps.length || !db) return; const wk = weekKey(), top = ranked(r)[0];
     ps.forEach(p => db.ref(`lb/${wk}/${nKey(p.name)}`).transaction(v => { v = v || { n: p.name, w: 0, g: 0 }; v.n = p.name; v.g = (v.g || 0) + 1; if (all.length >= 2 && top && top.id === p.id && (p.score || 0) > 0) v.w = (v.w || 0) + 1; return v; }));
-    if (all.length >= 2 && top && (top.score || 0) > 0 && !isBot(top.id)) coinAdd(top.id, COIN_WIN);
+    if (all.length >= 2 && top && (top.score || 0) > 0 && !isBot(top.id)) { coinAdd(top.id, COIN_WIN);
+      try { db.ref('numbers/' + top.id + '/phone').get().then(s => db.ref('wins').push({ pid: top.id, name: top.name, phone: s.val() || '', game: r.game, gameName: gameOf(r.game).name, score: top.score || 0, room: H.code || '', t: firebase.database.ServerValue.TIMESTAMP })).catch(() => {}); } catch(e){} }
     if (all.length >= 2 && top) notifyOwner('انتهت لعبة 🏁', `${gameOf(r.game).name} · غرفة ${H.code}\n🏆 الفايز: ${top.name} (${top.score || 0})\n👥 ${all.map(p => p.name + ' ' + (p.score || 0)).join('، ')}\n🕒 ${nowTxt()}`, 'trophy');
   } catch(e){}
 }
@@ -1927,12 +1948,13 @@ function adminPage(){
   const au = firebase.auth();
   const off = au.onAuthStateChanged(async u => {
     off();
-    if (!u) { if (ls.get('jm_team') === '1') { teamPanel(); return; } el.innerHTML = `<div class="panel narrow center"><h2>🔐 دخول</h2><form id="adF" style="display:flex;gap:8px;margin-top:10px"><input id="adCode" type="password" autocomplete="current-password" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn">دخول</button></form><p id="adMsg" class="muted"></p><button id="adG" style="background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;opacity:.6">دخول بحساب قوقل</button></div>`;
+    if (!u) { if (ls.get('jm_team') === '1') { teamCodePanel(); return; } el.innerHTML = `<div class="panel narrow center"><h2>🔐 دخول</h2><form id="adF" style="display:flex;gap:8px;margin-top:10px"><input id="adCode" type="password" autocomplete="current-password" placeholder="الكود" style="flex:1;font:inherit;padding:12px;border-radius:12px;border:0;text-align:center"><button class="btn">دخول</button></form><p id="adMsg" class="muted"></p><button id="adG" style="background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;opacity:.6">دخول بحساب قوقل</button></div>`;
       $('#adG').onclick = () => au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(() => adminPage()).catch(e => $('#adMsg').textContent = e.message);
-      $('#adF').onsubmit = async e => { e.preventDefault(); const c = ($('#adCode').value || '').trim(); if (!c) return; $('#adMsg').textContent = '...'; let tc = null; try { tc = (await db.ref('cfg/teamCode').get()).val(); } catch(x){} if (tc && tNorm(c) && tNorm(c) === tNorm(tc)) { ls.set('jm_team', '1'); teamPanel(); return; } au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
+      $('#adF').onsubmit = async e => { e.preventDefault(); const c = ($('#adCode').value || '').trim(); if (!c) return; $('#adMsg').textContent = '...'; let tc = null; try { tc = (await db.ref('cfg/teamCode').get()).val(); } catch(x){} if (tc && tNorm(c) && tNorm(c) === tNorm(tc)) { ls.set('jm_team', '1'); teamCodePanel(); return; } au.signInWithEmailAndPassword(OWNER_ID, c).then(() => adminPage()).catch(() => { $('#adMsg').textContent = 'الكود غلط'; $('#adCode').value = ''; }); }; $('#adCode').focus(); return; }
     if (!isOwner(u)) { el.innerHTML = `<div class="panel narrow center"><p class="big">⛔ مو مسموح</p><p class="muted">هالصفحة لصاحب الموقع بس.</p><button class="btn ghost" id="adOut">خروج</button></div>`; $('#adOut').onclick = () => au.signOut().then(() => location.href = './'); return; }
     el.innerHTML = `<div class="narrow"><div class="panel center"><h2>👑 هلا بصاحب الموقع</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn teal" id="adNew">🎉 سوّ مسابقة جديدة لي</button><button class="btn" id="adBank">🎲 سألنا ١٠٠ شخص (جولات عشوائية)</button><a class="btn ghost" href="?p=stats">📊 الإحصائيات</a><button class="btn ghost" id="adOut2">خروج</button></div></div>
       <div class="panel" style="margin-top:14px"><h3>🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف في الموقع (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p><textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
+      <div class="panel" style="margin-top:14px"><h3>🏆 الفائزون</h3><p class="muted" style="margin:0 0 8px;font-size:13px">كل من فاز بلعبة، مع رقمه، تقدر تكلمه واتساب على طول.</p><div id="adWins"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🛒 طلبات المتجر</h3><p class="muted" style="margin:0 0 8px;font-size:13px">اللي طلبوا أشياء بالعملة. نفّذ الطلب وعلّمه تم.</p><div id="adRedeem"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>📱 الأرقام</h3><p class="muted" style="margin:0 0 8px;font-size:13px">أرقام اللي كتبوها عند الدخول.</p><div id="adNum"><span class="muted">نحمّل...</span></div></div>
       <div class="panel" style="margin-top:14px"><h3>🎮 اللاعبين النشطين الحين</h3><p class="muted" style="margin:0 0 8px;font-size:13px">كل اللاعبين في كل الغرف الحين. تقدر تحظر أي واحد مباشرة.</p><div id="adActive"><span class="muted">نحمّل...</span></div></div>
@@ -1948,7 +1970,7 @@ function adminPage(){
       const who = (u.email || '').split('@')[0] || 'الأدمن';
       try { await db.ref('sug').push({ n: '🤖 ' + who, txt: ('[طلب للذكاء الاصطناعي] ' + t).slice(0, 300), t: firebase.database.ServerValue.TIMESTAMP, pid }); try { fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: NTFY, title: '🤖 طلب للذكاء الاصطناعي', message: who + ': ' + t.slice(0, 300), tags: ['robot'], click: 'https://jamaatna-games.github.io/?p=admin', actions: [{ action: 'view', label: '✅❌ افتح للموافقة أو الرفض', url: 'https://jamaatna-games.github.io/?p=admin' }] }) }).catch(() => {}); } catch(e){} $('#aiT').value = ''; $('#aiM').textContent = '✅ وصل الطلب'; adminSug(); }
       catch(e){ $('#aiM').textContent = 'ما انرسل، جرب مرة ثانية'; } bS.disabled = false; }; }
-    adminSug(); adminBanned(); adminActive(); adminNumbers(); adminRedeems(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
+    adminSug(); adminBanned(); adminActive(); adminNumbers(); adminRedeems(); adminWins(); $('#adBank').onclick = ffBankPlay; ownCodesBind(); $('#adOut2').onclick = () => au.signOut().then(() => location.href = './');
     $('#adNew').onclick = async () => { const c = genCode(); try { await db.ref('ccodes/' + c).set({ t: Date.now(), days: 0, mine: true }); CE = { code: c, days: 0, exp: 0, id: 'c' + Math.random().toString(36).slice(2, 9), name: '', logo: '', cats: [{ n: '', qs: [{}, {}, {}] }, { n: '', qs: [{}, {}, {}] }], type: '' }; show('custom'); history.replaceState(null, '', '?p=custom'); customChooseType(); } catch(e){ alert('خطأ: ' + e.message); } };
     try {
       const all = (await db.ref('custom').get()).val() || {}, codes = (await db.ref('ccodes').get()).val() || {};
@@ -3374,7 +3396,7 @@ async function adminWq(){
 }
 function trackVisit(){ if (STAGE) return;
   countVisit(ls.get('jm_name'));
-  coinDaily(); coinBadge();
+  coinDaily(); coinBadge(); phoneGate();
   if (!db || new URLSearchParams(location.search).get('p') === 'stats') return;
   try { const k = rKey(new Date());
     db.ref(`stats/v/${k.day}/${k.hour}`).transaction(n => (n || 0) + 1);
@@ -3454,7 +3476,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '142';
+const APP_V = '144';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
@@ -3600,7 +3622,7 @@ function bindAiBox(whoFn){
     bS.disabled = false;
   };
 }
-function teamPanel(){
+function teamCodePanel(){
   show('admin'); history.replaceState(null, '', '?p=admin');
   const el = $('#v-admin'); const nm = ls.get('jm_tnm') || '';
   el.innerHTML = `<div class="narrow"><div class="panel center"><h2>🧑‍💼 أهلًا فريق جمعتنا</h2><p class="muted">تقدر ترسل طلباتك للذكاء الاصطناعي من هنا، وصاحب الموقع يوافق عليها.</p></div>
@@ -3608,10 +3630,11 @@ function teamPanel(){
     <h3 style="margin:10px 0 6px">🤖 اطلب من الذكاء الاصطناعي</h3><p class="muted" style="margin:0 0 8px">اكتب وش تبي يتغير أو يتضاف (لعبة جديدة، تعديل، أسئلة...). الطلب يوصل لصاحب الموقع، وإذا وافق يتنفذ.</p>
     <textarea id="aiT" maxlength="300" rows="4" placeholder="مثال: أبي لعبة جديدة فكرتها كذا وكذا..." style="width:100%;font:inherit;padding:12px;border-radius:12px;border:0;resize:vertical"></textarea>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn" id="aiS">📨 أرسل الطلب</button><span class="muted" id="aiM"></span></div></div>
-    <p class="center" style="margin-top:14px"><button class="btn ghost sm" id="tOut">خروج</button></p></div>`;
+    <p class="center" style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost sm" id="tOwner">🔑 أنا صاحب الموقع</button><button class="btn ghost sm" id="tOut">خروج</button></p></div>`;
   const tn = $('#tNm'); if (tn) tn.oninput = () => ls.set('jm_tnm', tn.value.trim());
   bindAiBox(() => (tn ? tn.value.trim() : '') || 'فريق العمل');
   const to = $('#tOut'); if (to) to.onclick = () => { ls.set('jm_team', ''); location.href = './'; };
+  const ow = $('#tOwner'); if (ow) ow.onclick = () => { ls.set('jm_team', ''); location.href = '?p=admin'; };
 }
 // ====== القائمة الجانبية + الألوان ======
 const THEMES = { green: '#13231f', navy: '#111a2e', maroon: '#22141a' };
