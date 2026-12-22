@@ -332,6 +332,7 @@ body.menuOpen #sideDim{opacity:1;pointer-events:auto} body.menuOpen #sideNav{tra
 <!-- الرئيسية -->
 <main id="v-home">
   <div id="wqBox"></div>
+  <div id="eventBox"></div>
   <div id="seasonBox"></div>
   <section class="hero">
     <div>
@@ -1959,6 +1960,15 @@ function applyCfg(c){
   try { const lg = document.querySelector('header.top .logo'); if (lg) { const img = lg.querySelector('img'); const txt = [...lg.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!lg.dataset.o && txt) lg.dataset.o = txt.textContent; if (img && !lg.dataset.oi) lg.dataset.oi = img.getAttribute('src'); if (txt) txt.textContent = CFG.siteName ? ' ' + CFG.siteName + ' ' : (lg.dataset.o || txt.textContent); if (img) img.src = CFG.logo || lg.dataset.oi || img.src; } } catch(e){}
   let bn = $('#cfgBanner'); if (!bn) { bn = document.createElement('div'); bn.id = 'cfgBanner'; bn.style.cssText = 'background:var(--gold);color:#2a1600;text-align:center;padding:10px 14px;font-weight:800;font-size:16px'; document.body.prepend(bn); }
   bn.textContent = CFG.banner || ''; bn.style.display = CFG.banner ? '' : 'none';
+  try { const eb = $('#eventBox'); if (eb) { const ev = CFG.event || {}; if (ev.on && /^\d{4}$/.test(ev.code || '')) {
+    eb.innerHTML = `<div style="background:linear-gradient(135deg,#1e6b3a,#0f3d22);border:2px solid var(--gold,#ffc93c);border-radius:18px;padding:18px;text-align:center;margin:14px 0;box-shadow:0 6px 24px #0004">
+      <div style="font-size:30px">🔥</div>
+      <h2 style="margin:4px 0;color:var(--gold,#ffc93c)">${esc(ev.title || 'مسابقة الخميس')}</h2>
+      <p class="muted" style="margin:4px 0 12px">${esc(ev.sub || 'إنسان حيوان نبات — الكل في غرفة وحدة. الحق ما تلحق!')}</p>
+      <button class="btn teal" id="evJoin" style="font-size:18px;padding:12px 26px">🎮 ادخل المسابقة الحين</button>
+    </div>`;
+    const jb = $('#evJoin'); if (jb) jb.onclick = () => goJoin(ev.code);
+  } else eb.innerHTML = ''; } } catch(e){}
   let cl = $('#cfgClosed'); const owner = window.firebase && firebase.auth && isOwner(firebase.auth().currentUser);
   if (CFG.closed && !owner && qs.get('p') !== 'admin') { if (!cl) { cl = document.createElement('div'); cl.id = 'cfgClosed'; cl.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg,#12221e);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center'; document.body.appendChild(cl); } cl.innerHTML = `<div><div style="font-size:64px">🛠️</div><h2>${esc(CFG.closedMsg || 'الموقع مقفل مؤقتاً، نرجع لكم قريب إن شاء الله')}</h2></div>`; }
   else if (cl) cl.remove();
@@ -1990,6 +2000,14 @@ async function adminCtl(){
   const c = CFG || {}, hid = c.hidden || {};
   $('#adCtl').innerHTML = `
     <label class="field">📢 شريط إعلان فوق الموقع (اتركه فاضي عشان يختفي)<input id="cBanner" maxlength="200" value="${esc(c.banner || '')}"></label>
+    <div class="field" style="border:1px dashed var(--gold,#ffc93c);border-radius:12px;padding:10px">
+      <b>🔥 مسابقة الخميس (غرفة مشتركة للكل)</b>
+      <p class="muted" style="font-size:12px;margin:4px 0">سوِّ غرفة إنسان حيوان نبات، خذ رمزها (٤ أرقام)، حطه هنا وفعّل الإعلان — بيطلع زر كبير بالصفحة الرئيسية يدخل الكل نفس الغرفة.</p>
+      <label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input type="checkbox" id="cEvOn" ${(c.event && c.event.on) ? 'checked' : ''}> فعّل إعلان المسابقة</label>
+      <input id="cEvCode" inputmode="numeric" maxlength="4" placeholder="رمز الغرفة (٤ أرقام)" value="${esc((c.event && c.event.code) || '')}" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:0;margin:4px 0">
+      <input id="cEvTitle" maxlength="40" placeholder="عنوان المسابقة" value="${esc((c.event && c.event.title) || 'مسابقة الخميس')}" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:0;margin:4px 0">
+      <input id="cEvSub" maxlength="80" placeholder="سطر صغير تحت العنوان" value="${esc((c.event && c.event.sub) || 'إنسان حيوان نبات — الكل في غرفة وحدة. الحق ما تلحق!')}" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:0;margin:4px 0">
+    </div>
     <label class="field">🏠 العنوان الكبير في الرئيسية (فاضي = الأصلي)<input id="cTitle" maxlength="100" value="${esc(c.title || '')}"></label>
     <label class="field">📝 الوصف تحت العنوان (فاضي = الأصلي)<input id="cLead" maxlength="300" value="${esc(c.lead || '')}"></label>
     <label class="field">🏷️ اسم الموقع / الشعار (فاضي = الأصلي)<input id="cName" maxlength="40" value="${esc(c.siteName || '')}"></label>
@@ -2008,7 +2026,8 @@ async function adminCtl(){
   $('#cSave').onclick = async () => { const hidden = {}; document.querySelectorAll('[data-cg]').forEach(x => { if (!x.checked) hidden[x.dataset.cg] = true; });
     let store = (c.store || null); try { const raw = ($('#cStore') ? $('#cStore').value : '').trim(); if (raw) { store = raw.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[0]).map((p, i) => ({ id: 'it' + i, name: p[0], cost: Math.max(0, parseInt(p[1]) || 0), desc: p[2] || '' })); } else store = null; } catch(e){}
     let titles = (c.titles || null); try { const raw = ($('#cTitles') ? $('#cTitles').value : '').trim(); if (raw) { titles = raw.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[0]).map(p => ({ name: p[0], cost: Math.max(0, parseInt(p[1]) || 0) })); } else titles = null; } catch(e){}
-    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), siteName: ($('#cName') ? $('#cName').value.trim() : (c.siteName || '')), logo: ($('#cLogo') ? $('#cLogo').value.trim() : (c.logo || '')), store, titles, t: Date.now() };
+    const event = { on: ($('#cEvOn') ? $('#cEvOn').checked : false), code: ($('#cEvCode') ? $('#cEvCode').value.replace(/\D/g, '').slice(0, 4) : ''), title: ($('#cEvTitle') ? $('#cEvTitle').value.trim() : 'مسابقة الخميس'), sub: ($('#cEvSub') ? $('#cEvSub').value.trim() : '') };
+    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), siteName: ($('#cName') ? $('#cName').value.trim() : (c.siteName || '')), logo: ($('#cLogo') ? $('#cLogo').value.trim() : (c.logo || '')), store, titles, event, t: Date.now() };
     if (store === null) delete v.store;
     if (titles === null) delete v.titles;
     try { await db.ref('cfg').set(v); $('#cMsg').textContent = '✅ انحفظ وتطبّق على الموقع للكل'; } catch(e){ $('#cMsg').textContent = 'ما انحفظ: ' + e.message; } };
@@ -3554,7 +3573,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '150';
+const APP_V = '151';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
