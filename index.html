@@ -1027,6 +1027,11 @@ const STORE_DEFAULT = [
   { id: 'other',  name: '🎁 أشياء أخرى',       cost: 20, desc: 'اطلب أي شي ثاني تبغاه، واكتب لنا وش تبي.' }
 ];
 function storeItems(){ try { const s = (CFG && CFG.store); if (Array.isArray(s) && s.length) return s; } catch(e){} return STORE_DEFAULT; }
+const TITLE_DEFAULT = [
+  { name: '⭐ نجم', cost: 20 }, { name: '💎 VIP', cost: 40 }, { name: '🏆 بطل', cost: 60 }, { name: '🔥 أسطورة', cost: 90 }, { name: '👑 ملك اللعبة', cost: 150 }
+];
+function titleItems(){ try { const s = (CFG && CFG.titles); if (Array.isArray(s) && s.length) return s; } catch(e){} return TITLE_DEFAULT; }
+function myTitle(){ return ls.get('jm_title') || ''; }
 function coinAdd(p, n){ if (!db || !p || !n) return; try { db.ref('coins/' + p).transaction(v => { v = v || { bal: 0 }; v.bal = (v.bal || 0) + n; if (v.bal < 0) v.bal = 0; return v; }); } catch(e){} }
 function coinGet(cb){ if (!db) return cb(0); db.ref('coins/' + pid + '/bal').get().then(s => cb(s.val() || 0)).catch(() => cb(0)); }
 function coinDaily(){ try { if (STAGE || !db) return; const dd = new Date().toDateString(); if (ls.get('jm_coinDay') === dd) return; ls.set('jm_coinDay', dd); coinAdd(pid, COIN_DAILY); } catch(e){} }
@@ -1089,7 +1094,7 @@ function pChip(r, p){
   const isMod = !!(r.mods && r.mods[p.id]);
   const showKick = canKick(r) && p.id !== r.host && p.id !== pid;
   const showMod = amOwner() && p.id !== r.host && p.id !== pid;
-  return `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${esc(p.name)}${p.id === r.host ? ' 👑' : ''}${isMod ? ' 🛡️' : ''}${showMod ? `<button data-mod="${p.id}" title="صلاحية الطرد" style="margin-inline-start:6px;border:0;background:#ffffff22;color:inherit;border-radius:8px;cursor:pointer;font:inherit;padding:1px 7px">${isMod ? '★' : '☆'}</button>` : ''}${showKick ? `<button data-kick="${p.id}" data-kname="${esc(p.name)}" title="اطرد" style="margin-inline-start:4px;border:0;background:var(--coral);color:#2a1600;border-radius:8px;cursor:pointer;font:inherit;padding:1px 8px;font-weight:900">✕</button>` : ''}</span>`;
+  return `<span class="chip ${p.on === false ? 'off' : ''}"><span class="dot"></span>${p.title ? `<span style="color:var(--gold,#ffc93c);font-weight:900;margin-inline-end:4px">${esc(p.title)}</span>` : ''}${esc(p.name)}${p.id === r.host ? ' 👑' : ''}${isMod ? ' 🛡️' : ''}${showMod ? `<button data-mod="${p.id}" title="صلاحية الطرد" style="margin-inline-start:6px;border:0;background:#ffffff22;color:inherit;border-radius:8px;cursor:pointer;font:inherit;padding:1px 7px">${isMod ? '★' : '☆'}</button>` : ''}${showKick ? `<button data-kick="${p.id}" data-kname="${esc(p.name)}" title="اطرد" style="margin-inline-start:4px;border:0;background:var(--coral);color:#2a1600;border-radius:8px;cursor:pointer;font:inherit;padding:1px 8px;font-weight:900">✕</button>` : ''}</span>`;
 }
 function doKick(code, tid, name){
   if (amOwner()) { if (confirm('تحظر ' + (name || 'هذا الشخص') + ' من الموقع كامل؟ ما بيقدر يفتح الموقع مرة ثانية.')) { db.ref('banned/' + tid).set({ t: Date.now(), name: name || '' }).catch(() => {}); R(code).update({ ['kicked/' + tid]: Date.now(), ['players/' + tid]: null }); } }
@@ -1233,7 +1238,7 @@ async function wakeOn(){ try { if ('wakeLock' in navigator && !WAKE && document.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && /[?&](r|host)=/.test(location.search)) wakeOn(); });
 async function addMe(code){
   const me = R(code).child('players/' + pid), old = (await me.get()).val();
-  await me.update({ name: ls.get('jm_name') || 'المضيف', on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
+  await me.update({ name: ls.get('jm_name') || 'المضيف', title: myTitle(), on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
   me.child('on').onDisconnect().set(false); keepOn(me);
 }
 function startHost(code){ wakeOn();
@@ -1805,14 +1810,24 @@ function ffSubPage(){
     </div>`;
   $('#ffNew').onclick = e => newFreeComp(e.target);
 }
+function tkey(nm){ return String(nm || '').replace(/[.#$/\[\]]/g, '_'); }
+function applyMyTitle(t){ try { if (typeof P !== 'undefined' && P && P.code) R(P.code).child('players/' + pid + '/title').set(t); } catch(e){} try { if (typeof H !== 'undefined' && H && H.code) R(H.code).child('players/' + pid + '/title').set(t); } catch(e){} }
 function storePage(){
   show('store'); history.replaceState(null, '', '?p=store');
-  const el = $('#v-store'); const items = storeItems();
+  const el = $('#v-store'); const items = storeItems(); const titles = titleItems();
   el.innerHTML = `<div class="panel narrow">
     <div class="center"><h2>🛒 متجر العملة</h2>
     <div class="big" style="margin:6px 0">${coinIco()} رصيدك: <b id="stBal">...</b> عملة</div>
     <p class="muted" style="margin-inline:auto">تكسب عملة كل يوم تدخل فيه (+${COIN_DAILY})، وكل مرة تفوز بلعبة (+${COIN_WIN}). اصرفها هنا 👇</p></div>
-    <div id="stList" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${items.map((it, i) => `
+    <h3 style="margin:16px 0 6px">🏷️ الألقاب</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 8px">اشترِ لقب يطلع جنب اسمك في الغرف، وبدّل بين ألقابك مجاناً.</p>
+    <div id="stTitles" style="display:flex;flex-direction:column;gap:10px">${titles.map((t, i) => `
+      <div class="panel" style="background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <b style="font-size:16px;color:var(--gold,#ffc93c)">${esc(t.name)}</b>
+        <span style="display:flex;gap:6px;align-items:center"><span class="chip">${coinIco()} ${t.cost}</span><button class="btn sm stTitle" data-i="${i}" style="min-width:92px">...</button></span>
+      </div>`).join('')}</div>
+    <h3 style="margin:18px 0 6px">🎁 أشياء</h3>
+    <div id="stList" style="display:flex;flex-direction:column;gap:12px">${items.map((it, i) => `
       <div class="panel" style="background:var(--bg);text-align:right">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">${esc(it.name)}</b><span class="chip">${coinIco()} ${it.cost}</span></div>
         ${it.desc ? `<p class="muted" style="font-size:14px;margin:6px 0 10px">${esc(it.desc)}</p>` : ''}
@@ -1820,7 +1835,25 @@ function storePage(){
       </div>`).join('')}</div>
     <p id="stMsg" class="center" style="margin-top:10px"></p>
     <p class="center" style="margin-top:6px"><a href="./">⬅️ رجوع</a></p></div>`;
-  coinGet(n => { const b = $('#stBal'); if (b) b.textContent = n; });
+  const refresh = () => db.ref('coins/' + pid).get().then(s => { const c = s.val() || {}; const owned = c.titles || {}; const active = c.title || '';
+    const b = $('#stBal'); if (b) b.textContent = c.bal || 0;
+    el.querySelectorAll('.stTitle').forEach(btn => { const t = titles[+btn.dataset.i]; const own = !!owned[tkey(t.name)]; const act = active === t.name;
+      btn.textContent = act ? '✅ ملبوس' : (own ? '👕 البسه' : 'اشتره'); btn.className = 'btn sm stTitle ' + (own ? 'ghost' : 'teal'); });
+  }).catch(() => {});
+  refresh();
+  el.querySelectorAll('.stTitle').forEach(btn => btn.onclick = async () => {
+    const t = titles[+btn.dataset.i]; if (!t) return;
+    if (!(ls.get('jm_name') || '')) { $('#stMsg').textContent = 'سجّل اسمك أول 👤'; return; }
+    try {
+      const c = (await db.ref('coins/' + pid).get()).val() || {}; const owned = c.titles || {}; const active = c.title || ''; const bal = c.bal || 0;
+      if (active === t.name) { await db.ref('coins/' + pid + '/title').set(''); ls.set('jm_title', ''); applyMyTitle(''); $('#stMsg').textContent = 'شلت اللقب'; }
+      else if (owned[tkey(t.name)]) { await db.ref('coins/' + pid + '/title').set(t.name); ls.set('jm_title', t.name); applyMyTitle(t.name); $('#stMsg').textContent = '👕 لبست: ' + t.name; }
+      else { if (bal < t.cost) { $('#stMsg').textContent = '😅 رصيدك ما يكفي، العب واكسب عملة أكثر'; return; }
+        await db.ref('coins/' + pid).update({ bal: bal - t.cost, ['titles/' + tkey(t.name)]: true, title: t.name });
+        ls.set('jm_title', t.name); applyMyTitle(t.name); $('#stMsg').textContent = '🎉 مبروك! اشتريت لقب ' + t.name; coinBadge(); }
+      refresh();
+    } catch(e){ $('#stMsg').textContent = 'ما ضبط، جرب مرة ثانية'; }
+  });
   el.querySelectorAll('.stBuy').forEach(btn => btn.onclick = async () => {
     const it = items[+btn.dataset.i]; if (!it) return;
     const name = ls.get('jm_name') || ''; const phone = ls.get('jm_phone') || '';
@@ -1959,6 +1992,7 @@ async function adminCtl(){
     <label class="field">🏷️ اسم الموقع / الشعار (فاضي = الأصلي)<input id="cName" maxlength="40" value="${esc(c.siteName || '')}"></label>
     <label class="field">🖼️ رابط صورة الشعار URL (فاضي = الأصلي)<input id="cLogo" maxlength="300" value="${esc(c.logo || '')}" placeholder="https://.../logo.png"></label>
     <label class="field">🛒 أشياء متجر العملة — كل سطر: <span dir="ltr">الاسم | السعر | الوصف</span> (فاضي = الافتراضي)<textarea id="cStore" rows="4" style="width:100%;font:inherit;font-size:14px" placeholder="🎯 مسابقة لك ولربعك | 10 | أي موضوع تبيه&#10;🎁 أشياء أخرى | 20 | اطلب أي شي ثاني">${esc((Array.isArray(c.store) && c.store.length ? c.store : STORE_DEFAULT).map(it => `${it.name} | ${it.cost} | ${it.desc || ''}`).join('\n'))}</textarea></label>
+    <label class="field">🏷️ الألقاب — كل سطر: <span dir="ltr">اللقب | السعر</span> (فاضي = الافتراضي)<textarea id="cTitles" rows="4" style="width:100%;font:inherit;font-size:14px" placeholder="⭐ نجم | 20&#10;💎 VIP | 40&#10;👑 ملك اللعبة | 150">${esc((Array.isArray(c.titles) && c.titles.length ? c.titles : TITLE_DEFAULT).map(t => `${t.name} | ${t.cost}`).join('\n'))}</textarea></label>
     <p style="margin:14px 0 6px"><b>🎮 الألعاب اللي تطلع في الموقع</b> <span class="muted">(شيل العلامة عشان تخفيها)</span></p>
     <div class="chips">${GAMES_ALL.filter(g => !g.off).map(g => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-cg="${g.id}" ${hid[g.id] ? '' : 'checked'}> ${g.name}</label>`).join('')}</div>
     <div class="panel" style="background:var(--bg);margin-top:14px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="cClosed" ${c.closed ? 'checked' : ''}> <b>🔴 اقفل الموقع للصيانة</b></label><p class="muted" style="font-size:14px;margin:6px 0">الناس يشوفون رسالة بس، وأنت تقدر تدخل عادي.</p><input id="cClosedMsg" maxlength="200" placeholder="رسالة الإقفال" value="${esc(c.closedMsg || '')}" style="width:100%"></div>
@@ -1970,8 +2004,10 @@ async function adminCtl(){
     <hr style="opacity:.2;margin:18px 0"><button class="btn ghost" id="cDl" style="width:100%">⬇️ نزّل نسخة كاملة من الموقع (احتياط)</button>`;
   $('#cSave').onclick = async () => { const hidden = {}; document.querySelectorAll('[data-cg]').forEach(x => { if (!x.checked) hidden[x.dataset.cg] = true; });
     let store = (c.store || null); try { const raw = ($('#cStore') ? $('#cStore').value : '').trim(); if (raw) { store = raw.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[0]).map((p, i) => ({ id: 'it' + i, name: p[0], cost: Math.max(0, parseInt(p[1]) || 0), desc: p[2] || '' })); } else store = null; } catch(e){}
-    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), siteName: ($('#cName') ? $('#cName').value.trim() : (c.siteName || '')), logo: ($('#cLogo') ? $('#cLogo').value.trim() : (c.logo || '')), store, t: Date.now() };
+    let titles = (c.titles || null); try { const raw = ($('#cTitles') ? $('#cTitles').value : '').trim(); if (raw) { titles = raw.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[0]).map(p => ({ name: p[0], cost: Math.max(0, parseInt(p[1]) || 0) })); } else titles = null; } catch(e){}
+    const v = { banner: $('#cBanner').value.trim(), title: $('#cTitle').value.trim(), lead: $('#cLead').value.trim(), hidden, closed: $('#cClosed').checked, closedMsg: $('#cClosedMsg').value.trim(), code: $('#cCode').value, teamCode: ($('#cTeam') ? $('#cTeam').value.trim() : (c.teamCode || '')), siteName: ($('#cName') ? $('#cName').value.trim() : (c.siteName || '')), logo: ($('#cLogo') ? $('#cLogo').value.trim() : (c.logo || '')), store, titles, t: Date.now() };
     if (store === null) delete v.store;
+    if (titles === null) delete v.titles;
     try { await db.ref('cfg').set(v); $('#cMsg').textContent = '✅ انحفظ وتطبّق على الموقع للكل'; } catch(e){ $('#cMsg').textContent = 'ما انحفظ: ' + e.message; } };
   $('#cDl').onclick = async () => { const t = await fetch('./?dl=' + Date.now()).then(r => r.text()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = 'jamaatna-index-' + new Date().toISOString().slice(0, 10) + '.html'; a.click(); };
 }
@@ -2904,7 +2940,7 @@ $('#joinForm').onsubmit = async e => {
   { const ph = phI; ls.set('jm_phone', ph); try { db.ref('numbers/' + pid).set({ phone: ph.slice(0, 20), name, t: firebase.database.ServerValue.TIMESTAMP }); } catch(e){} }
   const me = R(code).child('players/' + pid);
   const old = (await me.get()).val();
-  await me.update({ name, on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
+  await me.update({ name, title: myTitle(), on: true, score: old?.score || 0, joined: old?.joined || firebase.database.ServerValue.TIMESTAMP });
   me.child('on').onDisconnect().set(false); keepOn(me);
   logE({ k: 'join', name, code });
   notifyOwner('دخل لاعب 👤', `${name} دخل غرفة ${code}\n🕒 ${nowTxt()}`, 'bust_in_silhouette');
@@ -3515,7 +3551,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '148';
+const APP_V = '149';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
