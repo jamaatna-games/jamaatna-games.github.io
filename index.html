@@ -1117,11 +1117,13 @@ async function adminNumbers(){
   const el = $('#adNum'); if (!el) return;
   try {
     const v = (await db.ref('numbers').get()).val() || {};
-    const rows = Object.entries(v).map(([id, x]) => ({ id, phone: (x && x.phone) || '', name: (x && x.name) || '', t: (x && x.t) || 0 })).filter(r => r.phone).sort((a, b) => (b.t || 0) - (a.t || 0));
+    const rows = Object.entries(v).map(([id, x]) => ({ id, phone: (x && x.phone) || '', name: (x && x.name) || '', t: (x && x.t) || 0, fake: !!(x && x.fake) })).filter(r => r.phone).sort((a, b) => (b.t || 0) - (a.t || 0));
     if (!rows.length) { el.innerHTML = '<span class="muted">ما فيه أرقام للحين.</span>'; return; }
     const bad = rows.filter(r => !validPhone(r.phone)).length;
-    el.innerHTML = `<p class="muted" style="margin:0 0 8px">${rows.length} رقم${bad ? ` · <span style="color:#ffb3b3">⚠️ ${bad} غير صحيح</span>` : ''}</p>` + rows.map(r => { const ok = validPhone(r.phone); const wa = waPhone(r.phone); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #ffffff14"><span><b>${esc(r.name || 'بدون اسم')}</b> <span dir="ltr" style="color:${ok ? 'var(--teal)' : '#ffb3b3'};font-weight:800">${esc(r.phone)}</span>${ok ? '' : ' <span style="color:#ffb3b3;font-size:12px">⚠️ غير صحيح</span>'}</span><span style="display:flex;gap:6px">${ok && wa ? `<a class="btn teal sm" href="${wa}" target="_blank" rel="noopener">💬</a>` : ''}<button class="btn ghost sm" data-numdel="${esc(r.id)}">🗑️</button></span></div>`; }).join('');
-    el.querySelectorAll('[data-numdel]').forEach(b => b.onclick = async () => { await db.ref('numbers/' + b.dataset.numdel).remove(); adminNumbers(); });
+    const fk = rows.filter(r => r.fake).length;
+    el.innerHTML = `<p class="muted" style="margin:0 0 8px">${rows.length} رقم${fk ? ` · <span style="color:#ffb3b3">🚫 ${fk} مزيّف</span>` : ''}${bad ? ` · <span style="color:#ffd27a">⚠️ ${bad} صيغته غريبة</span>` : ''}</p>` + rows.map(r => { const ok = validPhone(r.phone); const wa = waPhone(r.phone); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #ffffff14"><span><b>${esc(r.name || 'بدون اسم')}</b> <span dir="ltr" style="color:${r.fake ? '#ff8a8a' : (ok ? 'var(--teal)' : '#ffd27a')};font-weight:800;${r.fake ? 'text-decoration:line-through' : ''}">${esc(r.phone)}</span>${r.fake ? ' <span style="color:#ff8a8a;font-size:12px">🚫 مزيّف</span>' : (ok ? '' : ' <span style="color:#ffd27a;font-size:12px">⚠️ صيغة غريبة</span>')}</span><span style="display:flex;gap:6px">${!r.fake && wa ? `<a class="btn teal sm" href="${wa}" target="_blank" rel="noopener">💬</a>` : ''}<button class="btn ${r.fake ? 'teal' : 'ghost'} sm" data-numfake="${esc(r.id)}" data-f="${r.fake ? 1 : 0}" data-n="${esc(r.name || '')}">${r.fake ? '✅ مو مزيّف' : '🚫 مزيّف'}</button><button class="btn ghost sm" data-numdel="${esc(r.id)}">🗑️</button></span></div>`; }).join('');
+    el.querySelectorAll('[data-numdel]').forEach(b => b.onclick = async () => { if (!confirm('تمسح هذا الرقم؟')) return; await db.ref('numbers/' + b.dataset.numdel).remove(); adminNumbers(); });
+    el.querySelectorAll('[data-numfake]').forEach(b => b.onclick = async () => { const id = b.dataset.numfake; const isFake = b.dataset.f === '1'; try { if (isFake) { await db.ref('numbers/' + id + '/fake').remove(); await db.ref('banned/' + id).remove(); } else { if (!confirm('تعلّمه مزيّف وتحظر صاحبه؟')) return; await db.ref('numbers/' + id + '/fake').set(true); await db.ref('banned/' + id).set({ t: firebase.database.ServerValue.TIMESTAMP, name: b.dataset.n || '', reason: 'رقم مزيّف' }); } adminNumbers(); adminActive && adminActive(); } catch(e){} });
   } catch(e){ el.innerHTML = '<span class="muted">ما قدرنا نحمّل الأرقام.</span>'; }
 }
 async function adminRedeems(){
@@ -3513,7 +3515,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '147';
+const APP_V = '148';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
