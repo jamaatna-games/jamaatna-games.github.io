@@ -1033,6 +1033,7 @@ const TITLE_DEFAULT = [
 function titleItems(){ try { const s = (CFG && CFG.titles); if (Array.isArray(s) && s.length) return s; } catch(e){} return TITLE_DEFAULT; }
 function myTitle(){ return ls.get('jm_title') || ''; }
 function coinAdd(p, n){ if (!db || !p || !n) return; try { db.ref('coins/' + p).transaction(v => { v = v || { bal: 0 }; v.bal = (v.bal || 0) + n; if (v.bal < 0) v.bal = 0; return v; }); } catch(e){} }
+function isAdmin(){ try { return amOwner() || ls.get('jm_team') === '1'; } catch(e){ return false; } }
 function coinGet(cb){ if (!db) return cb(0); db.ref('coins/' + pid + '/bal').get().then(s => cb(s.val() || 0)).catch(() => cb(0)); }
 function coinDaily(){ try { if (STAGE || !db) return; const dd = new Date().toDateString(); if (ls.get('jm_coinDay') === dd) return; ls.set('jm_coinDay', dd); coinAdd(pid, COIN_DAILY); } catch(e){} }
 function waPhone(ph){ let d = String(ph || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2);
@@ -1064,7 +1065,7 @@ function phoneGate(){ try { if (STAGE || !db) return; if (qs.get('p') === 'admin
     o.remove(); };
   o.querySelector('#phGB').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); }; if (nmi) nmi.onkeydown = e => { if (e.key === 'Enter') inp.focus(); };
 } catch(e){} }
-function coinBadge(){ try { coinGet(n => { let b = $('#coinBadge'); if (!b) { const host = document.querySelector('header.top'); if (!host) return; b = document.createElement('a'); b.id = 'coinBadge'; b.href = '?p=store'; b.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:var(--gold,#ffc93c);color:#2a1600;font-weight:800;border-radius:999px;padding:4px 10px;font-size:14px;text-decoration:none;margin-inline-start:auto'; host.appendChild(b); } b.innerHTML = coinIco() + ' <b style="margin-inline-start:3px">' + n + '</b>'; }); } catch(e){} }
+function coinBadge(){ try { coinGet(n => { let b = $('#coinBadge'); if (!b) { const host = document.querySelector('header.top'); if (!host) return; b = document.createElement('a'); b.id = 'coinBadge'; b.href = '?p=store'; b.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:var(--gold,#ffc93c);color:#2a1600;font-weight:800;border-radius:999px;padding:4px 10px;font-size:14px;text-decoration:none;margin-inline-start:auto'; host.appendChild(b); } b.innerHTML = coinIco() + ' <b style="margin-inline-start:3px">' + (isAdmin() ? '∞' : n) + '</b>'; }); } catch(e){} }
 
 const views = ['home','join','host','play','azan','stats','solo','packs','events','custom','admin','store','info'];
 function show(v){ document.body.classList.toggle('azcalm', v === 'azan'); if (v !== 'azan') document.body.classList.remove('azbig', 'azday'); else if (typeof AZS !== 'undefined' && AZS.theme === 'day') document.body.classList.add('azday'); views.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); window.scrollTo(0,0); }
@@ -1835,19 +1836,20 @@ function storePage(){
       </div>`).join('')}</div>
     <p id="stMsg" class="center" style="margin-top:10px"></p>
     <p class="center" style="margin-top:6px"><a href="./">⬅️ رجوع</a></p></div>`;
-  const refresh = () => db.ref('coins/' + pid).get().then(s => { const c = s.val() || {}; const owned = c.titles || {}; const active = c.title || '';
-    const b = $('#stBal'); if (b) b.textContent = c.bal || 0;
-    el.querySelectorAll('.stTitle').forEach(btn => { const t = titles[+btn.dataset.i]; const own = !!owned[tkey(t.name)]; const act = active === t.name;
+  const refresh = () => db.ref('coins/' + pid).get().then(s => { const c = s.val() || {}; const owned = c.titles || {}; const active = c.title || ''; const adm = isAdmin();
+    const b = $('#stBal'); if (b) b.textContent = adm ? '∞' : (c.bal || 0);
+    el.querySelectorAll('.stTitle').forEach(btn => { const t = titles[+btn.dataset.i]; const own = adm || !!owned[tkey(t.name)]; const act = active === t.name;
       btn.textContent = act ? '✅ ملبوس' : (own ? '👕 البسه' : 'اشتره'); btn.className = 'btn sm stTitle ' + (own ? 'ghost' : 'teal'); });
   }).catch(() => {});
   refresh();
   el.querySelectorAll('.stTitle').forEach(btn => btn.onclick = async () => {
     const t = titles[+btn.dataset.i]; if (!t) return;
     if (!(ls.get('jm_name') || '')) { $('#stMsg').textContent = 'سجّل اسمك أول 👤'; return; }
+    const adm = isAdmin();
     try {
       const c = (await db.ref('coins/' + pid).get()).val() || {}; const owned = c.titles || {}; const active = c.title || ''; const bal = c.bal || 0;
       if (active === t.name) { await db.ref('coins/' + pid + '/title').set(''); ls.set('jm_title', ''); applyMyTitle(''); $('#stMsg').textContent = 'شلت اللقب'; }
-      else if (owned[tkey(t.name)]) { await db.ref('coins/' + pid + '/title').set(t.name); ls.set('jm_title', t.name); applyMyTitle(t.name); $('#stMsg').textContent = '👕 لبست: ' + t.name; }
+      else if (adm || owned[tkey(t.name)]) { await db.ref('coins/' + pid).update({ ['titles/' + tkey(t.name)]: true, title: t.name }); ls.set('jm_title', t.name); applyMyTitle(t.name); $('#stMsg').textContent = '👕 لبست: ' + t.name; }
       else { if (bal < t.cost) { $('#stMsg').textContent = '😅 رصيدك ما يكفي، العب واكسب عملة أكثر'; return; }
         await db.ref('coins/' + pid).update({ bal: bal - t.cost, ['titles/' + tkey(t.name)]: true, title: t.name });
         ls.set('jm_title', t.name); applyMyTitle(t.name); $('#stMsg').textContent = '🎉 مبروك! اشتريت لقب ' + t.name; coinBadge(); }
@@ -1859,15 +1861,16 @@ function storePage(){
     const name = ls.get('jm_name') || ''; const phone = ls.get('jm_phone') || '';
     if (!name) { $('#stMsg').textContent = 'سجّل اسمك أول من القائمة 👤'; return; }
     el.querySelectorAll('.stBuy').forEach(b => b.disabled = true); $('#stMsg').textContent = '...';
+    const adm = isAdmin();
     try {
       const cur = (await db.ref('coins/' + pid + '/bal').get()).val() || 0;
-      if (cur < it.cost) { $('#stMsg').textContent = '😅 رصيدك ما يكفي، العب واكسب عملة أكثر'; el.querySelectorAll('.stBuy').forEach(b => b.disabled = false); const b = $('#stBal'); if (b) b.textContent = cur; return; }
+      if (!adm && cur < it.cost) { $('#stMsg').textContent = '😅 رصيدك ما يكفي، العب واكسب عملة أكثر'; el.querySelectorAll('.stBuy').forEach(b => b.disabled = false); const b = $('#stBal'); if (b) b.textContent = cur; return; }
       const req = prompt('اكتب تفاصيل طلبك (أي موضوع / أي شي تبيه):', '') || '';
-      await db.ref('coins/' + pid + '/bal').set(cur - it.cost);
+      if (!adm) await db.ref('coins/' + pid + '/bal').set(cur - it.cost);
       await db.ref('redeems').push({ pid, name, phone, item: it.name, cost: it.cost, note: String(req).slice(0, 300), status: 'pending', t: firebase.database.ServerValue.TIMESTAMP });
       notifyOwner('🛒 طلب من المتجر', `${name} (${phone || 'بدون رقم'}) طلب: ${it.name} — ${it.cost} عملة\n${req}`, 'shopping_cart', true);
       $('#stMsg').textContent = '✅ وصل طلبك! بننفذه لك قريب إن شاء الله';
-      coinGet(n => { const b = $('#stBal'); if (b) b.textContent = n; }); coinBadge();
+      coinGet(n => { const b = $('#stBal'); if (b) { b.textContent = adm ? '∞' : n; } }); coinBadge();
     } catch(e){ $('#stMsg').textContent = 'ما ضبط، جرب مرة ثانية'; el.querySelectorAll('.stBuy').forEach(b => b.disabled = false); }
   });
 }
@@ -3551,7 +3554,7 @@ async function showStats(){
   await draw(); setInterval(draw, 60000);
 }
 
-const APP_V = '149';
+const APP_V = '150';
 async function checkVersion(){
   try {
     const h = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
